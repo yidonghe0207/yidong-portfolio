@@ -1,6 +1,6 @@
 window.PORTFOLIO={
   phrases:['build to understand','connect unlikely dots','learn by making','leave room for wonder','follow a question','think through making'],
-  projectPhrases:{fog:'explore how AI thinks',gravity:'find patterns in language',ferry:'build worlds to wander',verbs:'think through interaction',sync:'give gestures a rhythm',tune:'play with possibility',drift:'follow an unexpected idea',ground:'connect data and place'},
+  projectPhrases:{fog:'explore how AI thinks',gravity:'find patterns in language',ferry:'build worlds to wander',verbs:'think through interaction',sync:'give gestures a rhythm',tune:'play with possibility',drift:'follow an unexpected idea',ground:'connect data and place',tasteful:'turn meals into stories',mind:'give a click some weight',beachcombing:'sort shells by form','grief-is-gone':'see what is left'},
   links:{resume:'assets/yidong-he-resume.pdf',linkedin:'https://www.linkedin.com/in/yidong-he-34a2b8150/'},
   works:[
     {id:'bytedance',collection:'experience',title:'ByteDance',category:'AI · Product strategy',cover:'assets/bytedance/hero-fog-small-black.png',description:'Product strategy for AI video-creation agents.',size:'landscape'},

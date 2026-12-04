@@ -13,19 +13,43 @@ grids.forEach(grid=>{const collection=grid.dataset.collection||'work';grid.inner
   return `<${tag} class="work-tile${p.previewOnly?' work-preview':''}" data-id="${p.id}" ${attributes}><div class="tile-visual">${media(p,'loading="lazy"')}${p.previewOnly?'':'<span class="tile-open" aria-hidden="true">↗</span>'}</div><div class="tile-meta"><h3>${p.title}</h3></div><p class="tile-description">${p.description}</p></${tag}>`;
 }).join('');});
 const floats=[];
-if(hero){const specs=[['fog',3,.32,.24,7],['ferry',58,.08,.36,9],['verbs',66,.64,.25,8]];
-for(const [id,x,y,w,speed]of specs){const p=cfg.works.find(p=>p.id===id),el=document.createElement('a');el.className='float-work';el.dataset.id=id;el.href=href(id);el.setAttribute('aria-label','Explore '+p.title);el.style.setProperty('--ratio',id==='fog'?'1.90476':id==='ferry'?'1.7':id==='verbs'?'1.7777778':'1.5');el.innerHTML=`<div class="float-media">${media(p)}</div>`;$('.floating-works').append(el);floats.push({el,x,ySeed:y,w,speed,y:(innerWidth<580?({fog:.60,ferry:.12,verbs:.74,gravity:1.03}[id]):y)*hero.clientHeight,height:0,hold:false,velocity:1});}
+// Floating works (user request, 2026-12-04: the newer work floats too). Works ride in lanes: a lane's works share its
+// speed and follow one another along a track a little longer than the hero, so they never run into each other and four
+// or five show at once; a work that leaves the top rejoins its lane below the fold. Per work: lane, x and width as
+// fractions of the window, then where it starts along the lane as a fraction of the hero height (pushed further down
+// only if it would come closer than the lane's gap to the work before it).
+const floatPlans={
+ wide:{lanes:{left:{speed:7,gap:.12,tail:.30},right:{speed:8.5,gap:.12,tail:.12}},works:[['tasteful','right',.62,.28,.06],['verbs','right',.67,.24,.60],['beachcombing','right',.63,.26,.95],['ferry','right',.60,.30,1.30],['fog','left',.03,.24,.30],['mind','left',.05,.22,.80],['grief-is-gone','left',.02,.23,1.30]]},
+ phone:{lanes:{all:{speed:8,gap:.08,tail:.08}},works:[['tasteful','all',.30,.66,.10],['mind','all',.04,.50,.60],['beachcombing','all',.46,.50,.80],['fog','all',.04,.50,1.00],['ferry','all',.30,.64,1.20],['verbs','all',.46,.50,1.45],['grief-is-gone','all',.04,.50,1.65]]}
+},floatRatio={fog:1.90476,ferry:1.7};
+let floatMode='',lanes={};
+// Elements follow the Selected work order, which is also the keyboard order.
+if(hero){for(const p of cfg.works){if(!floatPlans.wide.works.some(w=>w[0]===p.id))continue;const el=document.createElement('a');el.className='float-work';el.dataset.id=p.id;
+ if(p.url){el.href=link(p.url);el.target='_blank';el.rel='noopener noreferrer';el.setAttribute('aria-label','Explore '+p.title+' (opens in a new tab)');}else{el.href=href(p.id);el.setAttribute('aria-label','Explore '+p.title);}
+ const ratio=floatRatio[p.id]||16/9;el.style.setProperty('--ratio',String(ratio));el.innerHTML=`<div class="float-media">${media(p)}</div>`;$('.floating-works').append(el);floats.push({el,id:p.id,ratio,lane:null,base:0,y:0,height:0,left:0});}
 new IntersectionObserver(entries=>{heroVisible=entries[0].isIntersecting},{threshold:0}).observe(hero);
 }
-let layoutMobile=innerWidth<580,layoutHeight=hero?.clientHeight||innerHeight;
-function layout(){const nextHeight=hero?.clientHeight||innerHeight;for(const f of floats){const mobile=innerWidth<580,id=f.el.dataset.id;if(mobile!==layoutMobile)f.y=(mobile?({fog:.60,ferry:.12,verbs:.74}[id]):f.ySeed)*nextHeight;else if(nextHeight!==layoutHeight)f.y*=nextHeight/layoutHeight;const width=mobile?innerWidth*({fog:.49,ferry:.67,verbs:.49,gravity:.37}[id]):Math.min(innerWidth*f.w,id==='ferry'?640:490);f.el.style.setProperty('--w',width+'px');const ratio=id==='fog'?1.90476:id==='ferry'?1.7:id==='verbs'?1.25:1.5;f.height=width/ratio;f.left=mobile?innerWidth*({fog:.04,ferry:.30,verbs:.47,gravity:.10}[id]):Math.min(innerWidth-width-24,innerWidth*f.x/100);if(reduced.matches)f.y=(mobile?({fog:.60,ferry:.12,verbs:.74,gravity:1.03}[id]):f.ySeed)*hero.clientHeight;f.el.style.transform=`translate3d(${f.left}px,${f.y}px,0)`;}layoutMobile=innerWidth<580;layoutHeight=nextHeight;}
+let layoutHeight=hero?.clientHeight||innerHeight;
+// Size the works, stack each lane from its start, and make the lane's track long enough that a work leaving the top
+// always rejoins below the fold. Switching between the phone and wide plans starts the lanes from the beginning.
+function layout(){
+ const H=hero?.clientHeight||innerHeight,W=innerWidth,mode=W<580?'phone':'wide',plan=floatPlans[mode],stats={};
+ if(mode!==floatMode){floatMode=mode;lanes={};for(const [name,l] of Object.entries(plan.lanes))lanes[name]={...l,offset:0,velocity:1,hold:false,track:1};}
+ else if(H!==layoutHeight)for(const l of Object.values(lanes))l.offset*=H/layoutHeight;
+ for(const [id,lane,x,w,start] of plan.works){const f=floats.find(f=>f.id===id);if(!f)continue;
+  const width=mode==='phone'?W*w:Math.min(W*w,id==='ferry'?640:490);f.el.style.setProperty('--w',width+'px');f.height=width/f.ratio;f.left=mode==='phone'?W*x:Math.min(W-width-24,W*x);f.lane=lanes[lane];
+  const s=stats[lane];f.base=s?Math.max(start*H,s.end+f.lane.gap*H):start*H;if(s){s.end=f.base+f.height;s.max=Math.max(s.max,f.height);}else stats[lane]={start:f.base,end:f.base+f.height,max:f.height};}
+ for(const [name,s] of Object.entries(stats)){const l=lanes[name];l.track=Math.max(s.end-s.start+l.tail*H,s.end+80,H+s.max+150);if(reduced.matches)l.offset=0;l.offset%=l.track;}
+ placeFloats();layoutHeight=H;}
+function placeFloats(){for(const f of floats){const l=f.lane;if(!l)continue;const top=-f.height-75;f.y=top+((f.base-l.offset-top)%l.track+l.track)%l.track;f.el.style.transform=`translate3d(${f.left}px,${f.y}px,0)`;}}
 let phraseIndex=0,travel=0,phraseTime=0,phraseTimer=0,contextTimer=0,previousPointer=null,hoveredWork=null,focusedWork=null,activeWork=null;
 const phraseEl=$('#phrase'),tileStates=[];
 function changePhrase(text,immediate=false){if(!phraseEl)return;clearTimeout(phraseTimer);travel=0;phraseTime=performance.now();if(phraseEl.textContent===text){phraseEl.classList.remove('changing');return;}if(reduced.matches||immediate){phraseEl.textContent=text;phraseEl.classList.remove('changing');return;}phraseEl.classList.add('changing');phraseTimer=setTimeout(()=>{phraseEl.textContent=text;phraseEl.classList.remove('changing')},125);}
 function nextPhrase(){if(!phraseEl||activeWork||window.PortfolioNav?.busy)return;phraseIndex=(phraseIndex+1)%cfg.phrases.length;changePhrase(cfg.phrases[phraseIndex]);}
 function updateContext(){
   activeWork=hoveredWork||focusedWork;hoverWork=!!activeWork;travel=0;clearTimeout(contextTimer);document.body.classList.toggle('work-attention',!!activeWork);document.body.dataset.activeWork=activeWork?.dataset.id||'';floats.forEach(f=>f.el.classList.toggle('is-current',f.el===activeWork));
-  floats.forEach(f=>{f.hold=f.el===hoveredWork||f.el===focusedWork;});
+  // Hovering or focusing a work stops its whole lane, so the works behind it cannot catch up.
+  for(const l of Object.values(lanes))l.hold=floats.some(f=>f.lane===l&&(f.el===hoveredWork||f.el===focusedWork));
   const work=activeWork;
   if(work){contextTimer=setTimeout(()=>{if(activeWork===work)changePhrase(cfg.projectPhrases[work.dataset.id]||cfg.phrases[phraseIndex]);},110);}
   else contextTimer=setTimeout(()=>{if(!activeWork)changePhrase(cfg.phrases[phraseIndex]);},500);
@@ -74,7 +98,7 @@ document.documentElement.addEventListener('pointerleave',()=>{mouseActive=false;
 document.addEventListener('focusin',()=>{if(!mouseActive)document.body.classList.remove('fog-ready')});
 function frame(time){const dt=Math.min((time-last)/1000||0,.045);last=time;
 if(hero){const progress=Math.max(0,Math.min(1,scrollY/(hero.clientHeight*.72)));hero.style.setProperty('--scroll-progress',progress);}
-if(heroVisible&&!paused&&!dialog?.open&&!window.PortfolioNav?.busy){for(const f of floats){const target=f.hold?0:1;f.velocity+=(target-f.velocity)*(1-Math.exp(-dt/(f.hold?.1:.4)));if(Math.abs(f.velocity-target)<.006)f.velocity=target;f.y-=f.speed*f.velocity*dt*(1-Math.min(.7,scrollY/hero.clientHeight));if(f.y<-f.height-75)f.y=hero.clientHeight+70;f.el.style.transform=`translate3d(${f.left}px,${f.y}px,0)`;}}
+if(heroVisible&&!paused&&!dialog?.open&&!window.PortfolioNav?.busy){const drift=dt*(1-Math.min(.7,scrollY/hero.clientHeight));for(const l of Object.values(lanes)){const target=l.hold?0:1;l.velocity+=(target-l.velocity)*(1-Math.exp(-dt/(l.hold?.1:.4)));if(Math.abs(l.velocity-target)<.006)l.velocity=target;l.offset=(l.offset+l.speed*l.velocity*drift)%l.track;}placeFloats();}
 for(const s of tileStates){if(!s.active)continue;const ease=reduced.matches?1:1-Math.exp(-dt/.085);s.x+=(s.tx-s.x)*ease;s.y+=(s.ty-s.y)*ease;s.el.style.setProperty('--glow-x',s.x+'px');s.el.style.setProperty('--glow-y',s.y+'px');}
 raf=requestAnimationFrame(frame);}
 function start(){cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)}
@@ -85,14 +109,15 @@ function closeStudy(){const stage=$('.study-stage');stage?.replaceChildren();sta
 window.addEventListener('message',e=>{const f=$('.study-stage iframe');if(f&&e.source===f.contentWindow&&e.data==='portfolio:close-study')closeStudy()});
 
 let returnFocus=null;
-function saveHome(link){if(!hero)return;if(link?.dataset.id)returnFocus={kind:link.classList.contains('float-work')?'float-work':'work-tile',id:link.dataset.id};const snapshot={url:location.href,scroll:scrollY,height:hero.clientHeight,paused,phraseIndex,phrase:phraseEl.textContent,focus:returnFocus,floats:floats.map(f=>({id:f.el.dataset.id,y:f.y}))};window.PortfolioNav?.store.set(':home',snapshot);try{history.replaceState({...history.state,portfolioHome:snapshot},'');}catch{}}
+function saveHome(link){if(!hero)return;if(link?.dataset.id)returnFocus={kind:link.classList.contains('float-work')?'float-work':'work-tile',id:link.dataset.id};const snapshot={url:location.href,scroll:scrollY,height:hero.clientHeight,paused,phraseIndex,phrase:phraseEl.textContent,focus:returnFocus,floats:{mode:floatMode,lanes:Object.fromEntries(Object.entries(lanes).map(([name,l])=>[name,l.offset]))}};window.PortfolioNav?.store.set(':home',snapshot);try{history.replaceState({...history.state,portfolioHome:snapshot},'');}catch{}}
 function restoreHome(){
   if(!hero)return;
   const s=history.state?.portfolioHome||window.PortfolioNav?.store.get(':home');if(!s||!Number.isFinite(s.scroll))return;
   hoveredWork=focusedWork=activeWork=null;hoverWork=false;document.body.classList.remove('work-attention');document.body.dataset.activeWork='';floats.forEach(f=>f.el.classList.remove('is-current'));clearTimeout(contextTimer);clearTimeout(phraseTimer);travel=0;previousPointer=null;
   phraseIndex=Number.isInteger(s.phraseIndex)?Math.max(0,Math.min(cfg.phrases.length-1,s.phraseIndex)):0;
   const valid=[...cfg.phrases,...Object.values(cfg.projectPhrases)];changePhrase(valid.includes(s.phrase)?s.phrase:cfg.phrases[phraseIndex],true);setMotion(reduced.matches||!!s.paused);
-  for(const f of floats){const previous=s.floats?.find(x=>x.id===f.el.dataset.id);if(previous&&Number.isFinite(previous.y)&&s.height>0)f.y=Math.max(-f.height-70,Math.min(hero.clientHeight+70,previous.y*hero.clientHeight/s.height));f.hold=false;f.velocity=1;f.el.style.transform=`translate3d(${f.left}px,${f.y}px,0)`;}
+  if(s.floats?.mode===floatMode&&s.floats.lanes&&s.height>0)for(const [name,l] of Object.entries(lanes)){const offset=s.floats.lanes[name];if(Number.isFinite(offset))l.offset=(offset*hero.clientHeight/s.height)%l.track;}
+  for(const l of Object.values(lanes)){l.hold=false;l.velocity=1;}placeFloats();
   returnFocus=s.focus;window.scrollTo({top:s.scroll,behavior:'instant'});
   if(returnFocus&&cfg.works.some(p=>p.id===returnFocus.id)&&['float-work','work-tile'].includes(returnFocus.kind))document.querySelector('.'+returnFocus.kind+'[data-id="'+returnFocus.id+'"]')?.focus({preventScroll:true});
 }
