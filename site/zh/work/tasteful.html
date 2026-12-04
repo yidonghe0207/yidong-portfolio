@@ -1,0 +1,111 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#050505">
+ <title>Tasteful — 何宜东</title><meta name="description" content="Tasteful 把一顿饭的照片和几句口述，变成适合各个平台的帖子，用的仍是创作者自己的话。产品设计概念与 Figma 原型。">
+ <script src="/zh/strings.js"></script><script src="/locale.js"></script><script src="/theme.js"></script><script src="/type.js"></script><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/glass.css"><link rel="stylesheet" href="/playground.css"><link rel="stylesheet" href="/verb-case.css"><link rel="stylesheet" href="/tasteful-case.css"><link rel="stylesheet" href="/theme.css"><script src="/navigation.js"></script><link rel="icon" href="/assets/icons/favicon-32.png?v=halftone-1" type="image/png" sizes="32x32"><link rel="icon" href="/assets/icons/favicon.svg?v=halftone-1" type="image/svg+xml" sizes="any"><link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png?v=halftone-1" sizes="180x180"><link rel="canonical" href="https://yidonghe.com/zh/work/tasteful.html"><meta property="og:type" content="website"><meta property="og:site_name" content="Yidong He"><meta property="og:title" content="Tasteful — 何宜东"><meta property="og:description" content="Tasteful 把一顿饭的照片和几句口述，变成适合各个平台的帖子，用的仍是创作者自己的话。产品设计概念与 Figma 原型。"><meta property="og:url" content="https://yidonghe.com/zh/work/tasteful.html"><meta property="og:image" content="https://yidonghe.com/assets/social-cover.png"><meta property="og:image:alt" content="何宜东 — 产品设计、AI 与创意技术"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="/locale.css"><link rel="alternate" hreflang="en" href="https://yidonghe.com/en/work/tasteful.html"><link rel="alternate" hreflang="zh-CN" href="https://yidonghe.com/zh/work/tasteful.html"><link rel="alternate" hreflang="x-default" href="https://yidonghe.com/work/tasteful.html"><meta property="og:locale" content="zh_CN"></head>
+ <body class="project-page verb-case tasteful-case" data-collection="work"><a class="skip-link" href="#project">跳至项目正文</a>
+ <header class="site-header"><a class="wordmark" href="/zh/index.html">何宜东</a><nav aria-label="主导航"><a href="/zh/index.html#works">作品</a><a href="/zh/index.html#experience">经历</a><a href="/zh/index.html#playground">实验场</a><a href="/zh/about.html" data-about-page>关于我</a><a href="/assets/yidong-he-resume.pdf" download="Yidong-He-Resume.pdf" data-resume-download>简历</a><a href="https://www.linkedin.com/in/yidong-he-34a2b8150/" target="_blank" rel="noopener noreferrer">LinkedIn</a></nav></header>
+ <main id="project"><div class="case-title"><h1>Tasteful</h1><p>发你的品味，<br>而不是 AI 套话。</p></div>
+ <figure class="tf-hero"><img src="/assets/tasteful/hero.webp" alt="虚化的餐厅前，Tasteful 首页的特写：最近的几顿饭已按餐厅分好，等着发帖。" width="1920" height="1080" fetchpriority="high" decoding="async"></figure>
+ <p class="tf-hero-foot">面向美食创作者的发帖工具 · 概念设计与可点击的 Figma 原型</p>
+ <details class="case-menu"><summary>菜单 <span aria-hidden="true">+</span></summary><nav class="case-sections" aria-label="本页目录"><a href="#overview">项目概览</a><a href="#problem">问题</a><a href="#introducing">认识 Tasteful</a><a href="#pick">选一家店</a><a href="#say">说出来</a><a href="#check">看一眼</a><a href="#paid">商单创作者</a><a href="#style">你的风格</a><a href="#outcome">结果</a></nav></details>
+
+ <section class="case-section case-overview tf-first" id="overview" aria-labelledby="overview-title">
+  <div><h2 id="overview-title">从一顿饭到一篇帖子，用创作者自己的话。</h2><p>Tasteful 是一个面向美食创作者的概念设计，做成了 Figma 里的可点击原型。它覆盖从一顿饭到一篇帖子的全过程：找照片、说出想法、再适配到每个平台。</p><p>它源于我自己发帖的日常、对一位兼职美食博主的深度访谈，以及之后对另外几位博主的简短追问。三周里，它从一个早期网页原型，迭代到 Figma 里的 3.7 版。</p><p>调研、产品决策和设计方向由我负责。Claude 按我的方向和批注协助在 Figma 中绘制界面；Codex 搭建了早期网页原型。负责整理文案的 AI 还没有接入，所以这个流程是设计和原型，没有经过实测。</p></div>
+  <dl class="case-facts"><div><dt>角色</dt><dd>产品设计</dd></div><div><dt>能力</dt><dd>产品策略 · 交互设计 · 界面设计 · 原型</dd></div><div><dt>时间</dt><dd>2026 · 3 周</dd></div><div><dt>工具</dt><dd>Figma · Claude · Codex</dd></div></dl>
+ </section>
+
+ <section class="case-section" id="problem" aria-labelledby="problem-title">
+  <header class="tf-heading"><span class="tf-kicker">01 / 问题</span><h2 id="problem-title">发美食帖看起来很简单：拍、修、发。</h2><p>很多人以为美食创作者的工作就是这样。可大部分功夫都藏在「修」里。对我来说，一篇帖子加起来大约要一个小时。</p></header>
+  <div class="tf-edit" role="img" aria-label="拍、修、发。「修」展开是九件事，每篇大约 60 分钟。">
+   <div><ol class="tf-steps" aria-hidden="true"><li>拍</li><li class="is-open">修</li><li>发</li></ol>
+   <div class="tf-inside" aria-hidden="true"><p>「修」这一步里</p><ol class="tf-chips"><li>选图</li><li>修图</li><li>整理组图</li><li>统一色调</li><li>找封面</li><li>做封面</li><li>读 brief</li><li>精修</li><li>写文案</li></ol></div></div>
+   <p class="tf-time" aria-hidden="true"><strong>60 分钟</strong><span>我自己每篇的用时</span></p>
+  </div>
+  <div class="tf-beats tf-problem-beats">
+   <figure><div class="tf-stage"><img src="/assets/tasteful/problem-library.webp" alt="手机相册，共 15,284 项，大多是食物" width="461" height="948" loading="lazy" decoding="async"></div><figcaption><h3>翻相册。</h3><p>先要在 15,284 张照片里找出要用的那几张。</p></figcaption></figure>
+   <figure><div class="tf-stage tf-apps" role="img" aria-label="发一篇帖子要用到的五个 app：照片、相机、剪映、ChatGPT 和 Instagram"><ul aria-hidden="true"><li>照片</li><li>相机</li><li>剪映</li><li>ChatGPT</li><li>Instagram</li></ul></div><figcaption><h3>在 app 之间来回切。</h3><p>接着修图、写文案、发布，要在五个 app 之间来回切。</p></figcaption></figure>
+   <figure><div class="tf-stage"><img src="/assets/tasteful/problem-formats.webp" alt="同一盘玉米排按三种比例裁切：3:4、4:5 和 9:16" width="1023" height="518" loading="lazy" decoding="async"></div><figcaption><h3>每个平台再来一遍。</h3><p>每个平台要的尺寸和语气都不一样，于是一切再来一遍。</p></figcaption></figure>
+  </div>
+  <blockquote class="tf-question"><span class="tf-kicker">从吃完到发出，中间隔着太多步。</span><p>怎样让创作者用自己的话，几分钟就把一顿饭变成一篇帖子？</p></blockquote>
+ </section>
+
+ <section class="case-section" id="introducing" aria-labelledby="introducing-title">
+  <header class="tf-heading"><span class="tf-kicker">02 / 认识 Tasteful</span><h2 id="introducing-title">选一家店，说出来，看一眼。</h2><p>打开 Tasteful，照片已经按餐厅分好。点一家，直接开口说。检查一遍，就得到适合小红书、Instagram 和 TikTok 的三篇帖子。</p></header>
+  <ol class="tf-flow">
+   <li><img src="/assets/tasteful/flow-pick.webp" alt="首页：照片已按餐厅分好，Konban、Sanbada 等" width="452" height="940" loading="lazy" decoding="async"><span><b>1</b> 选一家店</span></li>
+   <li><img src="/assets/tasteful/flow-say.webp" alt="Konban 的「说出来」页面：照片、一句提示和一个大大的麦克风按钮" width="452" height="940" loading="lazy" decoding="async"><span><b>2</b> 说出来</span></li>
+   <li><img src="/assets/tasteful/flow-check.webp" alt="「看一眼」预览：Konban 的小红书帖子，另有 Instagram 和 TikTok 标签页" width="452" height="940" loading="lazy" decoding="async"><span><b>3</b> 看一眼</span></li>
+  </ol>
+  <p class="tf-principle">AI 只负责排版，不替你说话：它加上的字都会标出来，一键就能只看你自己的话。</p>
+ </section>
+
+
+ <section class="case-section" id="pick" aria-labelledby="pick-title">
+  <header class="tf-heading"><span class="tf-kicker">03 / 选一家店</span><h2 id="pick-title">一篇帖子该从哪里开始？</h2><p>我先试了三种起点，都不太对。</p></header>
+  <div class="tf-beats tf-tries">
+   <figure><div class="tf-stage"><img src="/assets/tasteful/pick-date.webp" alt="早期版本：先选日期" width="357" height="730" loading="lazy" decoding="async"></div><figcaption><h3>从日期开始？</h3><p>你得先记起是哪一天。</p></figcaption></figure>
+   <figure><div class="tf-stage"><img src="/assets/tasteful/pick-album.webp" alt="早期版本：先从相册里挑照片" width="357" height="730" loading="lazy" decoding="async"></div><figcaption><h3>从相册开始？</h3><p>又回到在 15,284 张照片里翻找。</p></figcaption></figure>
+   <figure><div class="tf-stage"><img src="/assets/tasteful/pick-caption.webp" alt="早期版本：从文案开始" width="357" height="730" loading="lazy" decoding="async"></div><figcaption><h3>从文案开始？</h3><p>又回到一张白纸。</p></figcaption></figure>
+  </div>
+  <div class="tf-split"><div class="tf-copy"><h3>人们靠地点记住一顿饭。</h3><p>于是我回到第一性原理：你不会按日期记住一顿晚饭，你记住的是那家店。而 iPhone 照片本来就知道自己在哪里拍的。</p></div>
+  <figure class="tf-shot"><img src="/assets/tasteful/pick-places.webp" alt="七家餐厅的美食照片，每张标着店名" width="1245" height="885" loading="lazy" decoding="async"></figure></div>
+  <div class="tf-split is-reverse"><figure class="tf-shot is-flush"><img src="/assets/tasteful/pick-home.webp" alt="首页特写：最近的饭局按餐厅分好，每家标着照片数" width="851" height="880" loading="lazy" decoding="async"></figure>
+  <div class="tf-copy"><h3>已经分好，随时可发。</h3><p>Tasteful 按餐厅整理你的照片，一打开，最近的饭局就在那里，不用从一张白纸开始。如果认错了店，可以改过来。</p></div></div>
+ </section>
+
+ <section class="case-section" id="say" aria-labelledby="say-title">
+  <header class="tf-heading"><span class="tf-kicker">04 / 说出来</span><h2 id="say-title">不用再一个字一个字地打。</h2><p>说话是最大的那个按钮。关于这顿饭，想到什么就说什么。</p></header>
+  <div class="tf-pair">
+   <figure><div class="tf-stage"><img src="/assets/tasteful/say-talk.webp" alt="「说出来」页面：大麦克风按钮，两侧是提示和键盘按钮" width="536" height="1023" loading="lazy" decoding="async"></div><figcaption><h3>想打字？那就打字。</h3><p>打字的入口还在，因为有几位博主说，自己更习惯打字。</p></figcaption></figure>
+   <figure><div class="tf-stage"><img src="/assets/tasteful/say-prompts.webp" alt="录音时，淡入的提示问你最喜欢哪道菜、主厨说了什么" width="680" height="948" loading="lazy" decoding="async"></div><figcaption><h3>卡住了？轻轻提示一下。</h3><p>提示问题会淡入，帮你接着往下说：最喜欢哪道菜？主厨说了什么？</p></figcaption></figure>
+  </div>
+ </section>
+
+ <section class="case-section" id="check" aria-labelledby="check-title">
+  <div class="tf-split tf-split-head"><div class="tf-copy"><header class="tf-heading"><span class="tf-kicker">05 / 看一眼</span><h2 id="check-title">你的话，排好了版。</h2><p>Tasteful 把随口说的话整理成干净的文案。说的还是你的话，只是排得更整齐。</p><p>AI 加上的字用紫色标出，打开「Only my words」就会隐去。</p></header></div>
+  <figure class="tf-shot is-flush"><img src="/assets/tasteful/check-format.webp" alt="一段口述变成排好版的小红书文案，AI 加上的字是紫色" width="1014" height="954" loading="lazy" decoding="async"></figure></div>
+  <div class="tf-pair is-wide">
+   <figure><div class="tf-stage"><img src="/assets/tasteful/check-styles.webp" alt="同一段文案的三种写法：Instagram、小红书和 TikTok" width="1352" height="805" loading="lazy" decoding="async"></div><figcaption><h3>点一下，三种平台风格。</h3><p>同一顿饭，按小红书、Instagram 和 TikTok 各自的风格来写。</p></figcaption></figure>
+   <figure><div class="tf-stage"><img src="/assets/tasteful/check-covers.webp" alt="封面按 4:5、3:4 和 9:16 裁切" width="1276" height="805" loading="lazy" decoding="async"></div><figcaption><h3>点一下，三种封面尺寸。</h3><p>封面也按平台裁好：小红书 3:4，Instagram 4:5，TikTok 9:16。</p></figcaption></figure>
+  </div>
+  <div class="tf-iterations"><header class="tf-subheading"><h3>预览页是怎么走到这一步的。</h3><p>一开始并不是这样。预览页改了五版，才变成和帖子本身一样的样子。</p></header>
+  <ol class="tf-versions" tabindex="0" aria-label="预览页的五个版本"><li><figure><div class="tf-stage"><img src="/assets/tasteful/iteration-v2-2-draft.webp" alt="2.2 版草稿：单独的「Your caption」页" width="341" height="721" loading="lazy" decoding="async"></div><figcaption><strong>v2.2 · 草稿</strong><span>先在单独的页面核对文字：黑字是你的，灰字是加上的。</span></figcaption></figure></li><li><figure><div class="tf-stage"><img src="/assets/tasteful/iteration-v2-2-packed.webp" alt="2.2 版打包：文案被打包成一张卡片" width="341" height="721" loading="lazy" decoding="async"></div><figcaption><strong>v2.2 · 打包</strong><span>再用「Pack it up」打包成卡片。看完一篇帖子要两屏。</span></figcaption></figure></li><li><figure><div class="tf-stage"><img src="/assets/tasteful/iteration-v3-0.webp" alt="3.0 版：一个和帖子长得一样的预览" width="341" height="721" loading="lazy" decoding="async"></div><figcaption><strong>v3.0</strong><span>两屏合成一个预览，看起来就是帖子本身。点哪里的字就改哪里。</span></figcaption></figure></li><li><figure><div class="tf-stage"><img src="/assets/tasteful/iteration-v3-2.webp" alt="3.2 版：可横滑的照片条，紫色标出 AI 加的字" width="341" height="721" loading="lazy" decoding="async"></div><figcaption><strong>v3.2</strong><span>照片变成可横滑的一条，首图是四宫格封面。AI 加的字改成紫色。</span></figcaption></figure></li><li><figure><div class="tf-stage"><img src="/assets/tasteful/iteration-v3-5.webp" alt="3.5 版：小红书、Instagram、TikTok 三个标签页，底部是 Edit caption 和 Share" width="341" height="721" loading="lazy" decoding="async"></div><figcaption><strong>v3.5</strong><span>加入 TikTok，删掉了单独的文案页。底部只剩 Edit caption 和 Share。</span></figcaption></figure></li></ol></div>
+ </section>
+
+ <section class="case-section" id="paid" aria-labelledby="paid-title">
+  <header class="tf-heading"><span class="tf-kicker">06 / 商单创作者</span><h2 id="paid-title">为接商单的创作者而做。</h2></header>
+  <blockquote class="tf-quote"><p>「接商单还挺复杂的。」</p><footer>一位小红书万粉美食博主</footer></blockquote>
+  <div class="tf-chaos"><span class="tf-emoji" aria-hidden="true">😵‍💫</span><div><p>去探店之前，要记住的事情一大堆。</p><ul><li>读 brief</li><li>提到指定菜品</li><li>拍必拍的图</li><li>写上优惠信息</li><li>照片回顾</li><li>品牌审稿</li></ul></div></div>
+  <p class="tf-lead">Tasteful 把 brief 变成几条要点，从餐桌一路陪你到家。</p>
+  <div class="tf-beats is-wide">
+   <figure><div class="tf-stage"><img src="/assets/tasteful/paid-restaurant.webp" alt="贴进来的品牌 brief 变成四条待办" width="1012" height="806" loading="lazy" decoding="async"></div><figcaption><h3>在餐厅。</h3><p>把 brief 贴进来，得到一份简短清单，到店时心里有数。</p></figcaption></figure>
+   <figure><div class="tf-stage"><img src="/assets/tasteful/paid-way-home.webp" alt="Brand A 的草稿已经写好，brief 一点就能调出来" width="1012" height="806" loading="lazy" decoding="async"></div><figcaption><h3>回家路上。</h3><p>草稿已经写好，brief 一点就能调出来对照。</p></figcaption></figure>
+   <figure><div class="tf-stage"><img src="/assets/tasteful/paid-home.webp" alt="把草稿做成一页 PDF 发给品牌" width="1012" height="806" loading="lazy" decoding="async"></div><figcaption><h3>到家。</h3><p>发布之前，把一页 PDF 发给品牌方确认。</p></figcaption></figure>
+  </div>
+  <p class="tf-note">Brand A Bistro 是示意用的品牌。</p>
+ </section>
+
+ <section class="case-section" id="style" aria-labelledby="style-title">
+  <header class="tf-heading"><span class="tf-kicker">07 / 你的风格</span><h2 id="style-title">听起来像你自己，而不像 AI。</h2></header>
+  <blockquote class="tf-quote"><p>「想在社交平台上脱颖而出，你需要鲜明的个人品牌和统一的风格。」</p><footer>一位讲故事的美食创作者，也是市场营销从业者</footer></blockquote>
+  <div class="tf-split"><div class="tf-copy"><h3>可大多数时候，AI 写出来的都是千篇一律的套话。</h3><p>让聊天机器人写文案，你得到的是和所有人一样的「味蕾的交响乐」。</p></div>
+  <figure class="tf-shot"><img src="/assets/tasteful/style-slop.webp" alt="一段套路化的 AI 文案：「Indulge in a symphony of flavors!」，外加一串通用标签" width="748" height="414" loading="lazy" decoding="async"></figure></div>
+  <figure class="tf-feature"><div class="tf-shot"><img src="/assets/tasteful/style-skill.webp" alt="四篇带点赞和收藏数的旧帖，汇成一张 skill 卡片：评判标准、通用原则、个人语气、结构" width="1288" height="724" loading="lazy" decoding="async"></div><figcaption><h3>旧帖变成你的 skill。</h3><p>Tasteful 读你过去的帖子和它们的表现，把对你有效的东西写下来：评判标准、通用原则、个人语气和结构。之后的每一稿都照着它写。</p></figcaption></figure>
+  <figure class="tf-feature"><div class="tf-shot"><img src="/assets/tasteful/style-edits.webp" alt="生成的草稿、创作者的修改，以及标着 Updated 的 skill 卡片" width="1661" height="860" loading="lazy" decoding="async"></div><figcaption><h3>每改一次，它就学一次。</h3><p>你改一次草稿，skill 就更新一次。久而久之，需要重新生成的次数越来越少。</p></figcaption></figure>
+  <div class="tf-split is-reverse"><figure class="tf-shot"><img src="/assets/tasteful/style-share.webp" alt="照片已存入相册、文案已复制；理想情况下帖子会直接进入草稿箱" width="1070" height="806" loading="lazy" decoding="async"></figure>
+  <div class="tf-copy"><h3>一键分享。</h3><p>现在的做法是：Tasteful 存好照片、复制好文案，你选图、粘贴、发布。理想情况下，它会直接进入各个平台的草稿箱，发布键仍然由你来按。</p></div></div>
+  <p class="tf-note">学习个人风格是概念设计，原型中没有实现。图中的帖子数据是示意。</p>
+ </section>
+
+ <section class="case-section" id="outcome" aria-labelledby="outcome-title">
+  <header class="tf-heading"><span class="tf-kicker">08 / 结果</span><h2 id="outcome-title">同一顿饭，少了很多活。</h2></header>
+  <div class="tf-compare">
+   <div class="tf-row"><h3>现在</h3><ol><li>拍</li><li>选图</li><li>排顺序</li><li>做封面</li><li>写文案</li><li>适配各平台</li><li>发</li></ol><p><strong>约 60 分钟</strong><span>5 个 app</span></p></div>
+   <div class="tf-row is-new"><h3>用 Tasteful</h3><ol><li>选一家店</li><li>说出来</li><li>看一眼</li><li>分享</li></ol><p><strong>约 5 分钟</strong><span>3 个 app · 估计</span></p></div>
+  </div>
+  <p class="tf-lead">一小时左右是我自己每篇的平均用时。五分钟左右是一位朋友走完一遍原型后的估计。AI 还没有接入，所以还没有实测。</p>
+  <div class="tf-next"><h3>下一步</h3><ul><li>接上模型，用真实的饭局计时，从餐桌一直算到发出。</li><li>统计 AI 有多常加进你没说过的内容。</li><li>访谈更多创作者。目前的依据只有一次深度访谈和几次简短追问。</li></ul></div>
+  <p class="tf-end">发你的品味，而不是 AI 套话。</p>
+ </section>
+ <nav class="project-nav" aria-label="项目导航"><a href="/zh/index.html#works">← 全部作品</a><a href="/zh/work/fog.html">The Fog &amp; The Gravity ↗</a></nav></main>
+ <div class="case-scroll-rail" role="scrollbar" tabindex="0" aria-label="页面阅读进度" aria-controls="project" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></div>
+ <script src="/scroll.js"></script><script src="/glass.js"></script><script src="/case-navigation.js"></script></body></html>

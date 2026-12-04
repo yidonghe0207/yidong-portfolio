@@ -3,8 +3,10 @@
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const items=[...bar.querySelectorAll('nav a,nav button')],work=items[0],play=items.find(item=>item.getAttribute('href')?.endsWith('#playground')),playSection=document.getElementById('playground'),dialog=document.querySelector('.info-dialog');let dialogButton=null;
  const about=items.find(item=>item.hasAttribute('data-about-page'));
- function currentSection(){if(about&&document.body.dataset.collection==='about')return about;return play&&(document.body.dataset.collection==='playground'||(playSection&&playSection.getBoundingClientRect().top<=innerHeight*.55))?play:work;}
- function selection(){const selected=dialog?.open&&dialogButton?dialogButton:currentSection();items.forEach(item=>{item.classList.toggle('is-active',item===selected);if(item===work||item===play||item===about){if(item===selected)item.setAttribute('aria-current',playSection?'location':'page');else item.removeAttribute('aria-current');}if(item.matches('button'))item.setAttribute('aria-expanded',String(item===selected&&!!dialog?.open));});}
+ const experience=items.find(item=>item.getAttribute('href')?.endsWith('#experience')),experienceSection=document.getElementById('experience');
+ const reached=section=>section&&section.getBoundingClientRect().top<=innerHeight*.55;
+ function currentSection(){const collection=document.body.dataset.collection;if(about&&collection==='about')return about;if(play&&(collection==='playground'||reached(playSection)))return play;if(experience&&(collection==='experience'||reached(experienceSection)))return experience;return work;}
+ function selection(){const selected=dialog?.open&&dialogButton?dialogButton:currentSection();items.forEach(item=>{item.classList.toggle('is-active',item===selected);if(item===work||item===experience||item===play||item===about){if(item===selected)item.setAttribute('aria-current',playSection?'location':'page');else item.removeAttribute('aria-current');}if(item.matches('button'))item.setAttribute('aria-expanded',String(item===selected&&!!dialog?.open));});}
  bar.addEventListener('click',e=>{const button=e.target.closest('nav button[data-about]');if(button){dialogButton=button;selection();}});
  if(dialog)new MutationObserver(selection).observe(dialog,{attributes:true,attributeFilter:['open']});selection();
  // Each separate glass surface gets a map sized to its own rounded rectangle.

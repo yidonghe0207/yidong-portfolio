@@ -210,6 +210,47 @@
       "permanent": false
     },
     {
+      "source": "/work/tasteful.html",
+      "destination": "/en/work/tasteful.html",
+      "permanent": false,
+      "has": [
+        {
+          "type": "cookie",
+          "key": "yidong-language",
+          "value": "en"
+        }
+      ]
+    },
+    {
+      "source": "/work/tasteful.html",
+      "destination": "/zh/work/tasteful.html",
+      "permanent": false,
+      "has": [
+        {
+          "type": "cookie",
+          "key": "yidong-language",
+          "value": "zh"
+        }
+      ]
+    },
+    {
+      "source": "/work/tasteful.html",
+      "destination": "/zh/work/tasteful.html",
+      "permanent": false,
+      "has": [
+        {
+          "type": "header",
+          "key": "x-vercel-ip-country",
+          "value": "CN"
+        }
+      ]
+    },
+    {
+      "source": "/work/tasteful.html",
+      "destination": "/en/work/tasteful.html",
+      "permanent": false
+    },
+    {
       "source": "/work/fog.html",
       "destination": "/en/work/fog.html",
       "permanent": false,

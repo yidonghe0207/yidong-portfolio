@@ -1,0 +1,144 @@
+/* Tasteful case study. Screens sit on the deck's light grey (#f2f2f7) so the exported images blend in;
+   HTML diagrams use a theme-aware surface. Type follows verb-case.css (Inter for everything below the title). */
+.tasteful-case{--tf-screen:#f2f2f7;--tf-surface:#141416;--tf-pill:#232326;--tf-added:#6e56ff}
+:root[data-theme=light] .tasteful-case{--tf-surface:#f3f3f5;--tf-pill:#ffffff}
+.tasteful-case :is(a,summary,ol[tabindex]):focus-visible{outline:2px solid currentColor;outline-offset:5px}
+.tf-hero{margin:0;border-radius:8px;overflow:hidden;aspect-ratio:16/9;background:#20140c}
+.tf-hero img{display:block;width:100%;height:100%;object-fit:cover}
+.tf-hero-foot{margin:20px 0 0;font:400 12px/1.6 var(--sans);color:var(--secondary-text)}
+.tasteful-case .case-section{scroll-margin-top:100px;padding:72px 0}
+.tasteful-case .tf-first{margin-top:56px}
+.tasteful-case .case-overview{grid-template-columns:1.45fr 1fr;gap:8%;border-top:1px solid var(--hairline)}
+.tasteful-case .case-overview p,.tf-heading>p,.tf-copy p,.tf-lead,.tf-subheading p,.tf-feature figcaption p{font:400 17px/1.7 var(--sans);color:var(--secondary-text);max-width:62ch;margin:20px 0 0}
+.tf-heading{margin-bottom:36px}
+.tf-kicker{display:block;font:400 12px/1.5 var(--sans);color:var(--secondary-text);margin-bottom:16px}
+.tasteful-case h3{font:500 20px/1.4 var(--sans);letter-spacing:-.02em;margin:0}
+.tasteful-case figure{margin:0;min-width:0}
+.tf-stage{height:440px;display:flex;align-items:center;justify-content:center;background:var(--tf-screen);border-radius:8px;padding:24px;overflow:hidden}
+.tf-stage img{display:block;width:100%;height:100%;object-fit:contain}
+.tf-shot{background:var(--tf-screen);border-radius:8px;padding:24px;overflow:hidden}
+.tf-shot img{display:block;width:100%;height:auto}
+.tf-shot.is-flush{padding-bottom:0}
+.tf-beats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.tf-beats figcaption,.tf-pair figcaption{margin-top:22px}
+.tf-beats figcaption p,.tf-pair figcaption p{font:400 16px/1.7 var(--sans);color:var(--secondary-text);margin:8px 0 0}
+.tf-beats.is-wide .tf-stage{height:auto;aspect-ratio:1012/806;padding:12px}
+/* Problem: "edit" opens into the work it hides. */
+.tf-edit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:end;background:var(--tf-surface);border-radius:8px;padding:40px;margin-bottom:24px}
+.tf-steps,.tf-chips,.tf-apps ul,.tf-chaos ul,.tf-compare ol,.tf-next ul,.tf-flow,.tf-versions{list-style:none;margin:0;padding:0}
+/* A diagram, not controls: plain text joined by arrows, then a numbered sub-list. No pill shapes. */
+.tf-steps{display:flex;align-items:baseline;flex-wrap:wrap}
+.tf-steps li{font:500 clamp(24px,2.4vw,32px)/1.2 var(--sans);letter-spacing:-.02em;color:var(--secondary-text);color:color-mix(in srgb,var(--page-text) 36%,transparent)}
+.tf-steps li+li::before{content:"→";margin:0 .55em;font-weight:300;color:var(--secondary-text);color:color-mix(in srgb,var(--page-text) 36%,transparent)}
+.tf-steps .is-open{color:var(--page-text)}
+.tf-inside{margin-top:24px;padding-left:20px;border-left:1px solid var(--hairline)}
+.tf-inside p{margin:0 0 14px;font:400 13px/1.4 var(--sans);color:var(--secondary-text)}
+.tf-chips{display:grid;grid-template-columns:repeat(3,max-content);grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:10px 44px;counter-reset:tf-task}
+.tf-chips li{counter-increment:tf-task;display:flex;gap:12px;font:400 15px/1.4 var(--sans)}
+.tf-chips li::before{content:counter(tf-task);min-width:1ch;color:var(--secondary-text);font-variant-numeric:tabular-nums}
+.tf-chaos li{display:flex;align-items:baseline;gap:10px;font:400 15px/1.4 var(--sans)}
+.tf-chaos li::before{content:"";flex:none;width:5px;height:5px;border-radius:50%;background:var(--secondary-text);transform:translateY(-3px)}
+.tf-time{margin:0;text-align:right}
+.tf-time strong{display:block;font:500 clamp(48px,5.2vw,76px)/1 var(--sans);letter-spacing:-.04em}
+.tf-time span{display:block;font:400 13px/1.5 var(--sans);color:var(--secondary-text);margin-top:10px}
+.tf-apps{background:var(--tf-surface)}
+.tf-apps ul{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:14px;max-width:260px}
+.tf-apps li{width:76px;height:76px;display:grid;place-items:center;border-radius:20px;background:var(--tf-pill);border:1px solid var(--hairline);font:500 12px/1.2 var(--sans)}
+.tf-apps li:nth-child(odd){transform:rotate(-6deg)}.tf-apps li:nth-child(even){transform:rotate(5deg) translateY(8px)}
+/* Problem bento: one tall library on the left, apps and formats stacked on the right. */
+.tf-problem-beats{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+.tf-problem-beats>figure:first-child{grid-row:1/span 2;display:flex;flex-direction:column}
+.tf-problem-beats>figure:first-child .tf-stage{flex:1;height:auto;min-height:420px;position:relative}
+.tf-problem-beats>figure:first-child .tf-stage img{position:absolute;inset:24px;width:calc(100% - 48px);height:calc(100% - 48px)}
+.tf-problem-beats .tf-apps{height:200px}
+.tf-problem-beats .tf-apps ul{max-width:none}
+.tf-problem-beats>figure:last-child .tf-stage{height:auto;padding:28px}
+.tf-problem-beats>figure:last-child .tf-stage img{height:auto}
+.tf-question{margin:72px 0 0;padding:44px 0 0;border-top:1px solid var(--hairline)}
+.tf-question p{font:500 clamp(28px,3vw,42px)/1.22 var(--sans);letter-spacing:-.025em;margin:0;max-width:24ch}
+/* Introducing: three steps on one light surface. */
+.tf-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;background:var(--tf-screen);border-radius:8px;padding:36px 32px 32px}
+.tf-flow img{display:block;width:100%;height:auto}
+.tf-flow span{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;font:500 18px/1.3 var(--sans);color:#20211f}
+.tf-flow b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#20211f;color:#fff;font:500 13px/1 var(--sans)}
+.tf-principle{font:400 17px/1.7 var(--sans);color:var(--secondary-text);max-width:62ch;margin:28px 0 0}
+.tf-principle::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--tf-added);margin-right:12px;vertical-align:.08em}
+/* Two-column text + image rows. */
+.tf-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:7%;align-items:center;margin-top:72px}
+.tf-split.is-reverse{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.tf-split-head{margin-top:0}
+.tf-split-head .tf-heading{margin-bottom:0}
+.tf-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:0}
+.tf-pair .tf-stage{height:560px}
+.tf-pair.is-wide{margin-top:72px}
+.tf-pair.is-wide .tf-stage{height:auto;aspect-ratio:1352/805;padding:16px}
+.tf-iterations{margin-top:72px}
+.tf-subheading{margin-bottom:28px}
+.tf-versions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.tf-versions .tf-stage{height:auto;aspect-ratio:341/721;padding:6px}
+.tf-versions figcaption{margin-top:16px;font:400 14px/1.6 var(--sans);color:var(--secondary-text)}
+.tf-versions strong{display:block;font-weight:500;color:var(--page-text);margin-bottom:6px}
+.tf-quote{margin:0 0 40px;max-width:760px}
+.tf-quote p{font:500 clamp(24px,2.4vw,32px)/1.3 var(--sans);letter-spacing:-.02em;margin:0}
+.tf-quote footer{font:400 13px/1.5 var(--sans);color:var(--secondary-text);margin-top:16px}
+.tf-chaos{display:flex;align-items:center;gap:32px;background:var(--tf-surface);border-radius:8px;padding:36px 40px}
+.tf-emoji{font-size:64px;line-height:1}
+.tf-chaos p{font:500 18px/1.5 var(--sans);margin:0 0 16px}
+.tf-chaos ul{display:grid;grid-template-columns:repeat(2,max-content);gap:8px 40px}
+.tf-lead{margin:32px 0 32px}
+.tf-note{font:400 13px/1.6 var(--sans);color:var(--secondary-text);margin:24px 0 0}
+.tasteful-case .tf-feature{margin-top:72px}
+.tf-feature figcaption{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:7%;margin-top:24px}
+.tf-feature figcaption p{margin:0}
+.tf-compare{border-bottom:1px solid var(--hairline)}
+.tf-row{display:grid;grid-template-columns:160px minmax(0,1fr) 170px;gap:24px;align-items:center;padding:26px 0;border-top:1px solid var(--hairline)}
+.tf-row h3{font-size:17px}
+.tf-compare ol{display:flex;flex-wrap:wrap;gap:8px}
+.tf-compare li{font:400 14px/1 var(--sans);padding:10px 15px;border-radius:999px;border:1px solid var(--hairline);color:var(--secondary-text)}
+.tf-row.is-new li{background:var(--page-text);border-color:var(--page-text);color:var(--page-bg);font-weight:500}
+.tf-row p{margin:0;text-align:right}
+.tf-row strong{display:block;font:500 26px/1.1 var(--sans);letter-spacing:-.02em}
+.tf-row:not(.is-new) strong{color:var(--secondary-text)}
+.tf-row p span{display:block;font:400 13px/1.5 var(--sans);color:var(--secondary-text);margin-top:6px}
+.tf-next{margin-top:48px;padding-top:28px;border-top:1px solid var(--hairline)}
+.tf-next ul{margin-top:14px}
+.tf-next li{position:relative;padding-left:20px;font:400 16px/1.7 var(--sans);color:var(--secondary-text);max-width:70ch}
+.tf-next li+li{margin-top:6px}
+.tf-next li::before{content:"–";position:absolute;left:0}
+.tf-end{font:500 20px/1.4 var(--sans);margin:48px 0 0}
+.tasteful-case .project-nav{margin-top:0}
+@media(max-width:1000px){
+ .tf-stage{height:380px}.tf-pair .tf-stage{height:480px}
+ .tf-edit{grid-template-columns:1fr;gap:28px}.tf-time{text-align:left}
+ .tf-versions{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px}
+ .tf-versions li{flex:0 0 200px;scroll-snap-align:start}
+ .tf-row{grid-template-columns:130px minmax(0,1fr) 140px}
+}
+@media(max-width:760px){
+ .tasteful-case .case-overview{grid-template-columns:1fr;gap:32px}
+ .tf-split,.tf-split.is-reverse,.tf-feature figcaption{grid-template-columns:1fr;gap:28px}
+ .tf-split.is-reverse>figure{order:2}
+ .tf-feature figcaption{gap:10px}
+ .tf-flow{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:28px 20px 24px}
+ .tf-flow li{flex:0 0 210px;scroll-snap-align:start}
+ .tf-pair{gap:16px}.tf-pair .tf-stage{height:420px;padding:16px}
+ .tf-pair.is-wide{grid-template-columns:1fr;gap:32px}
+ .tf-row{grid-template-columns:1fr;gap:14px}.tf-row p{text-align:left}
+ .tf-chaos{flex-direction:column;align-items:flex-start;gap:20px;padding:28px}
+ .tf-chips{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-flow:row;gap:10px 24px}
+}
+@media(max-width:580px){
+ .tf-hero{aspect-ratio:4/5}
+ .tasteful-case .case-section{padding:48px 0;scroll-margin-top:130px}
+ .tasteful-case .tf-first{margin-top:40px}
+ .tf-beats,.tf-beats.tf-problem-beats{grid-template-columns:1fr;gap:32px}
+ .tf-problem-beats>figure:first-child{grid-row:auto}
+ .tf-problem-beats>figure:first-child .tf-stage{min-height:400px}
+ .tf-problem-beats .tf-apps{height:220px}
+ .tf-stage{height:400px}
+ .tf-pair{grid-template-columns:1fr;gap:32px}.tf-pair .tf-stage{height:460px}
+ .tf-edit{padding:28px 22px}
+ .tf-chaos ul{grid-template-columns:1fr}
+ .tf-split,.tf-pair.is-wide,.tf-iterations,.tf-feature,.tf-question{margin-top:48px}
+ .tf-question{padding-top:32px}
+}

@@ -34,7 +34,7 @@
   button.addEventListener('click',()=>{
    const next=locale==='zh'?'en':'zh';remember(next);
    const url=new URL(location.href),relative=url.pathname.slice(scriptRoot.pathname.length).replace(/^(en|zh)(?:\/|$)/,'');
-   const known=/^(?:index\.html|about\.html|404\.html|work\/(?:bytedance|51world|fog|verbs|verbs-tune|ferry|tuneful)\.html)?$/.test(relative);
+   const known=/^(?:index\.html|about\.html|404\.html|work\/(?:bytedance|51world|tasteful|fog|verbs|verbs-tune|ferry|tuneful)\.html)?$/.test(relative);
    url.pathname=scriptRoot.pathname+next+'/'+(known?(relative||'index.html'):'404.html');
    url.searchParams.delete('lang');location.assign(url.href);
   });

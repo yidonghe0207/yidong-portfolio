@@ -195,3 +195,10 @@
  .play-preview .preview-status{flex-basis:100%}
  .play-card .play-meta{margin-top:10px}
 }
+
+/* Experience: a second shelf of case studies between Selected work and Playground.
+   It reuses the Selected work tiles and takes the Playground divider and rhythm. */
+.experience-section{margin-top:36px;padding:54px 0 40px;border-top:1px solid #ffffff23;scroll-margin-top:0}
+:root[data-theme=light] .experience-section{border-color:var(--hairline)}
+@media(max-width:850px){.experience-section{margin-top:32px;padding:40px 0 32px}}
+@media(max-width:580px){.experience-section{margin-top:28px;padding:36px 0 28px;scroll-margin-top:0}}

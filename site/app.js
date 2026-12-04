@@ -2,14 +2,15 @@
 'use strict';
 const cfg=window.PORTFOLIO,$=s=>document.querySelector(s),reduced=matchMedia('(prefers-reduced-motion: reduce)'),fine=matchMedia('(pointer:fine)');
 const detail=document.body.classList.contains('project-page'),base=window.PortfolioLocale?window.PortfolioLocale.asset('prototypes/'):(detail?'../../prototypes/':'../prototypes/'),asset=n=>base+'assets/'+n,href=id=>window.PortfolioLocale?window.PortfolioLocale.prefix+'work/'+id+'.html':(detail?'':'work/')+id+'.html';
-const hero=$('.hero'),dialog=$('.info-dialog'),grid=$('.work-grid');let paused=reduced.matches||!!navigator.connection?.saveData,heroVisible=!!hero,hoverWork=false,mouseActive=false,raf=0,last=0,colour=0,opacity=0;
+const hero=$('.hero'),dialog=$('.info-dialog'),grids=document.querySelectorAll('.work-grid');let paused=reduced.matches||!!navigator.connection?.saveData,heroVisible=!!hero,hoverWork=false,mouseActive=false,raf=0,last=0,colour=0,opacity=0;
 const pointer={x:innerWidth/2,y:innerHeight/2,tx:innerWidth/2,ty:innerHeight/2};
 function media(p,extra=''){const cover=window.projectCover?.(p,asset);if(cover)return cover;return p.video?`<video muted loop playsinline preload="metadata" poster="${asset(p.image)}" ${extra}><source src="${asset(p.video)}" type="video/webm"></video>`:`<img src="${asset(p.image)}" alt="${p.title}" ${extra}>`;}
-if(grid){grid.innerHTML=cfg.works.filter(p=>!p.study&&!p.draft&&p.collection!=='playground').map(p=>{
+// Selected work and Experience share one tile design; each grid lists its own collection.
+grids.forEach(grid=>{const collection=grid.dataset.collection||'work';grid.innerHTML=cfg.works.filter(p=>!p.study&&!p.draft&&(p.collection||'work')===collection).map(p=>{
   const tag=p.previewOnly?'article':'a';
   const attributes=p.previewOnly?`aria-label="${p.title}"`:`href="${href(p.id)}" aria-label="Explore ${p.title}"`;
   return `<${tag} class="work-tile${p.previewOnly?' work-preview':''}" data-id="${p.id}" ${attributes}><div class="tile-visual">${media(p,'loading="lazy"')}${p.previewOnly?'':'<span class="tile-open" aria-hidden="true">↗</span>'}</div><div class="tile-meta"><h3>${p.title}</h3></div><p class="tile-description">${p.description}</p></${tag}>`;
-}).join('');}
+}).join('');});
 const floats=[];
 if(hero){const specs=[['fog',3,.32,.24,7],['ferry',58,.08,.36,9],['verbs',66,.64,.25,8]];
 for(const [id,x,y,w,speed]of specs){const p=cfg.works.find(p=>p.id===id),el=document.createElement('a');el.className='float-work';el.dataset.id=id;el.href=href(id);el.setAttribute('aria-label','Explore '+p.title);el.style.setProperty('--ratio',id==='fog'?'1.90476':id==='ferry'?'1.7':id==='verbs'?'1.7777778':'1.5');el.innerHTML=`<div class="float-media">${media(p)}</div>`;$('.floating-works').append(el);floats.push({el,x,ySeed:y,w,speed,y:(innerWidth<580?({fog:.60,ferry:.12,verbs:.74,gravity:1.03}[id]):y)*hero.clientHeight,height:0,hold:false,velocity:1});}
