@@ -1,14 +1,15 @@
 (()=>{
 'use strict';
 const cfg=window.PORTFOLIO,$=s=>document.querySelector(s),reduced=matchMedia('(prefers-reduced-motion: reduce)'),fine=matchMedia('(pointer:fine)');
-const detail=document.body.classList.contains('project-page'),base=window.PortfolioLocale?window.PortfolioLocale.asset('prototypes/'):(detail?'../../prototypes/':'../prototypes/'),asset=n=>base+'assets/'+n,href=id=>window.PortfolioLocale?window.PortfolioLocale.prefix+'work/'+id+'.html':(detail?'':'work/')+id+'.html';
+const detail=document.body.classList.contains('project-page'),base=window.PortfolioLocale?window.PortfolioLocale.asset('prototypes/'):(detail?'../../prototypes/':'../prototypes/'),asset=n=>base+'assets/'+n,href=id=>window.PortfolioLocale?window.PortfolioLocale.prefix+'work/'+id+'.html':(detail?'':'work/')+id+'.html',link=u=>/^[a-z]+:/i.test(u)?u:window.PortfolioLocale?window.PortfolioLocale.asset(u):(detail?'../':'')+u;
 const hero=$('.hero'),dialog=$('.info-dialog'),grids=document.querySelectorAll('.work-grid');let paused=reduced.matches||!!navigator.connection?.saveData,heroVisible=!!hero,hoverWork=false,mouseActive=false,raf=0,last=0,colour=0,opacity=0;
 const pointer={x:innerWidth/2,y:innerHeight/2,tx:innerWidth/2,ty:innerHeight/2};
 function media(p,extra=''){const cover=window.projectCover?.(p,asset);if(cover)return cover;return p.video?`<video muted loop playsinline preload="metadata" poster="${asset(p.image)}" ${extra}><source src="${asset(p.video)}" type="video/webm"></video>`:`<img src="${asset(p.image)}" alt="${p.title}" ${extra}>`;}
 // Selected work and Experience share one tile design; each grid lists its own collection.
 grids.forEach(grid=>{const collection=grid.dataset.collection||'work';grid.innerHTML=cfg.works.filter(p=>!p.study&&!p.draft&&(p.collection||'work')===collection).map(p=>{
   const tag=p.previewOnly?'article':'a';
-  const attributes=p.previewOnly?`aria-label="${p.title}"`:`href="${href(p.id)}" aria-label="Explore ${p.title}"`;
+  // Works with a url open the finished piece itself in a new tab; the rest open their project page.
+  const attributes=p.previewOnly?`aria-label="${p.title}"`:p.url?`href="${link(p.url)}" target="_blank" rel="noopener noreferrer" aria-label="Explore ${p.title} (opens in a new tab)"`:`href="${href(p.id)}" aria-label="Explore ${p.title}"`;
   return `<${tag} class="work-tile${p.previewOnly?' work-preview':''}" data-id="${p.id}" ${attributes}><div class="tile-visual">${media(p,'loading="lazy"')}${p.previewOnly?'':'<span class="tile-open" aria-hidden="true">↗</span>'}</div><div class="tile-meta"><h3>${p.title}</h3></div><p class="tile-description">${p.description}</p></${tag}>`;
 }).join('');});
 const floats=[];

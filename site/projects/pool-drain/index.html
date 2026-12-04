@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pool Drain</title>
+<style>@font-face{font-family:Archivo;src:url(../../fonts/Archivo-Variable.ttf) format("truetype");font-weight:100 900;font-display:swap}</style>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#e3dfd5}
+  canvas{display:block;width:100vw;height:100vh;cursor:crosshair;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+/* ============ helpers ============ */
+const rand=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const pick=a=>a[Math.random()*a.length|0];
+const TAU=Math.PI*2;
+function angDiff(a,b){let d=(b-a)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d;}
+function hash(x,y){let h=(Math.imul(x|0,374761393)+Math.imul(y|0,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296;}
+function vnoise(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+  const a=hash(xi,yi),b=hash(xi+1,yi),c=hash(xi,yi+1),d=hash(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+function fbm(x,y){return vnoise(x,y)*0.6+vnoise(x*2.03+17.3,y*2.03+9.1)*0.3+vnoise(x*4.1+3.7,y*4.1+31.2)*0.1;}
+function seg2(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=t<0?0:t>1?1:t;const ex=ax+dx*t-px,ey=ay+dy*t-py;return ex*ex+ey*ey;}
+const font=(sz,w=400)=>`${w} ${sz}px Archivo, "Helvetica Neue", Helvetica, Arial, sans-serif`;
+
+/* ============ canvas / grid ============ */
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1,C=32,P=4,U=2.2,cols=0,rows=0,FS=13,poolX1=0,poolY1=0;
+let jit=new Float32Array(0), rnd=new Float32Array(0);
+
+/* ============ palette ============
+   the pool: chlorine, tile, concrete — slow, hand-sized blocks
+   the vortex: iridescent, synthetic, ever finer resolution            */
+const POOL=['#06080b','#173a52','#1f5f80','#2f86a3','#58aebd','#86cbcf','#b2e0dc','#d8efe9','#f1f4ee'];
+const SUN='#f5f1cf';
+const AIP=['#8c6bff','#c38cff','#ff7ad9','#5fe3ff','#e5ff6b','#ffffff'];
+const COPING=['#e9e5dc','#dfdacf'];
+const INK='#1c1c1c';
+const PAL={K:'#151515',W:'#ffffff',R:'#ff3d3d',B:'#2f6fe0',C:'#a6e6ff',N:'#c98b4e',T:'#e9f4f4',A:'#ff9a3c',
+  F:'#f7f4ec',E:'#a9a49a',M:'#5a3a22',S:'#cfcfcf',Y:'#ffd23a',P:'#ff8fb6',G:'#3a3a3a'};
+
+/* ============ what a design student throws: their tools ============ */
+function procSprite(n,fn){const g=[];for(let y=0;y<n;y++){let row='';for(let x=0;x<n;x++)row+=fn(x-(n-1)/2,y-(n-1)/2);g.push(row);}return g;}
+const SPR={
+  tsquare:{g:["NNNNNNN","NNNNNNN","..NNT..","..NNT..","..NNT..","..NNT..","..NNT..","..NNT..","..NNT..","..NNT..","..NNT..","..NNT.."],line:'TAKE MY T-SQUARE'},
+  pencil:{g:[".G.",".N.","NNN","YYY","YYY","YYY","YYY","YYY","YYY","SSS","PPP"],line:'I CAN STILL DRAW!'},
+  setsquare:{g:["A.......","AA......","AAA.....","AA.A....","AA..A...","AA...A..","AAAAAAA.","AAAAAAAA"],line:'45° OF RESISTANCE'},
+  compass:{g:["..K..",".KSK.",".S.S.",".S.S.","S...S","S...S","K...K"],line:'COMPASS, GUIDE ME'},
+  scale:{g:["SKSKSKSKSKS","SSSSSSSSSSS","EEEEEEEEEEE"],line:"IT'S TO SCALE!"},
+  laptop:{g:["KKKKKKKKK","KBBBBBBBK","KBCCBBBBK","KBBBBCCBK","KBBBBBBBK","KKKKKKKKK","SSSSSSSSS","SEESEESES"],line:'I KNOW RHINO!'},
+  model:{g:["....F....","...FFF...","..FFFFF..",".FFFFFFF.","FFFFFFFFF",".EFFFFFE.",".EFFKKFE.",".EFFKKFE."],line:'3 NIGHTS ON THIS MODEL'},
+  coffee:{g:procSprite(11,(x,y)=>{const d=Math.hypot(x,y);if(d<=2.6)return'M';if(d<=3.7)return'W';if(x>=3.5&&Math.abs(y)<=1)return'W';return'.';}),line:'4 A.M. COFFEE'},
+  sketchbook:{g:["KKKKKKK","KKKKKRK","KKKKKRK","KKKKKRK","KKKKKRK","KKKKKRK","KKKKKRK","KKKKKRK","KKKKKKK"],line:'MY SKETCHBOOK!'},
+  sheet:{g:["WWWWWWW","WKKKWWW","WWWWWWW","WKKWKKW","WWWWWWW","WKKKKWW","WWWWWWW","WWWKKKW","WWWWWWW"],line:'HAND DRAWING MATTERS'},
+  portfolio:{g:["....KKK....","....K.K....","KKKKKKKKKKK","KKKKKKKKKKK","KKKKKKKKKKK","KKKKKKKKKKK","KKKKKKKKKKK","KKKKKKKKKKK"],line:'MY PORTFOLIO!!'},
+  ring:{g:procSprite(13,(x,y)=>{const d=Math.hypot(x,y);if(d<3.2||d>6.4)return'.';return (Math.floor((Math.atan2(y,x)+Math.PI)/(TAU/8))%2)?'R':'W';}),line:''}
+};
+const THROWABLE=['tsquare','pencil','setsquare','compass','scale','laptop','model','coffee','sketchbook','sheet','portfolio'];
+
+/* ============ resize ============ */
+function resize(){
+  const wasEmpty=W<50||H<50;
+  DPR=Math.min(window.devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
+  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+  C=Math.round(clamp(Math.min(W,H)/30,16,40));
+  P=Math.max(3,Math.round(C/8));
+  U=C/12.5;
+  cols=Math.ceil(W/C)+1; rows=Math.ceil(H/C)+1;
+  poolX1=Math.floor((W-C)/C)*C; poolY1=Math.floor((H-C)/C)*C;
+  jit=new Float32Array(cols*rows); rnd=new Float32Array(cols*rows);
+  for(let i=0;i<jit.length;i++){jit[i]=(Math.random()-0.5)*0.16;rnd[i]=Math.random();}
+  FS=Math.round(clamp(C*0.4,11,15));
+  if('letterSpacing' in ctx) ctx.letterSpacing='0px';
+  if(wasEmpty&&W>=50&&sw.alive){sw.x=rand(W*0.3,W*0.7);sw.y=rand(H*0.35,H*0.7);}
+}
+const minX=()=>C*1.8, maxX=()=>poolX1-C*0.8, minY=()=>C*1.8, maxY=()=>poolY1-C*0.8;
+
+/* ============ grain ============ */
+const grainPats=[];
+function makeGrain(){
+  for(let k=0;k<4;k++){
+    const g=document.createElement('canvas'); g.width=g.height=220;
+    const gx=g.getContext('2d'), id=gx.createImageData(220,220), d=id.data;
+    for(let i=0;i<d.length;i+=4){const v=Math.random()<0.5?Math.random()*70:185+Math.random()*70;d[i]=d[i+1]=d[i+2]=v;d[i+3]=Math.random()*58;}
+    gx.putImageData(id,0,0); grainPats.push(ctx.createPattern(g,'repeat'));
+  }
+}
+
+/* ============ state ============ */
+const G={phase:'calm',pt:0,t:0,nextDrain:12,cx:0,cy:0,S:0,swirl:0,inflow:0,holeR:0,lost:0,hintA:1,touched:false,touchT:0};
+const sw={x:0,y:0,vx:0,vy:0,ang:0,ph:0,mode:'tread',modeT:0,modeDur:1,scale:1,alive:true,fatigue:1,boost:null,ringT:0,cool:0,enterT:0,faceAng:0,faceT:0,lastAction:'',throwPending:null};
+const objs=[], parts=[], ripples=[], shouts=[];
+let lastThrown='';
+const keys={};
+const input={mode:'none',mx:0,my:0};
+
+function setPhase(p){G.phase=p;G.pt=0;}
+function setMode(m,d){sw.mode=m;sw.modeT=d;sw.modeDur=d;}
+function shout(text){if(!text)return;shouts.push({text,t:0,life:1.8,ox:rand(-8,8)});if(shouts.length>3)shouts.shift();}
+function addRipple(x,y,str){ripples.push({x,y,age:0,life:0.9+str*0.9,str});if(ripples.length>30)ripples.shift();}
+function splash(x,y,n,pow){
+  for(let i=0;i<n;i++){const a=rand(0,TAU),sp=rand(30,230)*pow;
+    parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,z:0,vz:rand(90,280)*pow,life:rand(0.6,1.3),c:pick(['#ffffff','#ffffff','#f4fbfb','#d8efe9']),s:Math.random()<0.22?2:1});}
+  if(parts.length>700) parts.splice(0,parts.length-700);
+}
+function toWorld(u,v,s){const ca=Math.cos(sw.ang),sa=Math.sin(sw.ang);return [sw.x+(u*ca-v*sa)*s, sw.y+(u*sa+v*ca)*s];}
+function touched(){if(!G.touched){G.touched=true;G.touchT=G.t;}}
+
+/* ============ vortex flow field ============ */
+function flow(x,y){
+  if(G.S<0.001) return [0,0];
+  const dx=x-G.cx, dy=y-G.cy, r=Math.hypot(dx,dy)+0.001, nx=dx/r, ny=dy/r, k=G.S;
+  const vr=-k*(34+6200/(r+50));
+  const vt=k*(35+15000/(r+60));
+  return [nx*vr-ny*vt, ny*vr+nx*vt];
+}
+
+/* ============ phases ============ */
+function startDrain(){
+  const m=Math.min(W,H); let best=null,bd=-1;
+  for(let i=0;i<30;i++){const x=rand(W*0.2,W*0.8),y=rand(H*0.22,H*0.78),d=Math.hypot(x-sw.x,y-sw.y);
+    if(d>m*0.4){best=[x,y];break;} if(d>bd){bd=d;best=[x,y];}}
+  G.cx=(Math.floor(best[0]/C)+0.5)*C; G.cy=(Math.floor(best[1]/C)+0.5)*C;
+  G.swirl=0; G.inflow=0; setPhase('warn');
+  if(sw.alive) shout(pick(['WAIT, WHAT?','HUH?','IS THAT… AI?']));
+}
+function enterSwimmer(){
+  objs.length=0;
+  sw.x=rand(W*0.25,W*0.75); sw.y=rand(H*0.3,H*0.72);
+  Object.assign(sw,{vx:0,vy:0,ang:rand(-Math.PI,Math.PI),ph:0,mode:'tread',modeT:0,scale:1.9,alive:true,fatigue:1,boost:null,ringT:0,cool:0,enterT:0.5,faceT:0,lastAction:'',throwPending:null});
+  G.nextDrain=rand(9,17); setPhase('enter');
+}
+
+/* ============ player actions ============ */
+function action(){
+  touched();
+  if(!sw.alive||sw.enterT>0||G.phase==='swallow'||G.phase==='gone'||G.phase==='refill') return;
+  if(sw.cool>0) return; sw.cool=0.28;
+  if(G.phase==='calm'||G.phase==='enter'){
+    splash(sw.x,sw.y,18,0.8); addRipple(sw.x,sw.y,0.9); setMode(pick(['flail','wave']),0.7);
+    if(Math.random()<0.65) shout(pick(['STUDIO LIFE','NICE WATER','JUST ME AND MY PEN','I LOVE THIS','DEADLINE? WHAT DEADLINE']));
+    return;
+  }
+  const dx=sw.x-G.cx, dy=sw.y-G.cy, r=Math.hypot(dx,dy)||1, ax=dx/r, ay=dy/r;
+  let ex=ax*0.8+ay*0.45, ey=ay*0.8-ax*0.45; const el=Math.hypot(ex,ey); ex/=el; ey/=el;  // away + against the swirl
+  const eff=sw.fatigue*clamp(1.3-G.S*0.35,0.1,1);
+  if(G.phase==='vortex') sw.fatigue*=0.86;
+  sw.faceAng=Math.atan2(ey,ex); sw.faceT=0.6;
+  if(eff<0.16){
+    shout(pick(['…','ok','GLUB','FINE.','PROMPT ACCEPTED','WORTH A TRY','WHAT WAS IT ALL FOR']));
+    setMode('panic',0.6); splash(sw.x,sw.y,5,0.4); sw.vx+=ex*50; sw.vy+=ey*50; return;
+  }
+  const acts=['throw','throw','throw','splash','butterfly','ring','paddle','shout'].filter(a=>a!==sw.lastAction&&!(a==='ring'&&sw.ringT>0));
+  const a=pick(acts); sw.lastAction=a;
+  switch(a){
+    case 'throw':{
+      const k=pick(THROWABLE.filter(k=>k!==lastThrown)); lastThrown=k;
+      setMode('throw',0.5); sw.faceAng=Math.atan2(-ey,-ex);   // face the drain, hurl it in, recoil away
+      sw.throwPending={k,t:0.2,dx:-ex,dy:-ey};
+      sw.vx+=ex*380*eff; sw.vy+=ey*380*eff; shout(SPR[k].line); break;}
+    case 'splash':
+      setMode('flail',0.9); splash(sw.x,sw.y,44,1.5); addRipple(sw.x,sw.y,1.6);
+      sw.vx+=ex*320*eff; sw.vy+=ey*320*eff; shout(pick(['NOT YET!','I HAVE A CONCEPT!','I HAVE TASTE!','NOPE NOPE NOPE'])); break;
+    case 'butterfly':
+      setMode('butterfly',1.2); sw.boost={dx:ex,dy:ey,f:900*eff,t:1.0}; splash(sw.x,sw.y,16,0.9);
+      shout(pick(['UPSKILLING!!','LEARN FASTER','NEW WORKFLOW!'])); break;
+    case 'ring':
+      setMode('ring',1.7); sw.ringT=1.7; sw.vx+=ex*160*eff; sw.vy+=ey*160*eff;
+      shout(pick(['ADAPT!','STAY AFLOAT','HYBRID PRACTICE'])); break;
+    case 'paddle':
+      setMode('paddle',1.1); sw.boost={dx:ex,dy:ey,f:650*eff,t:1.1};
+      shout(pick(['KEEP UP, KEEP UP','ONE MORE TUTORIAL','PADDLE PADDLE PADDLE'])); break;
+    case 'shout':
+      setMode('wave',1.0); sw.vx+=ex*100*eff; sw.vy+=ey*100*eff; splash(sw.x,sw.y,8,0.6);
+      shout(pick(['WHO DESIGNS NOW?','IS THIS PROGRESS?','HELP!!','CRIT IS TOMORROW','5 YEARS OF STUDIO…'])); break;
+  }
+}
+function releaseRing(){
+  objs.push({k:'ring',x:sw.x,y:sw.y,vx:sw.vx*0.3,vy:sw.vy*0.3,z:0,vz:0,air:false,rot:0,vr:2,sc:0.72});
+  if(Math.random()<0.5) shout(pick(['THERE GOES MY PLAN B','NOT THE RING']));
+}
+
+/* ============ input ============ */
+const MOVE_KEYS=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'];
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;
+  if(MOVE_KEYS.includes(k)){input.mode='keys';touched();e.preventDefault();}
+  if(k===' '){e.preventDefault();if(!e.repeat)action();}
+  if(k==='p'&&G.phase==='calm') startDrain();});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+cv.addEventListener('pointermove',e=>{input.mx=e.clientX;input.my=e.clientY;input.mode='mouse';});
+cv.addEventListener('pointerdown',e=>{input.mx=e.clientX;input.my=e.clientY;if(input.mode!=='keys'||e.pointerType==='touch')input.mode='mouse';action();});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+
+/* ============ update ============ */
+function update(dt){
+  G.t+=dt; G.pt+=dt;
+  switch(G.phase){
+    case 'calm': if(G.pt>G.nextDrain) startDrain(); break;
+    case 'warn': G.S=lerp(0,0.18,clamp(G.pt/2.4,0,1)); if(G.pt>2.4) setPhase('vortex'); break;
+    case 'vortex': G.S=G.pt<6?lerp(0.18,1,G.pt/6):Math.min(3.2,1+(G.pt-6)*0.065); break;
+    case 'swallow': G.S=Math.min(3.2,G.S+dt*0.05); if(G.pt>1.5){setPhase('gone');G.lost++;} break;
+    case 'gone': if(G.pt>2.4) setPhase('refill'); break;
+    case 'refill': G.S*=Math.exp(-dt*1.4); G.swirl*=Math.exp(-dt*1.2); G.inflow*=Math.exp(-dt*1.2);
+      if(G.pt>3.4){G.S=0;G.swirl=0;G.inflow=0;enterSwimmer();} break;
+    case 'enter': if(G.pt>1.1) setPhase('calm'); break;
+  }
+  G.swirl+=dt*G.S*1.6; G.inflow+=dt*G.S*30;
+  const holeOn=G.phase==='warn'||G.phase==='vortex'||G.phase==='swallow'||G.phase==='gone';
+  G.holeR=lerp(G.holeR,holeOn?C*(0.35+0.75*Math.min(G.S,2.6)):0,1-Math.exp(-dt*3));
+  if(G.touched&&G.t-G.touchT>4) G.hintA=Math.max(0,G.hintA-dt*0.4);
+
+  if(G.S>0.1&&G.phase!=='refill'&&Math.random()<dt*22*G.S){
+    const a=rand(0,TAU), r=G.holeR+rand(C*2,C*8);
+    parts.push({x:G.cx+Math.cos(a)*r,y:G.cy+Math.sin(a)*r,b:true,life:rand(1.2,2.4),c:pick(AIP),s:1});
+  }
+  updateSwimmer(dt); updateObjects(dt); updateParticles(dt); updateRipples(dt);
+  for(let i=shouts.length-1;i>=0;i--){shouts[i].t+=dt;if(shouts[i].t>shouts[i].life)shouts.splice(i,1);}
+}
+
+function updateSwimmer(dt){
+  if(!sw.alive) return;
+  sw.cool-=dt;
+  if(sw.enterT>0){
+    sw.enterT-=dt; sw.scale=1+Math.max(0,sw.enterT)/0.5*0.9; sw.ph+=dt;
+    if(sw.enterT<=0){sw.scale=1;splash(sw.x,sw.y,46,1.4);addRipple(sw.x,sw.y,1.6);addRipple(sw.x,sw.y,0.8);
+      if(G.lost>0) shout(pick(['FIRST YEAR!','MY TURN','I LOVE DESIGN','LOOKS SAFE']));}
+    return;
+  }
+  if(G.phase==='swallow'){
+    const p=clamp(G.pt/1.5,0,1);
+    const k=1-Math.exp(-dt*(2+p*7)); sw.x=lerp(sw.x,G.cx,k); sw.y=lerp(sw.y,G.cy,k);
+    sw.ang+=dt*(6+p*20); sw.scale=Math.max(0,1-p*p); sw.mode='reach'; sw.ph+=dt*3;
+    if(Math.random()<dt*20) splash(sw.x,sw.y,2,0.5);
+    if(p>=1) sw.alive=false;
+    return;
+  }
+  let ix=0,iy=0;
+  if(input.mode==='keys'){
+    if(keys.w||keys.arrowup)iy-=1; if(keys.s||keys.arrowdown)iy+=1; if(keys.a||keys.arrowleft)ix-=1; if(keys.d||keys.arrowright)ix+=1;
+  }else if(input.mode==='mouse'){
+    const dx=input.mx-sw.x, dy=input.my-sw.y, d=Math.hypot(dx,dy);
+    if(d>16){const s=clamp((d-16)/70,0,1);ix=dx/d*s;iy=dy/d*s;}
+  }
+  const il=Math.hypot(ix,iy); if(il>1){ix/=il;iy/=il;}
+  const S=G.S, mul=1/(1+1.4*S), acc=560*mul;
+  sw.vx+=ix*acc*dt; sw.vy+=iy*acc*dt;
+  if(sw.boost){sw.boost.t-=dt;sw.vx+=sw.boost.dx*sw.boost.f*dt;sw.vy+=sw.boost.dy*sw.boost.f*dt;if(sw.boost.t<=0)sw.boost=null;}
+  const drag=Math.exp(-dt*(S>0.05?2.6:2.0)); sw.vx*=drag; sw.vy*=drag;
+  let [fx,fy]=flow(sw.x,sw.y); if(sw.ringT>0){fx*=0.45;fy*=0.45;}
+  sw.x+=(sw.vx+fx)*dt; sw.y+=(sw.vy+fy)*dt;
+  if(sw.x<minX()){sw.x=minX();sw.vx=Math.abs(sw.vx)*0.4;} if(sw.x>maxX()){sw.x=maxX();sw.vx=-Math.abs(sw.vx)*0.4;}
+  if(sw.y<minY()){sw.y=minY();sw.vy=Math.abs(sw.vy)*0.4;} if(sw.y>maxY()){sw.y=maxY();sw.vy=-Math.abs(sw.vy)*0.4;}
+  sw.faceT-=dt;
+  const tvx=sw.vx+fx*0.5, tvy=sw.vy+fy*0.5, sp=Math.hypot(tvx,tvy);
+  const target=sw.faceT>0?sw.faceAng:(sp>14?Math.atan2(tvy,tvx):sw.ang);
+  sw.ang+=angDiff(sw.ang,target)*(1-Math.exp(-dt*(sw.faceT>0?12:6)));
+  sw.modeT-=dt;
+  const own=Math.hypot(sw.vx,sw.vy);
+  if(sw.modeT<=0) sw.mode=own>28?'swim':(S>0.3?'panic':'tread');
+  const rate={swim:0.9+own*0.008,tread:0.7,panic:1.7,flail:4.2,butterfly:1.7,throw:1,wave:2.6,ring:1.2,paddle:5,reach:3}[sw.mode]||1;
+  const prev=sw.ph; sw.ph+=dt*rate;
+  if(Math.floor(sw.ph*2)!==Math.floor(prev*2)&&(sw.mode==='swim'||sw.mode==='butterfly')&&own>20) addRipple(sw.x,sw.y,0.45);
+  const splashRate={swim:own>70?7:0,flail:34,paddle:26,butterfly:16,panic:5,wave:6}[sw.mode]||0;
+  if(Math.random()<dt*splashRate){
+    const [hx,hy]=toWorld(rand(2,14),rand(-12,12),U);
+    parts.push({x:hx,y:hy,vx:rand(-60,60),vy:rand(-60,60),z:0,vz:rand(80,200),life:0.8,c:'#ffffff',s:1});
+  }
+  if(sw.throwPending){sw.throwPending.t-=dt;if(sw.throwPending.t<=0){const tp=sw.throwPending;sw.throwPending=null;
+    const [hx,hy]=toWorld(13,4,U); const a=Math.atan2(tp.dy,tp.dx)+rand(-0.35,0.35), spd=rand(230,320);
+    objs.push({k:tp.k,x:hx,y:hy,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,z:8,vz:rand(200,280),air:true,rot:rand(0,TAU),vr:rand(-9,9),sc:1});
+    splash(hx,hy,8,0.6);}}
+  if(sw.ringT>0){sw.ringT-=dt;if(sw.ringT<=0)releaseRing();}
+  if(G.phase==='vortex'&&Math.hypot(sw.x-G.cx,sw.y-G.cy)<G.holeR*0.9+C*0.3){
+    if(sw.ringT>0){sw.ringT=0;releaseRing();}
+    setPhase('swallow'); shout(pick(['GLUB','GENERATED.','BYEEE','…'])); splash(sw.x,sw.y,26,0.9);
+  }
+}
+
+function updateObjects(dt){
+  for(let i=objs.length-1;i>=0;i--){const o=objs[i];
+    if(o.air){
+      o.x+=o.vx*dt;o.y+=o.vy*dt;o.vz-=700*dt;o.z+=o.vz*dt;o.rot+=o.vr*dt;
+      if(o.z<=0){o.z=0;o.air=false;o.vx*=0.3;o.vy*=0.3;splash(o.x,o.y,14,0.7);addRipple(o.x,o.y,0.8);}
+    }else{
+      const [fx,fy]=flow(o.x,o.y), dmp=Math.exp(-dt*1.5); o.vx*=dmp;o.vy*=dmp;
+      o.x+=(o.vx+fx)*dt;o.y+=(o.vy+fy)*dt;
+      const r=Math.hypot(o.x-G.cx,o.y-G.cy);
+      o.vr=lerp(o.vr,G.S*3*(1+90/(r+20)),dt*1.5); o.rot+=o.vr*dt;
+      if(G.S>0.05&&r<G.holeR*0.9+6){o.sc-=dt*2.2;const k=1-Math.exp(-dt*5);o.x=lerp(o.x,G.cx,k);o.y=lerp(o.y,G.cy,k);}
+      if(G.phase==='refill') o.sc-=dt*0.5;
+    }
+    o.x=clamp(o.x,minX()-C*0.4,maxX()+C*0.4); o.y=clamp(o.y,minY()-C*0.4,maxY()+C*0.4);
+    if(o.sc<=0.04) objs.splice(i,1);
+  }
+}
+function updateParticles(dt){
+  for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt;
+    if(q.b){const [fx,fy]=flow(q.x,q.y);q.x+=fx*dt;q.y+=fy*dt;
+      if(q.life<=0||Math.hypot(q.x-G.cx,q.y-G.cy)<G.holeR*0.8) parts.splice(i,1); continue;}
+    const d=Math.exp(-dt*1.5);q.vx*=d;q.vy*=d;const [fx,fy]=flow(q.x,q.y);
+    q.x+=(q.vx+fx*0.5)*dt;q.y+=(q.vy+fy*0.5)*dt;q.vz-=650*dt;q.z+=q.vz*dt;
+    if(q.z<0||q.life<=0) parts.splice(i,1);
+  }
+}
+function updateRipples(dt){
+  for(let i=ripples.length-1;i>=0;i--){const r=ripples[i];r.age+=dt;const [fx,fy]=flow(r.x,r.y);r.x+=fx*0.7*dt;r.y+=fy*0.7*dt;if(r.age>r.life)ripples.splice(i,1);}
+}
+
+/* ============ water ============ */
+let RP=[], vortexOn=false, laneSp=6;
+function sampleColor(x,y,seed,rn){
+  const t=G.t, hole=G.holeR;
+  let sx=x,sy=y,depth=0,r=1e9,th=0,ai=0,foam=0;
+  if(vortexOn){
+    const dx=x-G.cx,dy=y-G.cy; r=Math.hypot(dx,dy);
+    if(r<hole) return r<hole*0.5?'#050608':'#16112a';
+    const tw=G.swirl*140/(r+70); th=Math.atan2(dy,dx)-tw; const rs=r+G.inflow*(1+90/(r+40));
+    sx=G.cx+Math.cos(th)*rs; sy=G.cy+Math.sin(th)*rs;
+    const pres=clamp(G.S,0,1);
+    depth=pres*Math.pow(clamp(1-(r-hole)/(hole*2.2+C*3.5),0,1),1.6);
+    ai=clamp(G.S*0.9,0,1.15)*clamp(1-(r-hole)/(C*(3+6.5*G.S)),0,1);
+    foam=pres*clamp(1-(r-hole)/(C*9),0,1)*clamp((r-hole)/(C*1.2),0,1)*(0.5+0.5*Math.sin(3*th+r*0.012));
+  }
+  const u=sx/C, v=sy/C;
+  const A=fbm(u*0.07+3.1,v*0.035-t*0.015);
+  const B=fbm(u*0.15+11,v*0.06-t*0.09);
+  const K=vnoise(u*0.42+t*0.35,v*0.3-t*0.25);
+  let L=(B-0.5)*2.4+0.5+(K-0.5)*0.5+seed;
+  for(let k=0;k<RP.length;k++){const q=RP[k];const d=Math.abs(Math.hypot(x-q[0],y-q[1])-q[2]);if(d<q[4])L+=q[3]*(1-d/q[4]);}
+  // the synthetic tide: iridescent, flickering, eating the pool from the drain outward
+  if(ai>0&&rn<ai*1.25-0.12){
+    const f=th/TAU*3+r*0.005-t*0.55+L*0.6;
+    return AIP[Math.floor(((f%1)+1)%1*AIP.length)];
+  }
+  if(foam>0.82) return POOL[8];
+  if(x<C*2.2||y<C*2.2||x>poolX1-C*1.2||y>poolY1-C*1.2) L-=0.16;   // shadow under the coping
+  const lx=u+(A-0.5)*1.6, lm=((lx%laneSp)+laneSp)%laneSp, ld=Math.abs(lm-laneSp*0.5);
+  const lane=(ld<0.5&&v>3.5&&v<rows-3.5)||(ld<1.5&&(Math.abs(v-3.5)<0.5||Math.abs(v-(rows-3.5))<0.5));
+  if(!lane&&depth<0.1&&K>0.74&&L>0.72) return SUN;
+  return POOL[Math.round(clamp(4+clamp(L,0,1)*4.4-depth*5.5-(lane?1.6:0),1,8))];
+}
+function drawWater(){
+  vortexOn=G.S>0.001||G.swirl>0.01||G.holeR>1;
+  laneSp=Math.max(5,Math.round(cols/6));
+  RP=ripples.map(r=>[r.x,r.y,r.age*(110+70*r.str),0.34*r.str*(1-r.age/r.life),C*0.7]);
+  const S=G.S, hole=G.holeR, r4=C*(1+1.6*S), r2=C*(2.5+3.2*S);
+  for(let j=0;j<rows;j++){
+    for(let i=0;i<cols;i++){
+      const x0=i*C,y0=j*C,k=j*cols+i;
+      if(i===0||j===0||x0>=poolX1||y0>=poolY1){ctx.fillStyle=COPING[(i+j)&1];ctx.fillRect(x0,y0,C+0.6,C+0.6);continue;}
+      let sub=1;
+      if(vortexOn&&S>0.25){const r=Math.hypot(x0+C/2-G.cx,y0+C/2-G.cy)-hole;if(r<r4)sub=4;else if(r<r2)sub=2;}
+      if(sub===1){ctx.fillStyle=sampleColor(x0+C/2,y0+C/2,jit[k],rnd[k]);ctx.fillRect(x0,y0,C+0.6,C+0.6);continue;}
+      // near the drain the blocks split into ever finer, smoother resolution
+      const cs=C/sub;
+      for(let b=0;b<sub;b++)for(let a=0;a<sub;a++){
+        const hx=i*4+a,hy=j*4+b;
+        ctx.fillStyle=sampleColor(x0+(a+0.5)*cs,y0+(b+0.5)*cs,jit[k]*0.5+(hash(hx,hy)-0.5)*0.16,hash(hx+7919,hy+104729));
+        ctx.fillRect(x0+a*cs,y0+b*cs,cs+0.5,cs+0.5);
+      }
+    }
+  }
+}
+
+/* ============ sprites ============ */
+function drawSprite(g,x,y,rot,sc,shadow){
+  const h=g.length,w=g[0].length,ps=P*1.1*sc,R=Math.hypot(w,h)*0.5*ps+P;
+  const c=Math.cos(rot),s=Math.sin(rot);
+  if(shadow) ctx.fillStyle=shadow;
+  for(let by=Math.floor((y-R)/P)*P;by<y+R;by+=P)for(let bx=Math.floor((x-R)/P)*P;bx<x+R;bx+=P){
+    const dx=bx+P/2-x,dy=by+P/2-y;
+    const ix=Math.floor((dx*c+dy*s)/ps+w/2), iy=Math.floor((-dx*s+dy*c)/ps+h/2);
+    if(ix<0||iy<0||ix>=w||iy>=h)continue; const ch=g[iy][ix]; if(ch==='.')continue;
+    if(!shadow) ctx.fillStyle=PAL[ch]; ctx.fillRect(bx,by,P,P);
+  }
+}
+function drawObjects(){
+  for(const o of objs){const g=SPR[o.k].g;
+    if(o.air){drawSprite(g,o.x+4,o.y+6,o.rot,o.sc,'rgba(16,52,80,0.25)');drawSprite(g,o.x,o.y-o.z*0.7,o.rot,o.sc*(1+o.z/260),null);}
+    else{drawSprite(g,o.x+3,o.y+5,o.rot,o.sc,'rgba(16,52,80,0.22)');drawSprite(g,o.x,o.y,o.rot,o.sc,null);}
+  }
+}
+
+/* ============ swimmer ============ */
+function pose(){
+  const ph=sw.ph;
+  const free=f=>{f=((f%1)+1)%1;if(f<0.55){const t=f/0.55;return [lerp(0.12,2.85,t*t*(3-2*t)),10];}
+    const t=(f-0.55)/0.45;return [lerp(2.85,0.12,t),10*(0.62+0.38*Math.abs(Math.cos(Math.PI*t)))];};
+  let aL=1.3,aR=1.3,lL=9,lR=9,kick=0,sym=false;
+  switch(sw.mode){
+    case 'swim':[aL,lL]=free(ph);[aR,lR]=free(ph+0.5);kick=1.6*Math.sin(ph*TAU*3);break;
+    case 'butterfly':[aL,lL]=free(ph);aR=aL;lR=lL;kick=2.4*Math.sin(ph*TAU*2);sym=true;break;
+    case 'tread':aL=aR=1.35+0.45*Math.sin(ph*TAU);lL=lR=8.5;kick=0.9*Math.sin(ph*TAU*1.5);break;
+    case 'panic':aL=1.2+0.75*Math.sin(ph*TAU);aR=1.2+0.75*Math.sin(ph*TAU+1.7);kick=1.5*Math.sin(ph*TAU*2.3);break;
+    case 'flail':aL=1.4+1.35*Math.sin(ph*TAU);aR=1.4+1.35*Math.sin(ph*TAU*1.17+2);lL=lR=10;kick=2.2*Math.sin(ph*TAU*1.9);break;
+    case 'paddle':aL=0.5+0.45*Math.sin(ph*TAU);aR=0.5+0.45*Math.sin(ph*TAU+Math.PI);lL=lR=6.5;kick=1.9*Math.sin(ph*TAU*1.3);break;
+    case 'throw':{const t=1-clamp(sw.modeT/sw.modeDur,0,1);aR=t<0.35?lerp(1.2,3.0,t/0.35):lerp(3.0,0.05,clamp((t-0.35)/0.25,0,1));lR=11;aL=1.6;lL=8;kick=1.2*Math.sin(ph*TAU*2);break;}
+    case 'wave':aL=1.4+0.3*Math.sin(ph*TAU*0.5);aR=0.35+0.5*Math.sin(ph*TAU);lL=8.5;lR=11;kick=1.2*Math.sin(ph*TAU);break;
+    case 'ring':aL=aR=1.45;lL=lR=11.5;kick=1.6*Math.sin(ph*TAU*2);break;
+    case 'reach':aL=aR=0.45+0.15*Math.sin(ph*TAU);lL=lR=10.5;kick=2*Math.sin(ph*TAU*2.5);break;
+  }
+  const kL=kick,kR=sym?kick:-kick;
+  return {hLx:4.6+lL*Math.cos(aL),hLy:-5-lL*Math.sin(aL),hRx:4.6+lR*Math.cos(aR),hRy:5+lR*Math.sin(aR),
+    fLx:-15.5+kL*0.5,fLy:-(2.7+0.35*Math.abs(kL)),fRx:-15.5+kR*0.5,fRy:2.7+0.35*Math.abs(kR),ring:sw.ringT>0};
+}
+const SKIN='#f2c29c',LEG='#dcae8e',CAP='#ff5233',SUIT='#1b1b1b',LENS='#8fdcff';
+function swColor(u,v,Q){
+  const hu=u-9.5;
+  if(hu*hu+v*v<22.1){const av=Math.abs(v);if(hu>1.8&&hu<3.4)return(av>1.1&&av<3.3)?LENS:SUIT;return CAP;}
+  if(seg2(u,v,4.6,-5,Q.hLx,Q.hLy)<3.06||seg2(u,v,4.6,5,Q.hRx,Q.hRy)<3.06) return SKIN;
+  if(Q.ring){const rr=Math.hypot(u-1,v);if(rr>8.2&&rr<12.4)return (Math.floor((Math.atan2(v,u-1)+Math.PI)/(Math.PI/4))%2)?'#ff3d3d':'#ffffff';}
+  const bu=u/8.6,bv=v/5.3; if(bu*bu+bv*bv<1) return (u<3.2&&u>-7.6)?SUIT:SKIN;
+  if(seg2(u,v,-6,-2.3,Q.fLx,Q.fLy)<3.6||seg2(u,v,-6,2.3,Q.fRx,Q.fRy)<3.6) return LEG;
+  return null;
+}
+function drawSwimmer(){
+  if(!sw.alive||sw.scale<=0.02) return;
+  const Q=pose(), s=U*sw.scale, R=22*s, ca=Math.cos(sw.ang), sa=Math.sin(sw.ang);
+  const so=sw.enterT>0?(sw.scale-1)*40+5:5;
+  const pass=(ox,oy,shadow)=>{
+    const x0=sw.x+ox,y0=sw.y+oy;
+    if(shadow) ctx.fillStyle=shadow;
+    for(let by=Math.floor((y0-R)/P)*P;by<y0+R;by+=P)for(let bx=Math.floor((x0-R)/P)*P;bx<x0+R;bx+=P){
+      const dx=bx+P/2-x0,dy=by+P/2-y0,u=(dx*ca+dy*sa)/s,v=(-dx*sa+dy*ca)/s;
+      const col=swColor(u,v,Q); if(!col)continue;
+      if(!shadow) ctx.fillStyle=col; ctx.fillRect(bx,by,P,P);
+    }
+  };
+  pass(so,so*1.4,'rgba(16,52,80,0.24)');
+  pass(0,0,null);
+}
+function drawParticles(){
+  for(const q of parts){const sz=P*q.s;ctx.fillStyle=q.c;
+    ctx.fillRect(Math.floor(q.x/P)*P,Math.floor((q.y-(q.z||0)*0.6)/P)*P,sz,sz);}
+}
+
+/* ============ text: only the swimmer's voice ============ */
+function drawShouts(){
+  if(!shouts.length) return;
+  const fs=Math.round(FS*1.1), pad=Math.round(fs*0.55);
+  ctx.font=font(fs,500);ctx.textBaseline='middle';
+  shouts.forEach((s,i)=>{
+    const k=shouts.length-1-i;
+    const a=s.t<0.1?s.t/0.1:s.t>s.life-0.3?(s.life-s.t)/0.3:1;
+    const tw=ctx.measureText(s.text).width, bw=tw+pad*2, bh=fs*1.8;
+    let x=Math.round(sw.x+20*U+s.ox), y=Math.round(sw.y-24*U-k*(bh+4)-s.t*12);
+    x=clamp(x,C*1.3,poolX1-bw-C*0.3); y=clamp(y,C*1.3+bh/2,poolY1-bh);
+    ctx.globalAlpha=clamp(a,0,1);
+    ctx.fillStyle='rgba(255,255,255,0.92)';ctx.fillRect(x,y-bh/2,bw,bh);
+    ctx.fillStyle=INK;ctx.fillText(s.text,x+pad,y+1);
+  });
+  ctx.globalAlpha=1;
+}
+function drawHint(){
+  if(G.hintA<=0.01) return;
+  const txt=W<620?'DRAG — SWIM        TAP — RESIST':'WASD / MOUSE — SWIM        CLICK — RESIST';
+  ctx.font=font(Math.round(FS*0.9));ctx.textBaseline='middle';
+  const tw=ctx.measureText(txt).width;
+  ctx.globalAlpha=G.hintA*0.75;ctx.fillStyle='#857f73';
+  ctx.fillText(txt,Math.round(W/2-tw/2),Math.round((poolY1+H)/2)+1);
+  ctx.globalAlpha=1;
+}
+let grainI=0;
+function drawGrain(){
+  grainI=(grainI+1)%grainPats.length; const ox=Math.random()*220|0, oy=Math.random()*220|0;
+  ctx.save();ctx.translate(-ox,-oy);ctx.fillStyle=grainPats[grainI];ctx.fillRect(0,0,W+ox,H+oy);ctx.restore();
+}
+function render(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  drawWater(); drawObjects(); drawSwimmer(); drawParticles(); drawShouts(); drawHint(); drawGrain();
+}
+
+/* ============ loop ============ */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min((now-last)/1000,1/30); last=now;
+  update(dt); render(); requestAnimationFrame(frame);
+}
+addEventListener('resize',resize);
+resize(); makeGrain(); enterSwimmer();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

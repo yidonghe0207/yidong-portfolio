@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wet on Wet</title>
+<style>@font-face{font-family:"Instrument Serif";src:url(../../fonts/InstrumentSerif-Regular.ttf) format("truetype");font-weight:400;font-style:normal;font-display:swap}@font-face{font-family:"Instrument Serif";src:url(../../fonts/InstrumentSerif-Italic.ttf) format("truetype");font-weight:400;font-style:italic;font-display:swap}@font-face{font-family:Inter;src:url(../../fonts/Inter-Variable.woff2) format("woff2");font-weight:100 900;font-display:swap}</style>
+<style>
+  :root{
+    --paper:#f4f1e8; --ink:#24231f; --ink-soft:rgba(36,35,31,.52); --ink-faint:rgba(36,35,31,.28);
+    --serif:"Instrument Serif","Cormorant Garamond",Georgia,serif;
+    --sans:"Inter","Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);cursor:none;
+    -webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+  /* ---------- type ---------- */
+  .mark{position:fixed;left:clamp(20px,4vw,48px);top:clamp(18px,4vh,40px);pointer-events:none}
+  .mark h1{margin:0;font:italic 400 clamp(26px,2.6vw,34px)/1 var(--serif);letter-spacing:-.01em}
+  .mark p{margin:.7em 0 0;font:500 9.5px/1.5 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--ink-soft)}
+  .mark svg{display:block;margin-top:6px;width:72px;height:8px;overflow:visible}
+
+  .hint{position:fixed;left:clamp(20px,4vw,48px);bottom:clamp(18px,4vh,40px);
+    font:italic 400 17px/1 var(--serif);color:var(--ink-soft);pointer-events:none;transition:opacity 1.6s ease}
+  .hint.gone{opacity:0}
+
+  /* ---------- palette ---------- */
+  .tray{position:fixed;right:clamp(20px,4vw,48px);bottom:clamp(14px,4vh,36px);
+    display:flex;align-items:center;gap:4px}
+  .dot{position:relative;width:34px;height:34px;border:0;padding:0;background:none;cursor:none}
+  .dot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .dot .ring{fill:none;stroke:var(--ink);stroke-width:.9;stroke-linecap:round;
+    stroke-dasharray:101;stroke-dashoffset:101;transition:stroke-dashoffset .55s cubic-bezier(.6,0,.2,1)}
+  .dot.on .ring{stroke-dashoffset:0}
+  .dot .paint{transition:transform .35s cubic-bezier(.3,1.6,.5,1);transform-origin:17px 17px}
+  .dot:hover .paint{transform:scale(1.14)}
+  .sep{width:1px;height:16px;background:var(--ink-faint);margin:0 10px 0 8px;transform:rotate(8deg)}
+  .rinse{border:0;background:none;padding:6px 4px;cursor:none;display:block}
+  .rinse svg{display:block;width:26px;height:14px;overflow:visible}
+  .rinse path{fill:none;stroke:var(--ink);stroke-width:1;stroke-linecap:round;opacity:.55;
+    transition:opacity .3s, transform .5s cubic-bezier(.3,1.5,.5,1);transform-origin:13px 7px}
+  .rinse:hover path{opacity:1;transform:scaleX(1.12)}
+
+  /* ---------- cursor: a soft bloom of the next colour ---------- */
+  #cur{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:10}
+  #cur i{position:absolute;left:-13px;top:-13px;width:26px;height:26px;display:block;
+    border-radius:48% 52% 55% 45% / 53% 47% 53% 47%;
+    background:radial-gradient(circle at 50% 50%, var(--c) 0%, var(--c) 38%, var(--c2) 62%, transparent 74%);
+    filter:blur(1.4px);mix-blend-mode:multiply;opacity:.9;
+    animation:breathe 4.5s ease-in-out infinite;
+    transition:transform .45s cubic-bezier(.3,1.5,.5,1), opacity .3s, background .4s}
+  #cur b{position:absolute;left:-1.5px;top:-1.5px;width:3px;height:3px;border-radius:50%;background:var(--ink);opacity:.55}
+  #cur.small i{transform:scale(.45)}
+  #cur.drop i{transform:scale(.15);opacity:0;transition:transform .16s ease-in, opacity .16s ease-in}
+  #cur.hide{opacity:0}
+  @keyframes breathe{
+    0%,100%{border-radius:48% 52% 55% 45% / 53% 47% 53% 47%}
+    33%{border-radius:55% 45% 48% 52% / 46% 54% 46% 54%}
+    66%{border-radius:45% 55% 52% 48% / 50% 50% 56% 44%}
+  }
+  #err{position:fixed;inset:0;display:none;place-items:center;font:italic 18px var(--serif);padding:24px;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+
+<div class="tray" id="tray">
+  <div id="dots" style="display:flex;gap:2px"></div>
+  <span class="sep"></span>
+  <button class="rinse" id="rinse" aria-label="rinse the paper" title="rinse"><svg viewBox="0 0 26 14"><path d="M2 8.2 C 5 4.6, 8 4.4, 10.6 7.6 S 16 11, 18.6 7.2 S 22.4 4.2, 24.2 6.4"/></svg></button>
+</div>
+
+<div id="cur"><i></i><b></b></div>
+<div id="err"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs id="defs"></defs>
+</svg>
+
+<script>
+(() => {
+const canvas = document.getElementById('c');
+const gl = canvas.getContext('webgl2', { antialias:false, preserveDrawingBuffer:false, premultipliedAlpha:false });
+const fail = m => { const e = document.getElementById('err'); e.style.display='grid'; e.textContent = m; };
+if (!gl) return fail('This piece needs a browser with WebGL2.');
+const hasF32 = !!gl.getExtension('EXT_color_buffer_float');
+const hasF16 = hasF32 || !!gl.getExtension('EXT_color_buffer_half_float');
+const hasLin = !!gl.getExtension('OES_texture_float_linear');
+if (!hasF16) return fail('This device cannot render float textures.');
+const FMT = hasF32 ? { i:gl.RGBA32F, t:gl.FLOAT, lin:hasLin } : { i:gl.RGBA16F, t:gl.HALF_FLOAT, lin:true };
+
+/* =============== shaders =============== */
+const VS = `#version 300 es
+in vec2 p; out vec2 uv; void main(){ uv=p*.5+.5; gl_Position=vec4(p,0.,1.); }`;
+
+const NOISE = `
+float hash(vec2 p){ vec3 p3=fract(vec3(p.xyx)*.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
+float noise(vec2 p){ vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y); }
+float fbm(vec2 p){ float s=0.,a=.5; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i<5;i++){ s+=a*noise(p); p=m*p; a*=.5; } return s/.97; }
+// fewer octaves for fine/stretched fields so nothing drops below a pixel (no moire)
+float fbm3(vec2 p){ float s=0.,a=.5; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i<3;i++){ s+=a*noise(p); p=m*p; a*=.5; } return s/.875; }
+float worley(vec2 p){ vec2 i=floor(p),f=fract(p); float d=1.5;
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y); vec2 o=vec2(hash(i+g),hash(i+g+19.7)); d=min(d,length(g+o-f)); }
+  return d; }`;
+
+// paper: r = height, g = permeability/1.5, b = fibre, a = tonal mottling
+const PAPER_FS = `#version 300 es
+precision highp float; uniform float uScale, uSeed; out vec4 o; ${NOISE}
+void main(){
+  vec2 p = gl_FragCoord.xy/uScale + uSeed;
+  float cells = 1. - clamp(worley(p/5.5),0.,1.);
+  float mid = fbm(p/30.);
+  float big = fbm(p/210.);
+  float grain = noise(p*.9);
+  float fib = 0.;
+  for(int k=0;k<4;k++){
+    float a = float(k)*1.37+.4; mat2 R = mat2(cos(a),sin(a),-sin(a),cos(a));
+    vec2 q = R*p; float n = noise(vec2(q.x/70., q.y/1.4) + float(k)*13.1);
+    fib += pow(1.-abs(n*2.-1.), 14.);
+  }
+  fib = clamp(fib,0.,1.);
+  float h = clamp(.45*cells + .3*mid + .15*grain + .1*fib, 0., 1.);
+  float small = fbm3(p/9.);
+  // long vertical capillary channels in the sheet: water races along them -> streaky fingers
+  float streak = fbm3(vec2(p.x/13., p.y/80.) + 31.7);
+  float streak2 = fbm3(vec2(p.x/34., p.y/170.) + 7.3);
+  float perm = .55 + 1.0*(big-.5) + .7*(mid-.5) + .5*(small-.5) + 1.2*(streak-.5) + 1.1*(streak2-.5) + .15*fib;
+  perm = clamp(perm, .05, 1.45);
+  o = vec4(h, perm/1.5, fib, fbm(p/420.));
+}`;
+
+const STEP_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uWet, uDry, uPaper; uniform ivec2 uSize;
+uniform float uFlow, uEvap, uDep, uGrav, uDiff, uLift, uGran, uFade;
+layout(location=0) out vec4 oWet; layout(location=1) out vec4 oDry;
+vec4 W(ivec2 p){ return texelFetch(uWet, clamp(p, ivec2(0), uSize-1), 0); }
+float PM(ivec2 p){ return texture(uPaper, (vec2(clamp(p,ivec2(0),uSize-1))+.5)/vec2(uSize)).g*1.5; }
+void main(){
+  ivec2 ip = ivec2(gl_FragCoord.xy);
+  vec4 c = W(ip), d = texelFetch(uDry, ip, 0);
+  vec4 pa = texture(uPaper, (vec2(ip)+.5)/vec2(uSize));
+  float w = c.a, p0 = pa.g*1.5;
+  vec3 c0 = c.rgb/max(w,1e-4);
+  float dw = 0., nW = 0., nT = 0.; vec3 dP = vec3(0.);
+  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
+    if(i==0 && j==0) continue;
+    ivec2 o = ivec2(i,j);
+    // slightly anisotropic: the sheet wicks more readily up/down than sideways
+    float wt = (i==0) ? 1.3 : (j==0 ? .8 : .72);
+    vec4 n = W(ip+o);
+    float pp = .5*(p0+PM(ip+o));
+    float k = pp*wt * mix(.2, 1., smoothstep(0., .04, min(w, n.a)));
+    // pigment rides fast channels, but sits in tight fibre -> dendritic fingers instead of round blobs
+    float carry = mix(.18, 1., smoothstep(.35, 1.15, pp));
+    float f = (n.a - w)*uFlow*k;
+    f += uGrav*float(j)*k*(j>0 ? n.a : w);
+    float src = f > 0. ? n.a : w;
+    f *= smoothstep(.012, .05, src);
+    f = clamp(f, -w*.08, n.a*.08);
+    vec3 cn = n.rgb/max(n.a,1e-4);
+    dw += f;
+    dP += f*(f > 0. ? cn : c0)*carry;                 // pigment lags the water: clear front, feathered colour
+    dP += uDiff*k*min(w,n.a)*(cn - c0);
+    nW += n.a*wt; nT += wt;
+  }
+  float w2 = w + dw;
+  vec3 P = max(c.rgb + dP, 0.);
+  float edge = clamp((w - nW/nT)*5., 0., 1.);
+  w2 = max(w2 - uEvap, 0.);
+  float wet = smoothstep(0., .3, w2);
+  float rate = uDep*(1. + uGran*(.5 - pa.r)*2.)*(1. - .85*wet);
+  float frac = w2 < .003 ? 1. : clamp(rate, 0., 1.);
+  if (w2 < .003) w2 = 0.;
+  vec3 dep = P*frac; P -= dep;
+  vec3 dry = d.rgb + dep;
+  vec3 lift = dry*uLift*smoothstep(.06, .6, w2);
+  dry -= lift; P += lift;
+  oWet = vec4(P, w2)*uFade; oDry = vec4(dry*uFade, 1.);
+}`;
+
+// pigment sits inside the drop; a wider, thinner ring of water around it lets the colour feather out
+const SPLAT_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uWet, uDry; uniform int uN; uniform vec4 uA[16]; uniform vec4 uB[16];
+layout(location=0) out vec4 oWet; layout(location=1) out vec4 oDry; ${NOISE}
+void main(){
+  ivec2 ip = ivec2(gl_FragCoord.xy); vec2 px = gl_FragCoord.xy;
+  vec4 c = texelFetch(uWet, ip, 0);
+  for(int i=0;i<16;i++){
+    if(i>=uN) break;
+    vec4 a = uA[i], b = uB[i];
+    float dd = length(px - a.xy);
+    if(dd > a.z*2.2) continue;
+    vec2 q = (px - a.xy)/a.z;
+    float n = noise(q*2.2 + b.w) + .5*noise(q*5.5 + b.w*1.7) - .75;
+    float r = a.z*(1. + .45*n);
+    float core = 1. - smoothstep(r*.55, r, dd);
+    float halo = 1. - smoothstep(r*.8, r*1.8, dd + 1.2*a.z*(noise(q*1.3 + b.w*2.3) - .5));
+    float mottle = .45 + 1.1*noise(q*3.1 + b.w*.7);           // pigment never loads evenly
+    float water = a.w*(core + .2*halo);
+    c.a += water; c.rgb += b.rgb*a.w*core*mottle;
+  }
+  oWet = c; oDry = texelFetch(uDry, ip, 0);
+}`;
+
+const COPY_FS = `#version 300 es
+precision highp float; uniform sampler2D uWet, uDry; in vec2 uv;
+layout(location=0) out vec4 oWet; layout(location=1) out vec4 oDry;
+void main(){ oWet = texture(uWet, uv); oDry = texture(uDry, uv); }`;
+
+const RENDER_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uWet, uDry, uPaper; uniform vec2 uRes;
+in vec2 uv; out vec4 o;
+void main(){
+  vec2 px = 1./uRes;
+  vec4 pa = texture(uPaper, uv);
+  float hx = texture(uPaper, uv+vec2(px.x,0)).r - texture(uPaper, uv-vec2(px.x,0)).r;
+  float hy = texture(uPaper, uv+vec2(0,px.y)).r - texture(uPaper, uv-vec2(0,px.y)).r;
+  vec3 N = normalize(vec3(-hx, -hy, 1.));
+  vec3 L = normalize(vec3(-.5, .6, .8));
+  vec4 wet = texture(uWet, uv); vec3 dry = texture(uDry, uv).rgb;
+  float h = pa.r;
+  // settled pigment follows the sheet's channels -> fine streaky structure inside each bloom
+  vec3 A = dry*(.62 + .75*pa.g + .12*(1.-h)) + wet.rgb;
+  vec3 paper = vec3(.957,.946,.915)*(1. + .018*(pa.a-.5) + .012*pa.b);
+  vec3 col = paper*exp(-A);
+  float wv = smoothstep(0., .25, wet.a);
+  col *= 1. + (dot(N,L) - .8)*mix(.075, .035, wv);   // barely-there tooth
+  col *= 1. - .02*wv;
+  // fine dither keeps soft gradients from banding
+  col += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233)))*43758.5453) - .5)/255.;
+  o = vec4(col, 1.);
+}`;
+
+function sh(type, src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+function prog(fs){ const p=gl.createProgram(); gl.attachShader(p,sh(gl.VERTEX_SHADER,VS)); gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));
+  gl.bindAttribLocation(p,0,'p'); gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u={}; const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
+  for(let i=0;i<n;i++){ const nm=gl.getActiveUniform(p,i).name.replace(/\[0\]$/,''); u[nm]=gl.getUniformLocation(p,nm); }
+  return {p,u}; }
+let P;
+try { P = { paper:prog(PAPER_FS), step:prog(STEP_FS), splat:prog(SPLAT_FS), copy:prog(COPY_FS), render:prog(RENDER_FS) }; }
+catch(e){ console.error(e); return fail('Shader error: '+e.message); }
+
+const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+const draw = () => gl.drawArrays(gl.TRIANGLES,0,3);
+
+function tex(w,h,internal,format,type,lin){
+  const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,internal,w,h,0,format,type,null);
+  const f = lin ? gl.LINEAR : gl.NEAREST;
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,f); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,f);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  return t; }
+function bindTex(unit, t, loc){ gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,t); gl.uniform1i(loc,unit); }
+
+/* =============== sizing ===============
+   The simulation grid is rebuilt to match the window on every resize (old paint is
+   resampled into it), and pointer positions are mapped through the window size, so a
+   click always lands exactly under the cursor. */
+let DPR, W, H, SW, SH, paperTex, paperFB, sim = null, cur = 0;
+const seed = Math.random()*1000;
+
+function makeSimPair(){
+  const mk = () => {
+    const wet = tex(SW,SH,FMT.i,gl.RGBA,FMT.t,FMT.lin), dry = tex(SW,SH,FMT.i,gl.RGBA,FMT.t,FMT.lin);
+    const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,wet,0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,dry,0);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    gl.clearBufferfv(gl.COLOR,0,[0,0,0,0]); gl.clearBufferfv(gl.COLOR,1,[0,0,0,0]);
+    return {wet,dry,fb}; };
+  return [mk(), mk()];
+}
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  W = Math.round(innerWidth*DPR); H = Math.round(innerHeight*DPR);
+  canvas.width = W; canvas.height = H;
+
+  // fluid grid at ~half the CSS resolution: blooms travel further per step; paper stays full-res
+  const q = Math.min(0.66, Math.sqrt(520000/(innerWidth*innerHeight)));
+  const nSW = Math.max(64, Math.round(innerWidth*q)), nSH = Math.max(64, Math.round(innerHeight*q));
+  if (!sim || nSW !== SW || nSH !== SH){
+    const old = sim, oldCur = cur;
+    SW = nSW; SH = nSH; sim = makeSimPair(); cur = 0;
+    if (old){
+      gl.useProgram(P.copy.p); gl.viewport(0,0,SW,SH);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, sim[0].fb);
+      bindTex(0, old[oldCur].wet, P.copy.u.uWet); bindTex(1, old[oldCur].dry, P.copy.u.uDry); draw();
+      for (const s of old){ gl.deleteTexture(s.wet); gl.deleteTexture(s.dry); gl.deleteFramebuffer(s.fb); }
+    }
+  }
+  if (paperTex) gl.deleteTexture(paperTex);
+  paperTex = tex(W,H,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,true);
+  paperFB = paperFB || gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, paperFB);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,paperTex,0);
+  gl.viewport(0,0,W,H); gl.useProgram(P.paper.p);
+  gl.uniform1f(P.paper.u.uScale, DPR); gl.uniform1f(P.paper.u.uSeed, seed); draw();
+}
+resize();
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 120); });
+
+/* =============== pigments =============== */
+// [name, colour of a medium wash on white]
+const PIG = [
+  ['leaf',      [0.60,0.80,0.30]],
+  ['sap',       [0.38,0.62,0.30]],
+  ['lemon',     [0.98,0.91,0.38]],
+  ['cerulean',  [0.30,0.64,0.90]],
+  ['turquoise', [0.22,0.66,0.66]],
+  ['rose',      [0.93,0.48,0.60]],
+  ['ochre',     [0.88,0.66,0.38]],
+];
+const MIX_POOL = [0,0,0,1,1,1,2,2,3,3,4,4];          // weighted toward the poster's greens & blues
+const absorb = rgb => rgb.map(c => -Math.log(Math.max(c,0.02)));
+const css = (rgb,a=1) => `rgba(${rgb.map(v=>Math.round(v*255)).join(',')},${a})`;
+const deeper = rgb => rgb.map(v => v*v*0.95);
+
+let choice = -1;          // -1 = chance (each drop picks from the palette)
+let nextPig = pickNext();
+function pickNext(){ return choice >= 0 ? choice : MIX_POOL[(Math.random()*MIX_POOL.length)|0]; }
+
+/* ---- hand-painted swatches: each gets its own wobble filter ---- */
+const defs = document.getElementById('defs'), dots = document.getElementById('dots');
+const NS = 'http://www.w3.org/2000/svg';
+function wobblyRing(seedN){
+  // a hand-drawn circle that doesn't quite close
+  const pts = [], r0 = 12.5, start = seedN*1.7;
+  for (let i=0;i<=26;i++){
+    const t = start + i/24*Math.PI*2*1.04;
+    const r = r0 + Math.sin(t*3+seedN)*0.55 + Math.cos(t*2-seedN)*0.4;
+    pts.push([17+Math.cos(t)*r, 17+Math.sin(t)*r]);
+  }
+  return 'M'+pts.map(p=>p.map(v=>v.toFixed(2)).join(' ')).join(' L');
+}
+function swatch(i){
+  const b = document.createElement('button'); b.className = 'dot';
+  b.setAttribute('aria-label', i<0 ? 'chance' : PIG[i][0]); b.title = i<0 ? 'chance' : PIG[i][0];
+  const id = 'w'+(i+1);
+  const f = document.createElementNS(NS,'filter'); f.setAttribute('id',id);
+  f.setAttribute('x','-30%'); f.setAttribute('y','-30%'); f.setAttribute('width','160%'); f.setAttribute('height','160%');
+  f.innerHTML = `<feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="${i+4}"/>
+                 <feDisplacementMap in="SourceGraphic" scale="4.5" xChannelSelector="R" yChannelSelector="G"/>
+                 <feGaussianBlur stdDeviation=".35"/>`;
+  defs.appendChild(f);
+  let fill;
+  if (i >= 0){
+    const g = document.createElementNS(NS,'radialGradient'); g.setAttribute('id','g'+id);
+    const c = PIG[i][1];
+    g.innerHTML = `<stop offset="0" stop-color="${css(c,.55)}"/><stop offset=".72" stop-color="${css(c,.85)}"/><stop offset="1" stop-color="${css(deeper(c),.95)}"/>`;
+    defs.appendChild(g); fill = `<circle cx="17" cy="17" r="7.5" fill="url(#g${id})"/>`;
+  } else {
+    fill = [0,3,2,5].map((k,j)=>{ const a=j*Math.PI/2+.6;
+      return `<circle cx="${(17+Math.cos(a)*3.2).toFixed(2)}" cy="${(17+Math.sin(a)*3.2).toFixed(2)}" r="4.6" fill="${css(PIG[k][1],.55)}" style="mix-blend-mode:multiply"/>`; }).join('');
+  }
+  b.innerHTML = `<svg viewBox="0 0 34 34"><g class="paint" filter="url(#${id})">${fill}</g><path class="ring" pathLength="100" d="${wobblyRing(i+2)}"/></svg>`;
+  b.addEventListener('click', e => { e.stopPropagation(); select(i); });
+  dots.appendChild(b);
+}
+swatch(-1); PIG.forEach((_,i) => swatch(i));
+function select(i){
+  choice = i; [...dots.children].forEach((b,j) => b.classList.toggle('on', j === i+1));
+  nextPig = pickNext(); paintCursor();
+}
+
+/* =============== cursor =============== */
+const cur$ = document.getElementById('cur');
+function paintCursor(){ const c = PIG[nextPig][1];
+  cur$.style.setProperty('--c', css(c,.75)); cur$.style.setProperty('--c2', css(c,.22)); }
+select(-1);
+let mx = innerWidth/2, my = innerHeight/2, tx = mx, ty = my;
+addEventListener('pointermove', e => {
+  tx = e.clientX; ty = e.clientY; cur$.classList.remove('hide');
+  cur$.classList.toggle('small', !!e.target.closest('.tray'));
+});
+document.addEventListener('pointerleave', () => cur$.classList.add('hide'));
+(function follow(){ // a touch of lag, like a loaded brush
+  mx += (tx-mx)*.35; my += (ty-my)*.35;
+  cur$.style.transform = `translate(${mx}px,${my}px)`;
+  requestAnimationFrame(follow);
+})();
+
+/* =============== drops =============== */
+const splats = [];
+// x,y in CSS px -> simulation grid (y flipped); r in CSS px
+function addSplat(x, y, r, water, pigIdx, conc){
+  const sx = SW/innerWidth, sy = SH/innerHeight;
+  const k = pigIdx == null ? [0,0,0] : absorb(PIG[pigIdx][1]).map(v => v*conc);
+  splats.push([x*sx, (innerHeight-y)*sy, Math.max(2, r*sx), water, k[0], k[1], k[2], Math.random()*100]);
+}
+function drop(x, y){
+  const s = Math.min(innerWidth, innerHeight);
+  const r = s*(0.075 + Math.random()*0.06);
+  const p = nextPig;
+  addSplat(x, y, r*0.7, 1.9 + Math.random()*0.7, p, 0.7 + Math.random()*0.25);
+  // the odd satellite droplet that splashes off
+  if (Math.random() < 0.45){
+    const a = Math.random()*Math.PI*2, d = r*(1.5 + Math.random()*1.4);
+    addSplat(x+Math.cos(a)*d, y+Math.sin(a)*d, r*(0.12+Math.random()*0.16), 0.6, p, 0.5);
+  }
+}
+canvas.addEventListener('pointerdown', e => {
+  const x = e.clientX, y = e.clientY;
+  tx = mx = x; ty = my = y;
+  cur$.classList.add('drop');
+  setTimeout(() => {                       // the bead lets go, then lands
+    drop(x, y);
+    nextPig = pickNext(); paintCursor();
+    setTimeout(() => cur$.classList.remove('drop'), 260);
+  }, 130);
+});
+
+let fade = 1, rinsing = 0;
+document.getElementById('rinse').addEventListener('click', e => { e.stopPropagation(); rinsing = 1.4; });
+
+/* =============== loop =============== */
+const STEPS = 48;
+function applySplats(){
+  gl.useProgram(P.splat.p); gl.viewport(0,0,SW,SH);
+  while (splats.length){
+    const batch = splats.splice(0,16);
+    const A = new Float32Array(64), B = new Float32Array(64);
+    batch.forEach((s,i) => { A.set(s.slice(0,4), i*4); B.set(s.slice(4,8), i*4); });
+    const src = sim[cur], dst = sim[1-cur];
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb);
+    bindTex(0, src.wet, P.splat.u.uWet); bindTex(1, src.dry, P.splat.u.uDry);
+    gl.uniform1i(P.splat.u.uN, batch.length);
+    gl.uniform4fv(P.splat.u.uA, A); gl.uniform4fv(P.splat.u.uB, B);
+    draw(); cur = 1-cur;
+  }
+}
+function step(){
+  const u = P.step.u; gl.useProgram(P.step.p); gl.viewport(0,0,SW,SH);
+  gl.uniform2i(u.uSize, SW, SH);
+  // small explicit steps keep the exchange stable (large ones ring into row-stripes)
+  gl.uniform1f(u.uFlow, 0.05);
+  gl.uniform1f(u.uEvap, 0.000015);
+  gl.uniform1f(u.uDep, 0.0004);
+  gl.uniform1f(u.uGrav, 0.0032);
+  gl.uniform1f(u.uDiff, 0.003);
+  gl.uniform1f(u.uLift, 0.00025);
+  gl.uniform1f(u.uGran, 0.35);
+  bindTex(2, paperTex, u.uPaper);
+  for (let i=0;i<STEPS;i++){
+    gl.uniform1f(u.uFade, i === 0 ? fade : 1);
+    const src = sim[cur], dst = sim[1-cur];
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb);
+    bindTex(0, src.wet, u.uWet); bindTex(1, src.dry, u.uDry);
+    draw(); cur = 1-cur;
+  }
+}
+function render(){
+  const u = P.render.u; gl.useProgram(P.render.p);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0,0,W,H);
+  bindTex(0, sim[cur].wet, u.uWet); bindTex(1, sim[cur].dry, u.uDry); bindTex(2, paperTex, u.uPaper);
+  gl.uniform2f(u.uRes, W, H);
+  draw();
+}
+let lastT = performance.now();
+function frame(t){
+  const dt = Math.min(0.05, (t-lastT)/1000); lastT = t;
+  // rinse: the colour lifts off the sheet over about a second
+  if (rinsing > 0){ rinsing -= dt; fade = rinsing > 0 ? 0.93 : 0; } else fade = 1;
+  applySplats(); step(); render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

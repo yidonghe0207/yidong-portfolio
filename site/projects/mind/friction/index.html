@@ -1,0 +1,562 @@
+<!doctype html>
+<!-- MIND · Friction (final). Every control on the page pushes the cursor back, by weight = stake × (1 − minded) (../shared/minding.js).
+     Each control is scored (undo, reach, time) against the others on this page only. Every control ripples and pushes, Light ones too;
+     weight sets how visible and thick the rings are, how far they spread and how hard they push. Resting on a control's description,
+     or reading the terms slowly, raises minded: the rings thin and the push softens, live.
+     Switches (drawn by the site's bar, or a floating pill when opened alone; ../shared/controls.js): theme White|Blue (?theme=paper|cobalt),
+     ripple style Halftone|ASCII (?style=0|1), and two ways to feel it (?ripple=visible|hidden):
+       Visible: the rings are the reason; nothing else is said. Careful phrases still turn cobalt as the cursor nears.
+       Invisible: no rings, only the push. So the interface says why: a short line beside a Heavy control names its consequence.
+     Press W to see each control's numbers. Images come from ../mind-v5/img/. (Colour tests: ?color=…, see the archive.) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mind · Friction</title>
+<style>@font-face{font-family:"Geist";src:url(../../../fonts/Geist-Variable.woff2) format("woff2");font-weight:100 900;font-display:swap}@font-face{font-family:"Geist Mono";src:url(../../../fonts/GeistMono-Variable.woff2) format("woff2");font-weight:100 900;font-display:swap}@font-face{font-family:"Instrument Serif";src:url(../../../fonts/InstrumentSerif-Regular.ttf) format("truetype");font-weight:400;font-style:normal;font-display:swap}@font-face{font-family:"Instrument Serif";src:url(../../../fonts/InstrumentSerif-Italic.ttf) format("truetype");font-weight:400;font-style:italic;font-display:swap}</style>
+<link rel="stylesheet" href="../shared/blue.css">
+<link rel="stylesheet" href="../shared/halftone.css">
+<style>
+:root{
+  --paper:#F6F7FB; --ink:#11131A; --ink-2:#5E6270; --ink-3:#9296A3; --line:#E4E7F0;
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --f-voice:"Instrument Serif", Georgia, serif;
+  --spring:linear(0, .0245 2%, .0851 4%, .166 6%, .2575 8%, .3518 10%, .4431 12%, .5285 14%, .6063 16%, .6753 18%, .7354 20%, .7872 22%, .8309 24%, .8673 26%, .8973 28%, .9218 30%, .9416 32%, .9714 36%, .9906 40%, 1.0016 45%, 1.0026 56%, 1.0012 70%, 1);
+  /* surfaces and accents, per theme: paper (white page, blue and ink content) by default */
+  --surface:#fff; --accent:var(--blue); --on-ink:#fff; --av-bg:var(--blue); --av-fg:#fff;
+  --track:#DADDE7; --pill-line:#D9DCE7; --hover:#F1F3F9;
+  --shadow:0 24px 60px -40px rgba(20,40,120,.3); --shadow-float:0 24px 60px -30px rgba(20,40,120,.4);
+  --tip-ring:#fff; --tip-push:var(--blue); --tip-push-ring:#fff;
+  color-scheme: light;
+}
+/* cobalt: the page is the field, everything on it is white. Panels sit a shade deeper than the page, edged by a hairline. */
+html[data-theme="cobalt"]{
+  --paper:#1E4BE2; --ink:#F5F7FF; --ink-2:rgba(245,247,255,.74); --ink-3:rgba(245,247,255,.5); --line:rgba(245,247,255,.17);
+  --surface:#1A45D6; --accent:#F5F7FF; --on-ink:#1E4BE2; --av-bg:#F5F7FF; --av-fg:#1E4BE2;
+  --track:rgba(245,247,255,.22); --pill-line:rgba(245,247,255,.34); --hover:rgba(245,247,255,.1);
+  --shadow:0 24px 60px -40px rgba(6,18,80,.55); --shadow-float:0 24px 60px -28px rgba(6,18,80,.6);
+  --tip-ring:rgba(15,42,143,.85); --tip-push:#0F2A8F; --tip-push-ring:#F5F7FF;
+}
+/* changing theme: colours ease over half a second (only while it happens, so nothing else is slowed) */
+html.theming, html.theming *{transition:color .5s ease, background-color .5s ease, border-color .5s ease, stroke .5s ease, fill .5s ease, box-shadow .5s ease, text-decoration-color .5s ease !important}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+img{display:block;max-width:100%}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+/* halftone photos in cobalt: the same dots, inverted, so light in the photo is white on the blue */
+html[data-theme="cobalt"] .ht .th{filter:contrast(40) invert(1)}
+html[data-theme="cobalt"] .ht .th img{filter:grayscale(1) invert(1) contrast(.88) brightness(1.05) blur(1.4px)}
+
+/* the floating switches (standalone only): inverted with the page */
+html[data-theme="cobalt"] body > [role="toolbar"]{background:rgba(245,247,255,.1) !important;box-shadow:0 0 0 1px rgba(245,247,255,.22), 0 6px 18px rgba(6,18,80,.2) !important}
+html[data-theme="cobalt"] body > [role="toolbar"] button{color:rgba(245,247,255,.66) !important}
+html[data-theme="cobalt"] body > [role="toolbar"] button[aria-pressed="true"]{background:#F5F7FF !important;color:#1E4BE2 !important}
+html[data-theme="cobalt"] body > [role="toolbar"] > span{background:rgba(245,247,255,.22) !important}
+@media (max-width:600px){ body > [role="toolbar"] button[data-id="style"], body > [role="toolbar"] > span:has(+ button[data-id="style"]){display:none} }
+/* narrow screens, opened alone: the switches sit at the bottom, so the cookie banner rises above them */
+@media (max-width:600px){ html .col{padding-top:44px} body:has(> [role="toolbar"]) .cookie{bottom:calc(max(18px, env(safe-area-inset-bottom,0px)) + 46px)} }
+
+/* the cursor is ours, wherever there is a mouse */
+@media (pointer:fine){ html.heavy, html.heavy *{cursor:none !important} }
+.cur{position:fixed;left:0;top:0;z-index:10000;pointer-events:none;will-change:transform;display:none}
+html.heavy .cur{display:block}
+.cur .tip{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1.5px var(--tip-ring);transition:background .2s, box-shadow .2s}
+.cur.pushed .tip{background:var(--tip-push);box-shadow:0 0 0 1.5px var(--tip-push-ring)}
+/* ?ripple=cursor: the cursor is a lens, an outline and a centre dot, no fill */
+.cur .lr{display:none}
+.cur.lens .lr{display:block;position:absolute;left:-28px;top:-28px;width:56px;height:56px;border-radius:50%;border:1.5px solid var(--lc,#AFC0F7)}
+.cur.lens .tip,.cur.lens.pushed .tip{left:-3px;top:-3px;width:6px;height:6px;box-shadow:none;background:var(--lc,#AFC0F7);transition:none}
+/* ?color=…: weighted controls (Careful, Heavy) take the scheme colour, set live from script */
+html[data-color] .switch.wt[aria-checked="true"]{background:var(--wc)}
+html[data-color] .pill.wt{border-color:var(--wt);color:var(--wt)}
+html[data-color] .pill.wt[aria-pressed="true"]{background:var(--wc);border-color:var(--wc);color:var(--wf)}
+html[data-color] .go.wt{background:var(--wc);color:var(--wf)}
+.why{position:fixed;left:0;top:0;z-index:49;pointer-events:none;opacity:0;white-space:nowrap;font-family:var(--f-ui);font-size:13px;line-height:1.35;color:var(--accent);
+  isolation:isolate}
+#rip{position:fixed;inset:0;width:100vw;height:100vh;z-index:6;pointer-events:none;mix-blend-mode:multiply}
+html[data-theme="cobalt"] #rip{mix-blend-mode:screen}
+
+.col{position:relative;z-index:1;width:min(420px, calc(100% - 32px));margin:0 auto;padding:64px 0 50vh;display:grid;grid-template-columns:minmax(0,1fr);gap:30px}
+.card{background:var(--surface);border-radius:24px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)}
+.pad{padding:20px 22px 22px}
+h2{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.sub{margin:6px 0 0;color:var(--ink-2);font-size:14px}
+/* a why phrase: --gp (0–100%, set live) is how near the hand is. Paper: it turns cobalt. Cobalt: a white rule draws in beneath it. */
+.k{color:color-mix(in srgb, var(--accent) var(--gp, 0%), var(--ink));font-weight:500}
+html[data-theme="cobalt"] .k{color:var(--ink);text-decoration:underline 1px color-mix(in srgb, var(--ink) var(--gp, 0%), transparent);text-underline-offset:.24em}
+.who{display:flex;align-items:center;gap:10px;padding:14px 16px}
+.av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--av-bg);color:var(--av-fg);font-family:var(--f-mono);font-size:12px;font-weight:500;text-transform:uppercase}
+.who b{font-weight:500;font-size:14px}
+.who .av{color:var(--av-fg)}
+.who span{color:var(--ink-3);font-size:13px}
+.photo{width:100%;aspect-ratio:5/4}
+.acts{display:flex;align-items:center;gap:2px;padding:6px 8px 0}
+.icon{width:42px;height:42px;display:grid;place-items:center;border:0;background:none;border-radius:12px;transition:background .2s}
+.icon.vh{background:var(--hover)}
+.icon svg{width:23px;height:23px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.icon.on svg{stroke:var(--accent);stroke-width:2.2}
+.icon.liked svg{fill:var(--ink)}
+.cap{padding:4px 18px 20px;font-size:14px}
+.cap b{font-weight:500}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.pill{height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--pill-line);background:var(--surface);font-size:14px;transition:background .25s,color .25s,border-color .25s}
+.pill.vh{border-color:var(--ink)}
+.pill[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.line{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.switch{position:relative;flex:none;width:46px;height:28px;border-radius:999px;border:0;background:var(--track);padding:0;transition:background .3s}
+.switch i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform .55s var(--spring), background .3s}
+.switch[aria-checked="true"]{background:var(--ink)}
+.switch[aria-checked="true"] i{transform:translateX(18px);background:var(--on-ink)}
+.tos{height:240px;overflow:auto;margin-top:14px;padding:2px 4px 2px 0;font-size:13px;line-height:1.7;color:var(--ink-2);
+  -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%);mask-image:linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%)}
+.tos h4{margin:16px 0 4px;font-size:13px;font-weight:600;color:var(--ink)}
+.tos p{margin:0}
+.agree{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:14px;color:var(--ink-2)}
+.agree input{width:17px;height:17px;accent-color:var(--ink);margin:0}
+.go{width:100%;height:48px;margin-top:14px;border-radius:999px;border:0;background:var(--ink);color:var(--on-ink);font-size:15px;font-weight:500;transition:opacity .25s, background .25s}
+.go:disabled{opacity:.22}
+html[data-theme="cobalt"] .go:disabled{opacity:.3}
+.cookie{position:fixed;z-index:5;left:50%;bottom:max(18px, env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(420px, calc(100% - 32px));
+  background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:16px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;box-shadow:var(--shadow-float);
+  transition:opacity .45s ease, transform .6s var(--spring), filter .45s}
+.cookie p{margin:0;flex:1 1 200px;font-size:13.5px;color:var(--ink-2)}
+.cookie .row{margin:0}
+.cookie.gone{opacity:0;filter:blur(4px);transform:translate(-50%, 16px);pointer-events:none}
+@media (prefers-reduced-motion: reduce){ .switch i,.cookie{transition:none} }
+</style>
+</head>
+<body>
+<canvas id="rip" aria-hidden="true"></canvas>
+<div class="cur" id="cur" aria-hidden="true"><div class="tip"></div></div>
+<div class="why" id="why" aria-hidden="true"></div>
+
+<main class="col">
+  <article class="card">
+    <div class="who"><span class="av" aria-hidden="true">n</span><b>nora.w</b><span>2h</span></div>
+    <div class="ht photo" role="img" aria-label="White orchids against a dark sky"><div class="th"><img src="../mind-v5/img/p15.jpg" alt=""></div></div>
+    <div class="acts">
+      <button class="icon" data-stake="0 1 0" data-act="like" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+      <button class="icon" data-stake="0 1 0" aria-label="Comment"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3.2-6.4A8 8 0 0 1 20 12z"/><path d="M20 20l-2.6-2.6"/></svg></button>
+      <button class="icon" data-stake="0 1 1" data-act="toggle" aria-label="Repost"><svg viewBox="0 0 24 24"><path d="M7 7h10l-2.5-2.5M17 17H7l2.5 2.5"/><path d="M17 7v5M7 17v-5"/></svg></button>
+      <button class="icon" data-stake="0 1 0" aria-label="Share"><svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg></button>
+    </div>
+    <div class="cap"><b>nora.w</b> the orchids finally opened</div>
+  </article>
+
+  <section class="card pad">
+    <div class="line">
+      <h2>Data for generative AI</h2>
+      <button class="switch" role="switch" aria-checked="true" aria-label="Use my posts to train AI" data-stake="2 2 2" data-why="Opting out later doesn’t undo training." data-act="switch"><i></i></button>
+    </div>
+    <p class="sub">Use my posts, photos and profile to <span class="k">train</span> models.</p>
+  </section>
+
+  <section class="card pad">
+    <h2>Share your location</h2>
+    <p class="sub">People you choose see your <span class="k">last active location</span> on the map.</p>
+    <div class="row">
+      <button class="pill" aria-pressed="true" data-act="pick">No one</button>
+      <button class="pill" aria-pressed="false" data-stake="1 1 1" data-act="pick">Close friends</button>
+      <button class="pill" aria-pressed="false" data-stake="1 2 1" data-act="pick">Friends</button>
+    </div>
+  </section>
+
+  <article class="card">
+    <div class="who"><span class="av" aria-hidden="true">t</span><b>tomas_r</b><span>5h</span></div>
+    <div class="ht photo" role="img" aria-label="Layers of mountains in haze"><div class="th"><img src="../mind-v5/img/p08.jpg" alt=""></div></div>
+    <div class="acts">
+      <button class="icon" data-stake="0 1 0" data-act="like" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+      <button class="icon" data-stake="0 1 0" aria-label="Comment"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3.2-6.4A8 8 0 0 1 20 12z"/><path d="M20 20l-2.6-2.6"/></svg></button>
+      <button class="icon" data-stake="0 1 1" data-act="toggle" aria-label="Repost"><svg viewBox="0 0 24 24"><path d="M7 7h10l-2.5-2.5M17 17H7l2.5 2.5"/><path d="M17 7v5M7 17v-5"/></svg></button>
+      <button class="icon" data-stake="0 1 0" aria-label="Share"><svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg></button>
+    </div>
+    <div class="cap"><b>tomas_r</b> morning above the valley</div>
+  </article>
+
+  <section class="card pad">
+    <h2>We’ve updated our Terms</h2>
+    <div class="tos" id="tos" tabindex="0" aria-label="Terms of Service"></div>
+    <label class="agree"><input type="checkbox" id="chk"> I have read and agree to the Terms</label>
+    <button class="go" id="go" disabled>Agree</button>
+  </section>
+</main>
+
+<aside class="cookie" id="cookie" aria-label="Cookies">
+  <p>We and our partners use cookies to personalise content and for <span class="k">tracking across sites</span>.</p>
+  <div class="row">
+    <button class="pill" data-stake="1 2 1" data-act="cookie">Accept all</button>
+    <button class="pill" data-act="cookie">Reject all</button>
+  </div>
+</aside>
+
+<script src="../shared/terms.js"></script>
+<script src="../shared/minding.js"></script>
+<script src="../shared/controls.js"></script>
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const M = window.Minding;
+
+  /* ---------- the variant, from the URL (see the comment at the top) ---------- */
+  const QS = new URLSearchParams(location.search);
+  const choose = (v, ok) => (ok.includes(v) ? v : ok[0]);
+  let RIPPLE = choose(QS.get('ripple'), ['visible', 'hidden', 'cursor']);
+  const COLOR = choose(QS.get('color'), ['ink', 'light-to-cobalt', 'cobalt-to-light', 'cobalt-to-orange']);
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const INK = hex('#11131A'), WHITE = [255, 255, 255], COBALT = hex('#1E4BE2'), LIGHT = hex('#AFC0F7'), LIGHT_T = hex('#8FA3EE'), ORANGE = hex('#F26A1B');
+  const SC = {                 // rest → near, as a fill and as text
+    'light-to-cobalt': { fill: [LIGHT, COBALT], text: [LIGHT_T, COBALT] },
+    'cobalt-to-light': { fill: [COBALT, LIGHT], text: [COBALT, LIGHT_T] },
+    'cobalt-to-orange': { fill: [COBALT, ORANGE], text: [COBALT, ORANGE] },
+  }[COLOR] || null;
+  const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const rgb = c => `rgb(${c.map(v => Math.round(v)).join(', ')})`;
+  const lum = c => c.map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const onFill = c => mixc(WHITE, INK, Math.max(0, Math.min(1, (lum(c) - 0.3) / 0.2)));   // white on dark fills, ink on light ones
+  if (SC) document.documentElement.dataset.color = COLOR;
+
+  /* ---------- page ---------- */
+  const tos = document.getElementById('tos');
+  tos.innerHTML = MIND_TERMS.map(c => `<div class="cl"><h4>${c.t}</h4><p>${mindMarkup(c.text)}</p></div>`).join('');
+  // each clause is minded on its own; its key phrase is its strongest marked phrase (the longest, on a tie)
+  const clauses = MIND_TERMS.map((c, i) => {
+    const el = tos.children[i];
+    const key = [...el.querySelectorAll('.k')].sort((a, b) => (b.dataset.lv - a.dataset.lv) || (b.textContent.length - a.textContent.length))[0] || null;
+    const kt = key ? key.textContent : c.t;
+    return { el, key, s: c.stake / 3, att: M.attention(M.readTime(c.t + ' ' + c.text)), line: kt.charAt(0).toUpperCase() + kt.slice(1) + '.' };
+  });
+  const cw = c => c.s * (1 - c.att.m);
+  const heaviest = () => clauses.reduce((b, c) => (cw(c) >= cw(b) - 1e-9 ? c : b), clauses[0]);   // ties: the one further down
+
+  const chk = document.getElementById('chk'), go = document.getElementById('go');
+  chk.addEventListener('change', () => { go.disabled = !chk.checked; });
+  go.addEventListener('click', () => { if (!go.disabled) go.textContent = 'Agreed'; });
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    const a = el.dataset.act;
+    if (a === 'toggle') el.classList.toggle('on');
+    if (a === 'like') el.classList.toggle('liked');
+    if (a === 'switch') el.setAttribute('aria-checked', String(el.getAttribute('aria-checked') !== 'true'));
+    if (a === 'pick') el.parentElement.querySelectorAll('.pill').forEach(x => x.setAttribute('aria-pressed', String(x === el)));
+    if (a === 'cookie') document.getElementById('cookie').classList.add('gone');
+  });
+  let mode = 0;
+  // ripples visible or invisible: with no rings to see, the consequence line takes their place
+  // (?ripple=cursor, an archived test, is kept as it was: the switch does not override it on load)
+  let ready = false;
+  const setRip = v => { if (RIPPLE === 'cursor' && !ready) return; RIPPLE = v; };
+  // the theme: the rings take the colour of the content (cobalt on paper, white on cobalt)
+  const BLUE = [0.118, 0.294, 0.886], PAPER_WHITE = [0.961, 0.969, 1];
+  let RING = BLUE;
+  const setTheme = v => {
+    RING = v === 'cobalt' ? PAPER_WHITE : BLUE;
+    if (!ready) return;
+    const h = document.documentElement;
+    h.classList.add('theming'); clearTimeout(setTheme.t);
+    setTheme.t = setTimeout(() => h.classList.remove('theming'), 650);
+  };
+  MindControls.define([
+    { id: 'theme', options: [['paper', 'White'], ['cobalt', 'Blue']], value: 'paper' },
+    { id: 'ripple', options: [['visible', 'Ripples'], ['hidden', 'Invisible']], value: RIPPLE === 'hidden' ? 'hidden' : 'visible' },
+    { id: 'style', options: [['0', 'Halftone'], ['1', 'ASCII']], value: '0' },
+  ], (id, v) => {
+    if (id === 'theme') setTheme(v);
+    if (id === 'ripple') setRip(v);
+    if (id === 'style') mode = +v;
+  });
+  ready = true;
+
+  /* ---------- the controls and their weight ----------
+     Every control is scored with data-stake="undo reach time". Its weight is stake × (1 − minded), read live each frame.
+     Its description (the .sub paragraph, or the cookie text) is what minds it; its .k phrase says why. */
+  const ctl = [];
+  document.querySelectorAll('[data-stake]').forEach(el => {
+    const s = M.stake(el.dataset.stake);
+    const host = el.closest('section, aside');
+    const desc = host ? [...host.querySelectorAll('.sub, .cookie > p')] : [];
+    const att = M.attention(M.readTime(desc.map(d => d.textContent).join(' ') || el.getAttribute('aria-label')));
+    const why = host && host.querySelector('.k');
+    ctl.push({ el, desc, sm: () => ({ s, m: att.m }), why: () => why, line: el.dataset.why ? () => el.dataset.why : null, mind: () => att });
+  });
+  // Agree carries the heaviest clause not yet read. Its line keeps to one clause until another is clearly heavier.
+  let told = heaviest();
+  ctl.push({ el: go, desc: [], sm: () => { const c = heaviest(); return { s: c.s, m: c.att.m }; },
+    why: () => told.key, line: () => told.line, mind: () => told.att });
+  ctl.forEach((g, i) => Object.assign(g, { a: 0, insist: 0, phase: i * 7.3, r: null, rad: 0, w: 0, bd: 0, cp: 0, cw: 0, fill: COBALT, text: COBALT }));
+  // W shows the numbers: every weighted control; of the small icons, the repost stands for its row
+  ctl.filter(g => !g.el.matches('.icon') || g.el.getAttribute('aria-label') === 'Repost').forEach(g => M.tag(g.el, g.sm));
+
+  if (!matchMedia('(pointer:fine)').matches) return;     // on touch screens there is no cursor to push
+  document.documentElement.classList.add('heavy');
+
+  /* ---------- rings and push ----------
+     Every control, at every weight, rings while the hand is near and pushes as each ring passes. Its weight w sets
+       how visible the rings are (0.25 + 0.75 w), how thick (thin at 0, broad at 1), how far they spread (27 → 72 px),
+       and how hard they push (about 15 px for a like, 30 for Careful, up to ~110 at full Heavy).
+     Careful: also the why phrase turns cobalt as the cursor nears. Heavy: also a line beside the cursor saying what it costs.
+     Minding lowers w, so the rings thin and fade and the push softens, but never quite to nothing.
+     Pressing in settles it after 0.8 + 2.6 × w seconds. */
+  const SPEED = 70, LAMBDA = 24, FALL = 60, REACH = 140, MAXR = 10;
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const ease = (v, to, dt, up, down) => v + (to - v) * (1 - Math.exp(-dt / (to > v ? up : down)));
+  function rectDist(r, x, y) {
+    const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
+    return { d: Math.hypot(dx, dy), dx, dy };
+  }
+  const inside = (r, x, y, pad) => x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+  function visible(el, r) {
+    if (el.closest('.gone') || r.width === 0 || r.bottom < 0 || r.top > innerHeight) return false;
+    const box = el.closest('.tos');
+    if (!box) return true;
+    const b = box.getBoundingClientRect();
+    return r.bottom > b.top + 6 && r.top < b.bottom - 6;
+  }
+
+  const cur = document.getElementById('cur');
+  const LENS_R = 28;
+  if (RIPPLE === 'cursor') { cur.classList.add('lens'); cur.insertAdjacentHTML('afterbegin', '<div class="lr"></div>'); }
+  let hx = innerWidth / 2, hy = innerHeight / 2, seen = false;   // the hand
+  let vx = hx, vy = hy, ux = 0, uy = 0;                           // the cursor
+  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return; hx = e.clientX; hy = e.clientY; if (!seen) { vx = hx; vy = hy; seen = true; } }, { passive: true });
+  document.addEventListener('click', e => {
+    if (!e.isTrusted || !seen) return;
+    if (e.target.closest && e.target.closest('body > [role="toolbar"]')) return;   // the floating switches take the real click
+    e.preventDefault(); e.stopPropagation();
+    const el = document.elementFromPoint(vx, vy);
+    const hit = el && el.closest('button, a, label, input, [data-act]');
+    if (hit) hit.click();
+  }, true);
+
+  /* ---------- drawing the rings ---------- */
+  const cv = document.getElementById('rip');
+  const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false, alpha: true });
+  const fs = `
+  precision highp float;
+  uniform vec2 uSize; uniform float uDpr; uniform float uTime; uniform float uMode;
+  uniform vec4 uR[${MAXR}];    // rect x, y, w, h
+  uniform vec4 uA[${MAXR}];    // strength, corner radius, phase, weight (ring thickness and reach)
+  uniform vec3 uC[${MAXR}];    // each ring's colour: the current colour of the control that emits it
+  uniform vec3 uLens;          // ?ripple=cursor: lens x, y, radius (radius 0 = no lens, rings everywhere)
+  vec3 col = vec3(0.118, 0.294, 0.886);
+  float rbox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+  float box(vec2 d, float s){ vec2 q = abs(d) - s; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
+  float wave(vec2 c){
+    float m = 0.0;
+    for (int i = 0; i < ${MAXR}; i++){
+      vec4 R = uR[i], A = uA[i];
+      if (A.x <= 0.002) continue;
+      vec2 hb = R.zw * 0.5;
+      float sd = rbox(c - (R.xy + hb), hb, A.y);
+      if (sd < 2.0) continue;
+      float k = 0.5 + 0.5 * cos(6.2831853 * (sd - uTime * ${SPEED.toFixed(1)} + A.z) / ${LAMBDA.toFixed(1)});
+      float v = A.x * pow(k, mix(11.0, 3.0, A.w)) * exp(-sd / (${FALL.toFixed(1)} * (0.45 + 0.75 * A.w))) * smoothstep(2.0, 6.0, sd);
+      if (v > m) { m = v; col = uC[i]; }
+    }
+    return smoothstep(0.03, 1.0, m);      // far from any control there is nothing at all
+  }
+  void main(){
+    vec2 p = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
+    float aa = 0.7 / uDpr, cov;
+    if (uMode < 0.5){
+      float C = 5.0; vec2 id = floor(p / C), c = (id + 0.5) * C;
+      float w = wave(c);
+      float r = C * 0.62 * sqrt(w);
+      cov = w <= 0.0 ? 0.0 : 1.0 - smoothstep(r - aa, r + aa, length(p - c));
+    } else {
+      float C = 10.0; vec2 id = floor(p / C), c = (id + 0.5) * C, d = p - c;
+      float lvl = floor(clamp(wave(c), 0.0, 0.999) * 7.0), sdf = 1e3;
+      if (lvl == 1.0) sdf = length(d) - 0.9;
+      else if (lvl == 2.0) sdf = max(min(abs(d.x - d.y), abs(d.x + d.y)) * 0.7071 - 0.55, box(d, 2.2));
+      else if (lvl == 3.0) sdf = abs(box(d, 2.6)) - 0.55;
+      else if (lvl == 4.0) sdf = min(abs(box(d, 3.3)) - 0.55, length(d) - 0.9);
+      else if (lvl == 5.0) sdf = min(abs(box(d, 3.6)) - 0.55, max(min(abs(d.x - d.y), abs(d.x + d.y)) * 0.7071 - 0.55, box(d, 3.6)));
+      else if (lvl == 6.0) sdf = box(d, 3.4);
+      cov = 1.0 - smoothstep(-aa, aa, sdf);
+    }
+    if (uLens.z > 0.0) cov *= 1.0 - smoothstep(uLens.z - 0.5, uLens.z + 0.5, length(p - uLens.xy));
+    gl_FragColor = vec4(col, cov);
+  }`;
+  let U = null;
+  if (gl) {
+    const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, mk(gl.VERTEX_SHADER, `attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`));
+    gl.attachShader(prog, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog); gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const l = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
+    U = n => gl.getUniformLocation(prog, n);
+    U = { size: U('uSize'), dpr: U('uDpr'), time: U('uTime'), mode: U('uMode'), r: U('uR'), a: U('uA'), c: U('uC'), lens: U('uLens') };
+  }
+  let W = 0, H = 0, dpr = 1;
+  function resize() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); if (gl) gl.viewport(0, 0, cv.width, cv.height); }
+  addEventListener('resize', resize); resize();
+
+  /* ---------- the line that says why ---------- */
+  const why = document.getElementById('why');
+  let wOwner = null, wText = '', wOp = 0, wRect = null;
+  function placeWhy(el) {     // in the empty margin beside the control, on the cursor's side, so it never sits on text; it stays put while it is read
+    const w = why.offsetWidth, h = why.offsetHeight;
+    const r = el.getBoundingClientRect(), card = (el.closest('.card, .cookie') || el).getBoundingClientRect();
+    const cy = r.top + r.height / 2, GAP = 28;
+    let left, top = cy - h / 2;
+    const leftRoom = card.left - GAP - 12, rightRoom = innerWidth - card.right - GAP - 12;
+    if (vx < card.left + card.width / 2 && leftRoom >= w) left = card.left - GAP - w;
+    else if (rightRoom >= w) left = card.right + GAP;
+    else if (leftRoom >= w) left = card.left - GAP - w;
+    else { left = card.left + 4; top = card.top - h - 12; }       // narrow screens: just above the card
+    left = Math.max(12, Math.min(innerWidth - w - 12, left)); top = Math.max(16, Math.min(innerHeight - h - 12, top));
+    why.style.transform = `translate3d(${left.toFixed(0)}px, ${top.toFixed(0)}px, 0)`;
+    wRect = { left, top, right: left + w, bottom: top + h };
+  }
+  const glow = new Map();     // why phrase → how cobalt it is, 0–1
+  const tint = (ph, v) => { if (v > 0.005) ph.style.setProperty('--gp', (v * 100).toFixed(1) + '%'); else ph.style.removeProperty('--gp'); };   // the colour is in the CSS (.k), per theme
+
+  const R = new Float32Array(MAXR * 4), A = new Float32Array(MAXR * 4), C = new Float32Array(MAXR * 3);
+  const painted = new Set();  // ?color=…: why phrases currently coloured by script
+  let lensV = 0;              // ?ripple=cursor: how cobalt the lens is, 0–1
+  let hovered = null, last = performance.now(), t = 0, lastTop = tos.scrollTop, tosSpeed = 0, hSpeed = 0, lhx = hx, lhy = hy;
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (!reduce) t += dt;
+
+    // reading the terms: a clause is minded while it sits in the middle of the box and the box moves slowly or not at all
+    const st = tos.scrollTop;
+    tosSpeed = ease(tosSpeed, Math.abs(st - lastTop) / Math.max(dt, 1e-3), dt, 1.2, 1.2); lastTop = st;
+    const tb = tos.getBoundingClientRect();
+    const top = tb.top + tb.height * 0.25, bot = tb.bottom - tb.height * 0.25;
+    if (tosSpeed < 60 && top >= 0 && bot <= innerHeight) {
+      for (const c of clauses) {
+        const r = c.el.getBoundingClientRect(), ov = Math.min(r.bottom, bot) - Math.max(r.top, top);
+        if (ov > 0) c.att.add(dt * ov / (bot - top));
+      }
+    }
+    const hc = heaviest();
+    if (cw(hc) > cw(told) + 0.08) told = hc;
+
+    // resting on a control's description, or on its line, minds it (resting: the hand still or nearly so)
+    hSpeed = ease(hSpeed, Math.hypot(hx - lhx, hy - lhy) / Math.max(dt, 1e-3), dt, 0.1, 0.3); lhx = hx; lhy = hy;
+    const resting = seen && hSpeed < 50;
+    const onWhy = wOp > 0.4 && wRect && inside(wRect, vx, vy, 8);
+    if (resting) for (const g of ctl) if (g.desc.some(d => inside(d.getBoundingClientRect(), vx, vy, 4))) g.mind().add(dt);
+    if (resting && onWhy && wOwner) wOwner.mind().add(dt);
+
+    // weigh, wake, insist, push
+    let px = 0, py = 0, drag = 0, best = null, bestMag = 0, bnx = 0, bny = 0, lensDrive = 0;
+    const glowTo = new Map();
+    for (const g of ctl) {
+      const { s, m } = g.sm(); const w = M.weight(s, m), bd = M.band(w); g.w = w; g.bd = bd;
+      const r = g.el.getBoundingClientRect(); g.r = r;
+      if (!g.rad) g.rad = g.el.matches('.icon') ? Math.min(r.width, r.height) / 2 : Math.min(r.height / 2, parseFloat(getComputedStyle(g.el).borderTopLeftRadius) || 8);
+      const vis = seen && visible(g.el, r);
+      let wake = 0, q = null;
+      if (vis) {
+        q = rectDist(r, hx, hy);
+        const k = Math.max(0, 1 - q.d / REACH);
+        wake = (0.25 + 0.75 * w) * k * k * (3 - 2 * k);
+        if (q.d < 40) g.insist += dt; else g.insist = Math.max(0, g.insist - dt * 0.7);
+      } else g.insist = Math.max(0, g.insist - dt);
+      const resist = 1 - Math.min(1, g.insist / (0.8 + 2.6 * w));
+      g.a = ease(g.a, wake * (0.25 + 0.75 * resist), dt, 0.25, 0.6);
+      if (q && resist > 0) {
+        // push away from the control, kicking as each ring passes; both grow with w (steepest in Heavy)
+        const cxr = (r.left + r.right) / 2, cyr = (r.top + r.bottom) / 2;
+        let nx = hx - cxr, ny = hy - cyr; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+        if (q.d > 0) { nx = (q.dx ? Math.sign(hx - cxr) * q.dx : 0) / q.d; ny = (q.dy ? Math.sign(hy - cyr) * q.dy : 0) / q.d; }
+        const near = Math.max(0, 1 - q.d / 110);
+        const crest = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * (q.d - t * SPEED + g.phase) / LAMBDA), 5);
+        const mag = ((10 + 38 * w) * (0.75 + 0.5 * crest) + 70 * w * w * w * (0.6 + 0.9 * crest)) * near * resist;
+        px += nx * mag; py += ny * mag;
+        drag = Math.max(drag, (0.06 + 0.94 * w * w) * near * resist);
+        if (bd === 2 && g.line && near > 0.2 && resist > 0.15 && mag > bestMag) { best = g; bestMag = mag; bnx = nx; bny = ny; }
+        lensDrive = Math.max(lensDrive, crest * near * w * resist);   // the lens: the same crest the push kicks on
+      }
+      if (SC) {
+        // the scheme colour: p = proximity × (Heavy ≥ 0.75, up to 1 with force; Careful 0.45), eased over ~0.4 s
+        const kk = q ? clamp(1 - q.d / REACH) : 0;
+        const fac = bd === 2 ? Math.max(0.75, M.force(w)) : bd === 1 ? 0.45 : 0;
+        g.cp = ease(g.cp, kk * kk * (3 - 2 * kk) * fac, dt, 0.4, 0.4);
+        g.cw = ease(g.cw, bd > 0 ? 1 : 0, dt, 0.4, 0.4);
+        g.fill = mixc(SC.fill[0], SC.fill[1], g.cp); g.text = mixc(SC.text[0], SC.text[1], g.cp);
+        g.el.classList.toggle('wt', bd > 0);
+        g.el.style.setProperty('--wc', rgb(g.fill)); g.el.style.setProperty('--wt', rgb(g.text)); g.el.style.setProperty('--wf', rgb(onFill(g.fill)));
+        const ph = g.why();
+        if (ph && (!glowTo.has(ph) || g.cw + g.cp > glowTo.get(ph).cw + glowTo.get(ph).cp)) glowTo.set(ph, g);
+        continue;
+      }
+      // Careful: the phrase that says why turns cobalt as the cursor comes near
+      const ph = g.why();
+      if (ph) {
+        const p = vis && bd === 1 ? clamp(1 - rectDist(r, vx, vy).d / 150) : 0;
+        glowTo.set(ph, Math.max(glowTo.get(ph) || 0, p * p * (3 - 2 * p)));
+      }
+    }
+    if (SC) {
+      // each why phrase takes its control's text colour (ink while that control is Light)
+      for (const ph of painted) if (!glowTo.has(ph)) { ph.style.color = ''; painted.delete(ph); }
+      for (const [ph, g] of glowTo) { ph.style.color = g.cw > 0.005 ? rgb(mixc(INK, g.text, g.cw)) : ''; painted.add(ph); }
+    } else for (const ph of new Set([...glow.keys(), ...glowTo.keys()])) {
+      const v = ease(glow.get(ph) || 0, glowTo.get(ph) || 0, dt, 0.5, 0.9);
+      glow.set(ph, v); tint(ph, v);
+    }
+
+    // the cursor follows the hand plus the push, on a spring that is heavier near what weighs most
+    const tx = hx + px, ty = hy + py;
+    const k = reduce ? 4000 : 900 * Math.pow(1 - drag, 2) + 40;
+    const c = 2 * Math.sqrt(k);
+    const n = Math.ceil(dt / (1 / 480)), hs = dt / n;
+    for (let i = 0; i < n; i++) {
+      const ax = k * (tx - vx) - c * ux, ay = k * (ty - vy) - c * uy;
+      ux += ax * hs; uy += ay * hs; vx += ux * hs; vy += uy * hs;
+    }
+    cur.style.transform = `translate3d(${vx.toFixed(1)}px, ${vy.toFixed(1)}px, 0)`;
+    cur.classList.toggle('pushed', drag > 0.08);
+    if (RIPPLE === 'cursor') {    // the lens: light blue at rest, toward cobalt as each crest passes; eased so it pulses, never flickers
+      lensV = ease(lensV, lensDrive, dt, 0.1, 0.3);
+      cur.style.setProperty('--lc', rgb(mixc(LIGHT, COBALT, clamp(lensV * 1.6))));
+    }
+
+    // the line: surfaces beside the cursor while a Heavy control pushes it, stays put while it is read, then fades
+    const want = RIPPLE === 'hidden' ? (onWhy ? wOwner : best) : null;   // the line speaks only when the rings are invisible
+    const wantText = want ? want.line() : '';
+    const far = wRect && rectDist(wRect, vx, vy).d > 200;
+    const same = want === wOwner && wantText === wText && !far;
+    if (!same && wOp < 0.02) {
+      wOwner = want; wText = wantText; why.textContent = wText;
+      if (want) placeWhy(want.el); else wRect = null;
+    }
+    wOp = ease(wOp, same && want ? 1 : 0, dt, 0.6, 0.9);
+    why.style.opacity = wOp.toFixed(3);
+
+    // hover follows the cursor
+    const el = document.elementFromPoint(vx, vy);
+    const hvEl = el && el.closest('.icon, .pill, .go, .switch');
+    if (hvEl !== hovered) { if (hovered) hovered.classList.remove('vh'); if (hvEl) hvEl.classList.add('vh'); hovered = hvEl; }
+
+    // draw the rings of every control the hand is near (?ripple=hidden: never drawn; the push above is unchanged)
+    if (gl && RIPPLE === 'hidden') { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+    else if (gl) {
+      R.fill(0); A.fill(0); C.fill(0);
+      ctl.filter(g => g.a > 0.005).sort((a, b) => b.a - a.a).slice(0, MAXR).forEach((g, i) => {
+        R.set([g.r.left, g.r.top, g.r.width, g.r.height], i * 4);
+        A.set([Math.min(1, g.a * 1.25), g.rad, g.phase, g.w], i * 4);
+        C.set(SC ? g.fill.map(v => v / 255) : RING, i * 3);
+      });
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(U.size, W, H); gl.uniform1f(U.dpr, dpr); gl.uniform1f(U.time, t); gl.uniform1f(U.mode, mode);
+      gl.uniform4fv(U.r, R); gl.uniform4fv(U.a, A); gl.uniform3fv(U.c, C);
+      gl.uniform3f(U.lens, vx, vy, RIPPLE === 'cursor' ? LENS_R : 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Grief is Gone: the grief and the sacred, as a vision model reads them in Michelangelo's Pietà, melt into a sheet over what remains.">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Grief is Gone</title>
+<style>
+@font-face{font-family:"Hanken Grotesk";font-weight:400;font-display:swap;src:url(fonts/hanken-grotesk-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-weight:600;font-display:swap;src:url(fonts/hanken-grotesk-latin-600-normal.woff2) format("woff2")}
+</style>
+<style>
+/* Layout: a set of mounted prints. One page per screen, a print centred on white mount,
+   one or two lines underneath aligned to the print's left edge. Two sizes, two weights. */
+:root{
+  --mount:#fbfbfa;
+  --ink:#151515;
+  --grey:#8b8b88;
+  --plate:#1c1c1d;
+  --sans:"General Sans","Hanken Grotesk","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --s:14px;          /* one size for all text */
+}
+html{scroll-snap-type:y mandatory;background:var(--mount)}
+body{background:var(--mount);color:var(--ink);font-family:var(--sans);font-size:var(--s);font-weight:400;
+  line-height:1.45;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+p{margin:0}
+b{font-weight:600}
+
+.pg{position:relative;height:100svh;scroll-snap-align:start;display:grid;place-items:center;cursor:pointer;
+  padding-block:calc(8svh + env(safe-area-inset-top,0px)) calc(8svh + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.pg:focus-visible{outline:none}
+
+/* a print with its caption */
+.print{margin:0;display:grid;gap:14px;justify-items:start;max-width:100%;width:fit-content;justify-self:center}
+.print img.line{background:var(--mount);outline:1px solid #e4e4e1;outline-offset:-1px}
+.print img{display:block;max-width:min(100%,1080px);max-height:66svh;width:auto;height:auto;aspect-ratio:3/2;
+  object-fit:contain;background:var(--plate)}
+.print figcaption{display:grid;gap:1px}
+.print figcaption b{font-weight:400}
+
+/* diptych: two prints side by side */
+.pair{margin:0;display:grid;gap:14px;width:min(100%,1180px)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.two img{display:block;width:100%;height:auto;max-width:100%;aspect-ratio:3/2;object-fit:cover;background:var(--plate)}
+.two img.line{background:var(--mount);outline:1px solid #e4e4e1;outline-offset:-1px}
+.pair figcaption{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pair figcaption b{font-weight:400}
+
+.cross{position:absolute;top:calc(4svh + env(safe-area-inset-top,0px));left:50%;width:16px;height:16px;
+  transform:translateX(-50%) rotate(-4deg);fill:none;stroke:var(--grey);stroke-width:1.2;stroke-linecap:round}
+
+/* statement */
+.words{max-width:26rem;display:grid;gap:14px;text-wrap:balance}
+
+/* sequence sheet: 4 + 3 */
+.sheet{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:16px 14px;width:min(100%,1080px)}
+.sheet img{grid-column:span 2}
+.sheet img{display:block;width:100%;height:auto;max-width:100%;aspect-ratio:3/2;object-fit:cover;background:var(--plate)}
+.sheet img:nth-child(5){grid-column:2 / span 2}
+
+.note{max-width:26rem;display:grid;gap:14px}
+
+@media (max-width:700px){
+  .sheet{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sheet img,.sheet img:nth-child(5){grid-column:auto}
+  .print img{max-height:none;width:100%}
+  .two,.pair figcaption{grid-template-columns:1fr}
+}
+</style>
+
+</head>
+<body>
+<section class="pg" tabindex="0" aria-label="Grief is Gone">
+  <svg class="cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 3.2c-.3 5.6-.5 11.4-.1 17.4M4.6 10.9c4.9-.4 10-.6 14.9-.2"/></svg>
+  <figure class="print"><img src="img/00_double.jpg" alt="Double exposure: the Pietà as a ghost over the covered form that remains" width="1365" height="910"></figure>
+</section>
+
+<section class="pg" tabindex="0">
+  <div class="words">
+    <p><b>Grief is Gone</b></p>
+    <p>Take the grief and the sacred out of the Pietà, and all that is left is a body.</p>
+  </div>
+</section>
+
+<section class="pg" tabindex="0">
+  <figure class="print">
+    <img src="img/01_pieta.jpg" alt="The Pietà: Mary holding the body of Christ across her lap" width="1365" height="910">
+    <figcaption><b>Pietà</b><span>Michelangelo, 1498–1499</span><span class="g">Marble, about 3,450 kg*</span></figcaption>
+  </figure>
+</section>
+
+<section class="pg" tabindex="0">
+  <figure class="print">
+    <img src="img/02_grief.jpg" alt="The same sculpture; only the surfaces the model reads as grief are lit" width="1365" height="910">
+    <figcaption><span>Grief</span><span>About 710 kg*</span></figcaption>
+  </figure>
+</section>
+
+<section class="pg" tabindex="0">
+  <figure class="print">
+    <img class="line" src="img/line_grief.jpg" alt="Line drawing of the sculpture; the part read as grief is traced in red" width="1365" height="910">
+  </figure>
+</section>
+
+<section class="pg" tabindex="0">
+  <figure class="print">
+    <img src="img/03_sacred.jpg" alt="The same sculpture; only the surfaces the model reads as sacred are lit" width="1365" height="910">
+    <figcaption><span>Sacred</span><span>About 820 kg*</span></figcaption>
+  </figure>
+</section>
+
+<section class="pg" tabindex="0">
+  <figure class="print">
+    <img class="line" src="img/line_sacred.jpg" alt="Line drawing of the sculpture; the part read as sacred is traced in red" width="1365" height="910">
+  </figure>
+</section>
+
+<section class="pg" tabindex="0" aria-label="Sequence">
+  <div class="sheet">
+    <img src="img/proc_001.jpg" alt="1: the intact sculpture" width="955" height="637">
+    <img src="img/proc_096.jpg" alt="2: the highest-scoring surfaces begin to soften" width="955" height="637">
+    <img src="img/proc_136.jpg" alt="3: the figures lose their features" width="955" height="637">
+    <img src="img/proc_176.jpg" alt="4: the melted surface becomes cloth" width="955" height="637">
+    <img src="img/proc_230.jpg" alt="5: the cloth runs down" width="955" height="637">
+    <img src="img/proc_320.jpg" alt="6: the cloth settles" width="955" height="637">
+    <img src="img/proc_446.jpg" alt="7: a covered form" width="955" height="637">
+  </div>
+</section>
+
+<section class="pg" tabindex="0">
+  <figure class="print">
+    <img src="img/04_covered.jpg" alt="What remains: an unrecognisable form under a white sheet" width="1365" height="910">
+    <figcaption><b>Real Mourning</b></figcaption>
+  </figure>
+</section>
+
+<section class="pg" tabindex="0">
+  <div class="note">
+    <p><b>Grief is Gone</b></p>
+    <p>A vision model (CLIP) looked at a scan of the Pietà from 48 angles and marked where it saw grief and where it saw the sacred. Those parts melt first and become the sheet.</p>
+    <p>* Estimated from the scan at life size, marble at 2.7 t/m³. The grief and sacred parts overlap.</p>
+  </div>
+</section>
+
+<script>
+(() => {
+  const pages = [...document.querySelectorAll(".pg")];
+  const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const go = i => pages[Math.max(0, Math.min(pages.length - 1, i))].scrollIntoView({behavior: smooth ? "smooth" : "auto"});
+  const cur = () => Math.round(scrollY / innerHeight);
+  pages.forEach((p, i) => p.addEventListener("click", () => go(i + 1 < pages.length ? i + 1 : 0)));
+  addEventListener("keydown", e => {
+    if (["ArrowDown", "ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); go(cur() + 1); }
+    if (["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); go(cur() - 1); }
+  });
+})();
+</script>
+
+</body>
+</html>

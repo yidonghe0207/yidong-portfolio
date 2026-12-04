@@ -1,0 +1,315 @@
+<!doctype html>
+<!-- MIND · the site (second pass, 11/28). One page, three states, kept in the address:
+       (no hash)   a flowing cobalt halftone field; the word "mind" is made of the same dots and surfaces and sinks with the flow.
+                   ?type=serif (Instrument Serif italic, default) or ?type=sans (Geist) for the word. A fine current runs through its dots and its edges drift.
+       #index      the four pieces on the left; the minding algorithm apart, on the right.
+       #friction · #repost · #reading-line · #condense · #algorithm   the piece full screen under ONE thin bar.
+     Each piece declares its own switches (shared/controls.js); the bar draws them on the right and passes the choice back.
+     The White / Blue theme is remembered across pieces. Older versions live in archive.html; the first site is saved in site-1128/. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>mind v.</title>
+<link rel="icon" href="data:,">
+<style>@font-face{font-family:"Geist";src:url(../../fonts/Geist-Variable.woff2) format("woff2");font-weight:100 900;font-display:swap}@font-face{font-family:"Geist Mono";src:url(../../fonts/GeistMono-Variable.woff2) format("woff2");font-weight:100 900;font-display:swap}@font-face{font-family:"Instrument Serif";src:url(../../fonts/InstrumentSerif-Regular.ttf) format("truetype");font-weight:400;font-style:normal;font-display:swap}@font-face{font-family:"Instrument Serif";src:url(../../fonts/InstrumentSerif-Italic.ttf) format("truetype");font-weight:400;font-style:italic;font-display:swap}</style>
+<link rel="stylesheet" href="shared/blue.css">
+<style>
+:root{
+  --paper:#FBFBFD;
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --f-voice:"Instrument Serif", Georgia, serif;
+  --settle:cubic-bezier(.22,.9,.24,1);
+  --soft:rgba(245,247,255,.8);
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--blue);color:var(--white);font-family:var(--f-ui);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--white);outline-offset:4px}
+#field{position:fixed;inset:0;width:100%;height:100%;display:block}
+.small{font-family:var(--f-mono);font-size:12px;color:var(--soft);letter-spacing:.02em;text-decoration:none;white-space:nowrap}
+a.small:hover{color:var(--white)}
+
+/* ---------- intro: only the field and one line of small type ---------- */
+.intro{position:fixed;inset:0;cursor:pointer;transition:opacity 1s var(--settle)}
+.intro .row{position:absolute;left:max(24px, 6vw);right:max(24px, 6vw);bottom:max(28px, 6vh);display:flex;justify-content:space-between;align-items:baseline;gap:24px}
+.intro .row .who{display:flex;gap:22px;flex-wrap:wrap}
+.intro .row .go{color:var(--white)}
+body:not(.at-intro) .intro{opacity:0;pointer-events:none}
+
+/* ---------- index ---------- */
+.index{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;gap:20px;padding:max(22px, 4vh) max(24px, 6vw);
+  opacity:0;pointer-events:none;transition:opacity 1s var(--settle) .1s}
+body.at-index .index{opacity:1;pointer-events:auto}
+.index header,.index footer{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.mark{font-family:var(--f-voice);font-style:italic;font-size:32px;line-height:1;text-decoration:none;background:none;border:0;padding:0;cursor:pointer;color:inherit}
+.who{display:flex;gap:18px;flex-wrap:wrap;justify-content:flex-end}
+.body{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,320px);gap:48px clamp(32px,6vw,96px);align-items:center;min-height:0}
+.pieces{list-style:none;margin:0;padding:0}
+.piece a{display:grid;grid-template-columns:3em 1fr;align-items:baseline;gap:6px 16px;padding:clamp(10px,1.8vh,18px) 0;border-top:1px solid var(--hair-on-blue);text-decoration:none;
+  transform:translateY(8px);opacity:0;transition:transform 1s var(--settle), opacity 1s var(--settle)}
+.piece:last-child a{border-bottom:1px solid var(--hair-on-blue)}
+body.at-index .piece a{transform:none;opacity:1}
+.piece:nth-child(2) a{transition-delay:.06s}.piece:nth-child(3) a{transition-delay:.12s}.piece:nth-child(4) a{transition-delay:.18s}
+.piece .n{font-family:var(--f-mono);font-size:12px;color:var(--on-blue-2)}
+.piece b{font-size:clamp(32px,5.4vw,68px);font-weight:600;letter-spacing:-.045em;line-height:1}
+.piece i{grid-column:2;font-style:normal;font-size:14px;color:var(--soft);max-height:0;opacity:0;overflow:hidden;transition:max-height .6s var(--settle), opacity .6s ease}
+.piece a:hover i,.piece a:focus-visible i{max-height:2em;opacity:1}
+/* the algorithm sits apart: it is how the four pieces decide, not a fifth piece */
+.algo{display:block;padding:22px 22px 24px;border:1px solid var(--hair-on-blue);border-radius:14px;text-decoration:none;background:rgba(10,25,110,.18);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transform:translateY(8px);opacity:0;transition:transform 1s var(--settle) .26s, opacity 1s var(--settle) .26s, border-color .4s ease}
+body.at-index .algo{transform:none;opacity:1}
+.algo:hover{border-color:rgba(245,247,255,.5)}
+.algo .small{display:block;margin-bottom:16px;color:var(--on-blue-2)}
+.algo b{display:block;font-family:var(--f-voice);font-style:italic;font-weight:400;font-size:clamp(30px,3vw,40px);line-height:1.02}
+.algo code{display:block;margin-top:18px;font-family:var(--f-mono);font-size:13px;color:var(--soft)}
+@media (max-width: 760px){
+  .body{grid-template-columns:1fr;align-content:center;gap:28px}
+  .index header .who{display:none}
+  .piece a{grid-template-columns:2.2em 1fr}
+}
+
+/* ---------- a piece, under one bar ---------- */
+.view{--bg:var(--paper);--fg:var(--blue);--fg2:rgba(30,75,226,.5);--hl:rgba(30,75,226,.14);--chip:rgba(30,75,226,.06);
+  position:fixed;inset:0;display:grid;grid-template-rows:44px 1fr;background:var(--bg);color:var(--fg);
+  opacity:0;pointer-events:none;transition:opacity .7s var(--settle), background-color .6s ease, color .6s ease}
+.view[data-theme="cobalt"]{--bg:var(--blue);--fg:var(--white);--fg2:rgba(245,247,255,.55);--hl:rgba(245,247,255,.18);--chip:rgba(245,247,255,.1)}
+body.at-piece .view{opacity:1;pointer-events:auto}
+.bar{display:flex;align-items:center;gap:20px;padding:0 16px 0 18px;border-bottom:1px solid var(--hl);min-width:0;transition:border-color .6s ease}
+.bar .mark{font-size:24px}
+.bar nav{display:flex;gap:18px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.bar nav::-webkit-scrollbar{display:none}
+.bar a.t{font-family:var(--f-mono);font-size:12px;color:var(--fg2);text-decoration:none;white-space:nowrap;transition:color .3s ease}
+.bar a.t:hover,.bar a.t[aria-current="true"]{color:var(--fg)}
+.bar .sp{flex:1}
+.ctl{display:flex;gap:8px;align-items:center}
+.seg{display:flex;padding:3px;border-radius:999px;background:var(--chip);transition:background-color .6s ease}
+.seg button{height:24px;padding:0 10px;border:0;border-radius:999px;background:transparent;cursor:pointer;font-family:var(--f-mono);font-size:11.5px;color:var(--fg2);white-space:nowrap;transition:background-color .3s ease, color .3s ease}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.bar .rule{width:1px;height:18px;background:var(--hl)}
+iframe{width:100%;height:100%;border:0;display:block;background:var(--bg);transition:background-color .6s ease}
+@media (max-width: 760px){
+  .bar{gap:12px;padding:0 10px}
+  .bar nav a.t .full{display:none}
+  .bar .arch,.bar .rule.r2{display:none}
+}
+@media (prefers-reduced-motion: reduce){ *{transition-duration:.01s !important;transition-delay:0s !important} }
+</style>
+</head>
+<body class="at-intro">
+<canvas id="field" aria-hidden="true"></canvas>
+
+<section class="intro" id="intro" role="button" tabindex="0" aria-label="mind. Enter">
+  <div class="row">
+    <div class="who"><span class="small">Yidong He</span><span class="small">VIS 2489 · Parts of Speech · Fall 2026</span></div>
+    <span class="small go">enter →</span>
+  </div>
+</section>
+
+<section class="index" aria-label="Pieces">
+  <header>
+    <button class="mark" id="home" aria-label="Back to the start">mind</button>
+    <div class="who"><span class="small">Yidong He</span><span class="small">VIS 2489 · Parts of Speech</span></div>
+  </header>
+  <div class="body">
+    <ol class="pieces">
+      <li class="piece"><a href="#friction"><span class="n">01</span><b>Friction</b><i>Controls push back by what they cost.</i></a></li>
+      <li class="piece"><a href="#repost"><span class="n">02</span><b>Repost</b><i>A gap opens before others see it.</i></a></li>
+      <li class="piece"><a href="#reading-line"><span class="n">03</span><b>Reading line</b><i>The line thickens with what you skip.</i></a></li>
+      <li class="piece"><a href="#condense"><span class="n">04</span><b>Condense</b><i>The terms gather into words as you read.</i></a></li>
+    </ol>
+    <a class="algo" href="#algorithm"><span class="small">how they decide</span><b>The minding algorithm</b><code>weight = stake × (1 − minded)</code></a>
+  </div>
+  <footer><span></span></footer>
+</section>
+
+<section class="view" id="view" aria-label="Piece">
+  <div class="bar">
+    <a class="mark" href="#index" aria-label="All pieces">mind</a>
+    <nav id="nav">
+      <a class="t" href="#friction">01<span class="full"> Friction</span></a><a class="t" href="#repost">02<span class="full"> Repost</span></a><a class="t" href="#reading-line">03<span class="full"> Reading line</span></a><a class="t" href="#condense">04<span class="full"> Condense</span></a>
+    </nav>
+    <span class="sp"></span>
+    <div class="ctl" id="ctl"></div>
+    <span class="rule" id="ctlRule" hidden></span>
+    <a class="t" href="#algorithm">Algorithm</a>
+  </div>
+  <iframe id="frame" title="Piece" allow="fullscreen"></iframe>
+</section>
+
+<script src="shared/noise.glsl.js"></script>
+<script>
+(() => {
+  const PIECES = { friction: 'friction/index.html', repost: 'repost/index.html', 'reading-line': 'reading-line/index.html', condense: 'condense/index.html', algorithm: 'algorithm/index.html' };
+  const NAMES = { friction: 'Friction', repost: 'Repost', 'reading-line': 'Reading line', condense: 'Condense', algorithm: 'Minding algorithm' };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const body = document.body, frame = document.getElementById('frame'), view = document.getElementById('view'), ctl = document.getElementById('ctl');
+  const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  /* ---------- the one bar: each piece's switches, drawn here ---------- */
+  let groups = [];
+  function drawControls() {
+    ctl.innerHTML = groups.map(g => `<div class="seg" role="group" aria-label="${g.id}">` +
+      g.options.map(([v, label]) => `<button data-id="${g.id}" data-v="${v}" aria-pressed="${g.value === v}">${label}</button>`).join('') + '</div>').join('');
+    document.getElementById('ctlRule').hidden = !groups.length;
+    const th = groups.find(g => g.id === 'theme');
+    view.dataset.theme = th ? th.value : 'paper';
+  }
+  function send(id, value) {
+    const g = groups.find(x => x.id === id); if (g) g.value = value;
+    if (id === 'theme') store.set('mind-theme', value);
+    try { frame.contentWindow.postMessage({ mind: 'set', id, value }, '*'); } catch (e) {}
+    drawControls();
+  }
+  ctl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) send(b.dataset.id, b.dataset.v); });
+  addEventListener('message', e => {
+    const d = e.data;
+    if (d && d.mind === 'go' && e.source === frame.contentWindow && PIECES[d.id]) { location.hash = d.id; return; }
+    if (!d || d.mind !== 'controls' || e.source !== frame.contentWindow) return;
+    groups = d.groups;
+    const want = store.get('mind-theme'), th = groups.find(g => g.id === 'theme');
+    if (th && want && th.value !== want && th.options.some(o => o[0] === want)) send('theme', want);   // the theme you chose follows you
+    else drawControls();
+  });
+
+  /* ---------- states, from the address ---------- */
+  let dimTo = 0;
+  function route() {
+    const h = location.hash.slice(1), piece = PIECES[h];
+    body.classList.toggle('at-intro', !h);
+    body.classList.toggle('at-index', h === 'index');
+    body.classList.toggle('at-piece', !!piece);
+    dimTo = !h ? 0 : 1;
+    if (piece) {
+      if (frame.getAttribute('src') !== piece) { groups = []; drawControls(); frame.setAttribute('src', piece); }
+      document.querySelectorAll('.bar a.t').forEach(a => a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + h)));
+      document.title = 'mind v. · ' + NAMES[h];
+    } else document.title = 'mind v.';
+    running = !piece; if (running) kick();
+  }
+  const enter = () => { if (!location.hash) location.hash = 'index'; };
+  document.getElementById('intro').addEventListener('click', enter);
+  addEventListener('keydown', e => { if (body.classList.contains('at-intro') && !e.metaKey && !e.ctrlKey && !e.altKey && e.key !== 'Tab') enter(); });
+  document.getElementById('home').addEventListener('click', () => { history.pushState(null, '', location.pathname + location.search); route(); });
+  frame.addEventListener('load', () => { try { frame.contentWindow.focus(); } catch (e) {} });
+  addEventListener('hashchange', route);
+
+  /* ---------- the field, and the word made of it ----------
+     The word is drawn once into a mask. Outside it, dots follow a slow flowing noise at reduced size.
+     Inside it, dots follow a second, slower flow, so the word surfaces where that flow is high and sinks back into the field where it is low. */
+  const cv = document.getElementById('field');
+  const gl = cv.getContext('webgl', { antialias: false, alpha: false });
+  let running = true, raf = 0;
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame_); };
+  if (!gl) { cv.style.display = 'none'; return route(); }
+  const TYPE = new URLSearchParams(location.search).get('type') === 'sans' ? 'sans' : 'serif';
+  const fs = `
+  precision highp float;
+  uniform vec2 uSize; uniform float uDpr; uniform float uTime; uniform vec3 uHand; uniform float uDim; uniform sampler2D uWord; uniform float uWordOn;
+  ${window.GLSL_SNOISE}
+  const vec3 BLUE = vec3(0.118, 0.294, 0.886);
+  const vec3 DOT = vec3(0.961, 0.969, 1.0);
+  float flow(vec2 c, float t){
+    vec2 q = c / 520.0;
+    vec2 w = vec2(snoise(vec3(q * 1.3, t)), snoise(vec3(q * 1.3 + 7.1, t)));
+    return snoise(vec3(q * 1.1 + w * 0.55, t * 1.4)) * 0.6 + snoise(vec3(q * 2.6 - w * 0.4, t * 1.9 + 3.0)) * 0.4;
+  }
+  void main(){
+    vec2 p = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
+    float C = 7.0;
+    vec2 id = floor(p / C), c = (id + 0.5) * C;
+    float t = uTime * 0.045;
+    float v = smoothstep(-0.15, 0.85, flow(c, t));
+    float d = length(c - uHand.xy);
+    v += uHand.z * 0.3 * exp(-d * d / (2.0 * 120.0 * 120.0));
+    // the letters are read through a moving current, so their edges drift and breathe
+    vec2 wv = vec2(snoise(vec3(c / 260.0, uTime * 0.16)), snoise(vec3(c / 260.0 + 5.2, uTime * 0.16 + 2.0)));
+    float word = texture2D(uWord, (c + wv * 9.0) / uSize).r * uWordOn;
+    // inside, a fine current runs through the dots (left to right) over a slower swell and drift,
+    // so parts of the letters dissolve into the field and gather again, never all at once
+    vec2 run = c - vec2(uTime * 22.0, uTime * 6.0);
+    float fine = snoise(vec3(run / 110.0, uTime * 0.22));
+    float swell = 0.5 + 0.5 * sin((c.x * 0.6 + c.y * 0.3) / 130.0 - uTime * 0.7);
+    float drift = snoise(vec3(c / 380.0, uTime * 0.13 + 11.0));
+    float surf = smoothstep(-0.45, 0.55, drift * 0.35 + (swell - 0.5) * 0.55 + fine * 0.7);
+    float inside = mix(0.1, 1.0, surf);
+    v = mix(v * mix(1.0, 0.62, uWordOn), max(inside, v * 0.5), word);
+    float edge = smoothstep(uSize.y - 150.0, uSize.y - 50.0, c.y) * (1.0 - uDim);   // calm under the line of small type
+    v = clamp(v * mix(1.0, 0.42, uDim) * (1.0 - 0.8 * edge), 0.0, 1.0);
+    float r = C * 0.58 * sqrt(v), aa = 0.7 / uDpr;
+    float cov = v < 0.02 ? 0.0 : 1.0 - smoothstep(r - aa, r + aa, length(p - c));
+    gl_FragColor = vec4(mix(BLUE, DOT, cov * mix(0.92, 0.38, uDim)), 1.0);
+  }`;
+  const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, mk(gl.VERTEX_SHADER, 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }'));
+  gl.attachShader(prog, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog); gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = n => gl.getUniformLocation(prog, n);
+  const u = { size: U('uSize'), dpr: U('uDpr'), time: U('uTime'), hand: U('uHand'), dim: U('uDim'), word: U('uWord'), wordOn: U('uWordOn') };
+
+  // the word, as a mask the size of the screen (CSS pixels)
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.uniform1i(u.word, 0);
+  const mask = document.createElement('canvas');
+  let fontsReady = false, W = 0, H = 0, dpr = 1;
+  function drawWord() {
+    mask.width = Math.max(1, Math.round(W)); mask.height = Math.max(1, Math.round(H));
+    const g = mask.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, mask.width, mask.height);
+    if (fontsReady) {
+      const font = s => TYPE === 'sans' ? `600 ${s}px Geist, sans-serif` : `italic 400 ${s}px "Instrument Serif", serif`;
+      g.font = font(100);
+      const want = Math.min(W * (W < 700 ? 0.78 : 0.44), H * 1.25);    // a little under half the screen's width
+      const size = 100 * want / g.measureText('mind').width;
+      g.font = font(size);
+      if (TYPE === 'sans' && 'letterSpacing' in g) g.letterSpacing = (-0.045 * size).toFixed(1) + 'px';
+      const m = g.measureText('mind');
+      const asc = m.actualBoundingBoxAscent || size * 0.7, desc = m.actualBoundingBoxDescent || 0;
+      const x0 = (W - m.width) / 2, base = H * 0.47 + (asc - desc) / 2;
+      g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
+      g.fillText('mind', x0, base);
+    }
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask);
+    kick();
+  }
+  function resize() { dpr = Math.min(1.5, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); gl.viewport(0, 0, cv.width, cv.height); drawWord(); }
+  addEventListener('resize', resize); resize();
+  (document.fonts ? Promise.all([document.fonts.load('italic 400 100px "Instrument Serif"'), document.fonts.load('600 100px Geist')]).catch(() => {}) : Promise.resolve())
+    .then(() => { fontsReady = true; drawWord(); });
+
+  let hx = W / 2, hy = H / 2, hand = 0, handTo = 0, sx = hx, sy = hy;
+  addEventListener('pointermove', e => { hx = e.clientX; hy = e.clientY; handTo = 1; }, { passive: true });
+  document.addEventListener('pointerleave', () => { handTo = 0; });
+  let t = 0, dim = 0, wordOn = 0, last = performance.now();
+  function frame_(now) {
+    raf = 0;
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (!reduce) t += dt;
+    dim += (dimTo - dim) * (1 - Math.exp(-dt / 0.7));
+    const wTo = dimTo === 0 && fontsReady ? 1 : 0;
+    wordOn += (wTo - wordOn) * (reduce ? 1 : 1 - Math.exp(-dt / (wTo ? 1.6 : 0.5)));   // the word rises slowly out of the field, and sinks back on entering
+    hand += (handTo - hand) * (1 - Math.exp(-dt / 0.6));
+    sx += (hx - sx) * (1 - Math.exp(-dt / 0.25)); sy += (hy - sy) * (1 - Math.exp(-dt / 0.25));
+    gl.uniform2f(u.size, W, H); gl.uniform1f(u.dpr, dpr); gl.uniform1f(u.time, t + 40);
+    gl.uniform3f(u.hand, sx, sy, hand); gl.uniform1f(u.dim, dim); gl.uniform1f(u.wordOn, wordOn);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if ((running && !reduce) || Math.abs(wordOn - wTo) > 0.002) kick();
+  }
+  route();
+})();
+</script>
+</body>
+</html>

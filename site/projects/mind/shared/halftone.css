@@ -1,0 +1,12 @@
+/* Blue halftone treatment for photographs, in CSS only (works from file:// too).
+   Markup: <div class="ht"><div class="th"><img src="…" alt="…"></div></div>
+   How it works: a blurred grey image is screened with a dot pattern and thresholded by an extreme contrast filter,
+   which leaves round dots sized by the darkness of the photo; the result is screened over cobalt,
+   so paper stays paper and ink becomes blue. */
+.ht{position:relative;overflow:hidden;background:var(--blue, #1E4BE2);isolation:isolate}
+.ht .th{position:absolute;inset:0;background:#fff;filter:contrast(40);mix-blend-mode:screen}
+.ht .th img{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);max-width:none;object-fit:cover;
+  filter:grayscale(1) brightness(.6) contrast(1.45) blur(1.4px)}
+.ht .th::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at center, #000 0, #fff 5.4px) 0 0 / 5px 5px;mix-blend-mode:screen}
+.ht.fine .th::after{background-size:4px 4px;background-image:radial-gradient(circle at center, #000 0, #fff 4.4px)}

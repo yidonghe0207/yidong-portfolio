@@ -19,6 +19,7 @@
   if(key.endsWith(', coming soon'))return t(key.slice(0,-13))+'，即将上线';
   if(key.startsWith('Play ')&&key.endsWith(' (opens in a new tab)'))return '体验 '+t(key.slice(5,-21))+'（在新标签页打开）';
   if(key.endsWith(' source on GitHub (opens in a new tab)'))return key.slice(0,-38)+' 的 GitHub 源码（在新标签页打开）';
+  if(key.endsWith(' (opens in a new tab)'))return t(key.slice(0,-21))+'（在新标签页打开）';
   return s;
  }
  window.PortfolioLocale={locale,prefix,t,asset:p=>new URL(p,scriptRoot).href};
