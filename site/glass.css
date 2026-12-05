@@ -30,8 +30,9 @@
 .tile-visual::after{content:none}.work-tile:hover .tile-visual,.work-tile:focus-visible .tile-visual{border-color:transparent}
 .float-work{isolation:isolate}.float-work::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:12px;filter:blur(22px);background:conic-gradient(from var(--glow-angle,0deg),#e99aff,#8466ff,#53a5ff,#70e6df,#ffca8c,#ff76b8,#e99aff);opacity:0;transition:opacity .35s;pointer-events:none}
 .float-work:hover::before,.float-work:focus-visible::before{opacity:.7;animation:glow-turn 6s linear infinite}
-/* Native, pixel-edged cursor: immediate response, no canvas or trailing fog. */
-@media(hover:hover) and (pointer:fine){body,body.fog-ready{cursor:url('cursor.svg') 10 10,crosshair}a,button,body.fog-ready a,body.fog-ready button{cursor:url('cursor-link.svg') 10 10,pointer}input,textarea{cursor:text}}
+/* Fallback native cursor: the halftone dot of cursor.js, white in the dark theme and ink in the light one. It shows
+   until cursor.js knows where the mouse is (and on pages without it); cursor.js then hides it (html.has-cursor). */
+@media(hover:hover) and (pointer:fine){body{cursor:url('cursor-dot.svg') 11 11,crosshair}a,button{cursor:url('cursor-dot-link.svg') 16 16,pointer}:root[data-theme=light] body{cursor:url('cursor-dot-ink.svg') 11 11,crosshair}:root[data-theme=light] :is(a,button){cursor:url('cursor-dot-link-ink.svg') 16 16,pointer}input,textarea{cursor:text}}
 @media(max-width:850px){.site-header,.project-page .site-header{inset:12px 16px auto;width:calc(100% - 32px);padding:0 18px}.header-practice{display:none}.site-header nav{position:static;transform:none}.introduction h1{font-size:calc(var(--mobile-title,6.2vw) + 8px)}}
 @media(max-width:580px){
  :root{--mobile-title:7.6vw}:root[data-type=newsreader]{--mobile-title:6.5vw}:root[data-type=fraunces]{--mobile-title:6.3vw}

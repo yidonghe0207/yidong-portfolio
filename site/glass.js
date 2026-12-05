@@ -57,8 +57,54 @@
   text.className='home-project-name';text.textContent=title;label.append(arrow,text);
   name.setAttribute('aria-label',chinese?`${title} — 返回首页`:`${title} — Back to home`);
   name.title=chinese?`${title} · 返回首页`:`${title} · Back to home`;
- }else label.textContent=name.textContent;
+ }else{
+  const text=document.createElement('span'),ball=homeBall();
+  text.className='home-name';text.textContent=name.textContent.trim();
+  if(ball)label.append(ball);label.append(text);
+ }
  name.replaceChildren(label);
+ // Identity mark (user choice, 2026-12-04): the favicon's halftone ball before the name. Its light
+ // turns toward a nearby pointer; hover or focus rolls it a quarter turn (the 45° screen lands back
+ // on itself) and fills the dots out a little. Project pages keep their back arrow instead.
+ function homeBall(){
+  const holder=document.createElement('span'),canvas=document.createElement('canvas'),ctx=canvas.getContext?.('2d');
+  if(!ctx)return null;
+  holder.className='home-ball';holder.setAttribute('aria-hidden','true');holder.append(canvas);
+  const S=24,R=11.5,P=2.6,TAU=Math.PI*2,st={lx:0,ly:0,ink:.92,angle:Math.PI/4,target:Math.PI/4};
+  let on=false,px=-1e4,py=-1e4,raf=0,last=0,dpr=0;
+  function draw(){
+   const ratio=Math.min(3,window.devicePixelRatio||1);
+   if(ratio!==dpr){dpr=ratio;canvas.width=canvas.height=Math.round(S*ratio);}
+   ctx.setTransform(dpr,0,0,dpr,S/2*dpr,S/2*dpr);ctx.clearRect(-S/2,-S/2,S,S);ctx.fillStyle=getComputedStyle(holder).color;
+   const n=Math.ceil(R/P*1.42)+1,ca=Math.cos(st.angle),sa=Math.sin(st.angle),ln=Math.hypot(st.lx,st.ly,1);ctx.beginPath();
+   for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){
+    const x=(i*ca-j*sa)*P,y=(i*sa+j*ca)*P,q=(x*x+y*y)/(R*R);if(q>=1)continue;
+    const r=P*.5*st.ink*Math.max(0,(x/R*st.lx+y/R*st.ly+Math.sqrt(1-q))/ln);if(r<.18)continue;
+    ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,TAU);
+   }
+   ctx.fill();
+  }
+  function frame(now){
+   const dt=Math.min(.05,(now-last)/1000||0),still=reduced.matches;last=now;
+   const box=holder.getBoundingClientRect(),dx=px-(box.left+box.width/2),dy=py-(box.top+box.height/2),d=Math.hypot(dx,dy)||1,near=still?0:Math.max(0,1-d/520);
+   const lx=dx/d*.8*near,ly=dy/d*.8*near,ink=on?1.08:.92,e=still?1:1-Math.exp(-dt/.12),ea=still?1:1-Math.exp(-dt/.16);
+   st.lx+=(lx-st.lx)*e;st.ly+=(ly-st.ly)*e;st.ink+=(ink-st.ink)*e;st.angle+=(st.target-st.angle)*ea;draw();
+   raf=Math.abs(lx-st.lx)+Math.abs(ly-st.ly)+Math.abs(ink-st.ink)<.004&&Math.abs(st.target-st.angle)<.002?0:requestAnimationFrame(frame);
+  }
+  function kick(){if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}}
+  const hover=value=>{if(value&&!on&&!reduced.matches)st.target+=Math.PI/2;on=value;kick();};
+  addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;px=e.clientX;py=e.clientY;kick();},{passive:true});
+  document.documentElement.addEventListener('mouseleave',()=>{px=py=-1e4;kick();});
+  name.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')hover(true);});
+  name.addEventListener('pointerleave',()=>hover(false));
+  name.addEventListener('focus',()=>{if(name.matches(':focus-visible'))hover(true);});
+  name.addEventListener('blur',()=>hover(false));
+  name.addEventListener('transitionend',kick);
+  // Redraw in the new ink when the theme flips.
+  new MutationObserver(kick).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});
+  requestAnimationFrame(draw);
+  return holder;
+ }
  [name,bar.querySelector('nav')].forEach(attachLens);
  // Carry only capsule width across full-page navigation; the destination keeps
  // its own localized title, link and responsive layout.

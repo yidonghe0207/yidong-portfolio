@@ -54,9 +54,11 @@ html:is(.nav-arriving,.nav-leaving,.nav-revealing) body>.site-header{z-index:160
 .site-header>nav:not(.mobile-nav-panel){flex-shrink:0}
 .site-header>.wordmark .glass-label{display:flex;align-items:center;gap:9px;min-width:0;white-space:nowrap}
 .home-arrow{flex:none;font-size:16px;line-height:1}
+.home-ball{flex:none;width:24px;height:24px;margin-left:-6px;line-height:0}.home-ball canvas{display:block;width:100%;height:100%}
 .home-project-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:580px){
  .site-header.mobile-nav-ready>.wordmark{flex:0 1 auto;max-width:calc(100vw - 180px)}
  .site-header>.wordmark .glass-label{gap:6px}
  .site-header>.wordmark.project-home{padding-inline:12px}
+ .home-ball{width:20px;height:20px;margin-left:-4px}
 }

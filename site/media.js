@@ -6,7 +6,7 @@
   'verb-studies/DRIFT_01_Water_Type.mp4','verb-studies/DRIFT_03_Universe.mp4',
   'verb-studies/SYNC_04_Halftone.mp4','verb-studies/TUNE_03_Sand_Morph.mp4',
   'verb-studies/TUNE_04_Retro_Universe.mp4',
-  'fog-gravity/cover.mp4','fog-gravity/highlight.mp4','ferry/cover.mp4','beachcombing/cover.mp4'
+  'fog-gravity/cover.mp4','fog-gravity/highlight.mp4','ferry/cover.mp4','beachcombing/cover.mp4','mind/cover.mp4'
  ]);
  function source(url){
   if(!url||(!mobile.matches&&!navigator.connection?.saveData))return url;
