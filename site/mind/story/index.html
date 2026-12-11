@@ -20,6 +20,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/blue.css">
 <link rel="stylesheet" href="../shared/halftone.css">
+<link rel="stylesheet" href="../shared/touch.css">
 <script>
 /* the laptop (12/10): the large type keeps its size on a 1920 × 1080 screen and shrinks in proportion on a smaller one
    (width or height, whichever is tighter; not below 0.6), as on the exhibition page: every clamp(min, vw, max) has its max
@@ -66,7 +67,7 @@ body.flooded{--fg:var(--white);--fg2:var(--on-blue);--line:var(--hair-on-blue)}
 .chap a[aria-current="true"]{color:var(--fg)}
 .top .sp{flex:1}
 .skip{font-family:var(--f-mono);font-size:11.5px;text-decoration:none;color:var(--fg2);transition:color .8s ease}
-.skip:hover{color:var(--fg)}
+@media (hover:hover){.skip:hover{color:var(--fg)}}
 .prog{position:fixed;z-index:21;left:0;top:0;height:2px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--fg);transition:background-color .8s ease}
 .hint{position:fixed;z-index:20;left:50%;bottom:max(22px, env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;justify-items:center;gap:10px;color:var(--fg2);pointer-events:none}
 .hint i{display:block;width:1px;height:34px;background:currentColor;transform-origin:50% 0;animation:drop 2.6s cubic-bezier(.22,.9,.24,1) infinite}
@@ -273,7 +274,7 @@ svg.t.pressed{stroke-width:2.6}
 .btrack .bdot{position:absolute;bottom:-7px;left:0;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:var(--blue)}
 .sys3{left:0;right:0;top:76px;bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .sy{position:relative;display:grid;grid-template-rows:1fr auto auto auto;gap:6px;padding:18px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px var(--line);min-height:0;text-decoration:none;color:var(--blue);transition:box-shadow .4s ease, transform .5s cubic-bezier(.2,.8,.2,1)}
-.sy:hover{box-shadow:0 0 0 1.5px var(--blue);transform:translateY(-3px)}
+@media (hover:hover){.sy:hover{box-shadow:0 0 0 1.5px var(--blue);transform:translateY(-3px)}}
 .sy{overflow:hidden}
 .sy svg,.sy canvas{width:100%;height:100%;min-height:0;display:block;overflow:visible}
 .sv2{position:relative;min-height:0;display:flex;flex-direction:column;justify-content:center}
@@ -288,7 +289,7 @@ svg.t.pressed{stroke-width:2.6}
 .feed{left:0;right:0;top:0;bottom:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,calc(64px * var(--k, 1)));align-items:start}
 .feed .say{display:grid;gap:18px;align-content:start}
 .shot{position:relative;display:block;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line);transition:box-shadow .4s ease, transform .5s cubic-bezier(.2,.8,.2,1)}
-.shot:hover{box-shadow:0 0 0 1.5px var(--blue);transform:translateY(-3px)}
+@media (hover:hover){.shot:hover{box-shadow:0 0 0 1.5px var(--blue);transform:translateY(-3px)}}
 .shot img{display:block;width:100%;height:auto}
 .go{font-family:var(--f-mono);font-size:11.5px;color:var(--blue);text-decoration:none}
 /* Mind your hover. Mind your click. Mind your scroll. */
@@ -324,7 +325,7 @@ svg.t.pressed{stroke-width:2.6}
 .fin{display:flex;gap:26px;align-items:baseline;flex-wrap:wrap;padding-top:8vh}
 .fin .mark{font-size:30px}
 .fin a:not(.mark){font-family:var(--f-mono);font-size:11.5px;color:var(--fg2);text-decoration:none}
-.fin a:hover{color:var(--fg)}
+@media (hover:hover){.fin a:hover{color:var(--fg)}}
 
 @media (max-width:760px){
   .lay h3{font-size:22px}.lay em{font-size:14px}

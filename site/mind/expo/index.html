@@ -19,7 +19,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>mind · exhibition</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,6 +27,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/blue.css">
 <link rel="stylesheet" href="../shared/halftone.css">
+<link rel="stylesheet" href="../shared/touch.css">
 <style>
 /* Sizes are in --s, set by the script from the window (1 = a 1920 × 1080 window at full size; the page is drawn at 0.8 of that,
    so a laptop held at arm's length is not crowded; ?size=1.2 makes it larger for a screen seen from across a room).
@@ -59,18 +60,18 @@ em{font-family:var(--f-voice);font-style:italic;font-weight:400;letter-spacing:0
 .dots.auto button[aria-current="true"]::after{animation:fillup var(--dw,8s) linear both}
 @keyframes fillup{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .try{height:max(38px, calc(var(--s) * 54px));padding:0 max(16px, calc(var(--s) * 28px));border:0;border-radius:999px;background:var(--blue);color:#fff;cursor:pointer;font-size:max(15px, calc(var(--s) * 23px));font-weight:500;letter-spacing:-.02em;white-space:nowrap;transition:opacity .4s ease, transform .3s ease}
-.try:hover{transform:translateY(-2px)}
+@media (hover:hover){.try:hover{transform:translateY(-2px)}}
 .try.away{opacity:0;pointer-events:none}
 .try .sh{display:none}
 /* the full story, always within reach (for talking it through), quiet beside Try; it opens under the same bar (12/10) */
 .fs{flex:none;margin-right:calc(var(--s) * -12px);padding:0 max(8px, calc(var(--s) * 14px));height:max(34px, calc(var(--s) * 50px));border:0;background:none;cursor:pointer;
   font-size:max(14px, calc(var(--s) * 21px));font-weight:500;letter-spacing:-.02em;color:var(--fg2);white-space:nowrap;transition:color .3s ease}
-.fs:hover{color:var(--fg)}
+@media (hover:hover){.fs:hover{color:var(--fg)}}
 body.at-proto .fs{display:none}
 /* inside a prototype: back, the four, and what to try */
 .tabs{display:none;gap:calc(var(--s) * 10px)}
 .tab{flex:none;white-space:nowrap;height:max(34px, calc(var(--s) * 50px));padding:0 max(10px, calc(var(--s) * 20px));border:0;border-radius:999px;background:transparent;cursor:pointer;font-size:max(14px, calc(var(--s) * 23px));font-weight:500;letter-spacing:-.02em;color:var(--fg2);transition:background-color .3s ease, color .3s ease}
-.tab:hover{color:var(--fg)}
+@media (hover:hover){.tab:hover{color:var(--fg)}}
 .tab[aria-current="true"]{background:var(--blue);color:#fff}
 .tab.back{color:var(--fg)}
 /* the three layers, then (after a rule) the one that puts them together */
@@ -183,7 +184,7 @@ body.at-proto #why{visibility:hidden}
 /* 8 · try it */
 #s8 .sys{left:var(--gut);right:var(--gut);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--s) * 28px)}
 .sy{position:relative;display:grid;grid-template-rows:1fr auto auto;gap:calc(var(--s) * 8px);padding:calc(var(--s) * 26px);border-radius:20px;background:#fff;box-shadow:0 0 0 1px var(--line);min-height:0;overflow:hidden;text-decoration:none;color:var(--blue);cursor:pointer;border:0;text-align:left;transition:box-shadow .4s ease, transform .5s var(--settle)}
-.sy:hover{box-shadow:0 0 0 2px var(--blue);transform:translateY(-4px)}
+@media (hover:hover){.sy:hover{box-shadow:0 0 0 2px var(--blue);transform:translateY(-4px)}}
 .sy svg,.sy canvas{width:100%;height:100%;min-height:0;display:block;overflow:visible}
 .sy b{font-weight:500;font-size:calc(var(--s) * 40px);letter-spacing:-.035em}
 .sy b::after{content:' →';opacity:.45}
@@ -194,12 +195,12 @@ body.at-proto #why{visibility:hidden}
 .sv2 i{display:block;margin:16px calc(var(--s) * -26px) 0;background:var(--blue)}
 #s8 .more{left:var(--gut);right:var(--gut);bottom:calc(var(--s) * 56px);display:flex;justify-content:space-between;align-items:baseline;font-size:calc(var(--s) * 32px);font-weight:500;letter-spacing:-.025em}
 #s8 .more a{text-decoration:none}
-#s8 .more a:hover{color:var(--fg)}
+@media (hover:hover){#s8 .more a:hover{color:var(--fg)}}
 #s8 .more a.small{font-size:max(14px, .75em);font-weight:450;color:var(--fg2)}
 
 /* ---------- turning by hand ---------- */
 .next{position:fixed;z-index:25;right:var(--gut);bottom:calc(var(--s) * 40px);height:max(40px, calc(var(--s) * 58px));padding:0 max(18px, calc(var(--s) * 28px));border:0;border-radius:999px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--blue);color:var(--blue);cursor:pointer;font-size:max(15px, calc(var(--s) * 23px));font-weight:500;letter-spacing:-.02em;transition:opacity .4s ease, transform .3s ease}
-.next:hover{transform:translateY(-2px)}
+@media (hover:hover){.next:hover{transform:translateY(-2px)}}
 .next.away{opacity:0;pointer-events:none}
 body.at-proto .next{display:none}
 

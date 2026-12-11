@@ -39,6 +39,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/blue.css">
+<link rel="stylesheet" href="../shared/touch.css">
 <style>
 :root{
   --paper:#FBFBFD;
@@ -95,7 +96,8 @@ h1{margin:16px 0 72px;font-size:clamp(44px,7.4vw,84px);font-weight:600;letter-sp
 .stakes button{padding:2px 0;border:0;background:none;cursor:pointer;text-align:left;font-family:var(--f-mono);
   font-size:calc(13px + (var(--z, 1) - 1) * 7px);font-weight:calc(400 + (var(--fw, 500) - 500) * .5);letter-spacing:-.01em;line-height:1.3;
   transition:opacity .3s ease, font-size .9s var(--settle), font-weight .9s var(--settle), letter-spacing .9s var(--settle)}
-.stakes button:hover, .stakes button:focus-visible{opacity:.65}
+.stakes button:focus-visible{opacity:.65}
+@media (hover:hover){.stakes button:hover{opacity:.65}}
 /* on agreeing, the words stay where they are and the terms close down over them, line by line (12/10: fading them
    in 0.35 s left the gap suddenly empty). The clip is set each frame while it closes. */
 .stakes.off{pointer-events:none}
@@ -109,9 +111,9 @@ h1{margin:16px 0 72px;font-size:clamp(44px,7.4vw,84px);font-weight:600;letter-sp
 .accept{display:block;max-width:100%;padding:0;border:0;background:none;cursor:pointer;color:var(--t1);
   font-size:clamp(28px,4vw,42px);font-weight:600;letter-spacing:-.035em;line-height:1.15;text-align:left}
 .accept span{background:linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat;transition:background-size .6s var(--spring)}
-.accept:hover span{background-size:100% 2px}
+@media (hover:hover){.accept:hover span{background-size:100% 2px}}
 .accept i{display:inline-block;margin-left:.3em;font-style:normal;transition:transform .6s var(--spring)}
-.accept:hover i{transform:translateX(6px)}
+@media (hover:hover){.accept:hover i{transform:translateX(6px)}}
 .accept{position:relative}
 .accept .over{position:absolute;inset:0;color:var(--paper);pointer-events:none;clip-path:inset(100% 0 0 0)}
 .accept .over span{background:none}

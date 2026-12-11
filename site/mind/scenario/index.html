@@ -51,6 +51,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/blue.css">
 <link rel="stylesheet" href="../shared/halftone.css">
+<link rel="stylesheet" href="../shared/touch.css">
 <style>
 :root{
   --paper:#fff; --ink:#0C0C0D; --ink-2:#5D5F66; --ink-3:#8E9097; --line:#E6E7EA; --hover:#F2F3F5; --soft:#F6F7F8;
@@ -237,7 +238,7 @@ html.photos .ht .th::after{display:none}
 
 /* ---------- the scenario: Create new post, and the click layer ---------- */
 .tl{color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap}
-.tl:hover{text-decoration:underline}
+@media (hover:hover){.tl:hover{text-decoration:underline}}
 .dlg{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.65)}
 .dlg[hidden]{display:none}
 .dlg-box{position:absolute;top:6vh;left:50%;transform:translateX(-50%);width:min(860px, 92vw);background:#fff;border-radius:12px}
@@ -547,7 +548,10 @@ html.photos .ht .th::after{display:none}
        &bend=      how far glass bends the page (px per unit of slope): 46 for glass; 16 for glass-dots, just a hint of a bump (12/10) */
   const QS = new URLSearchParams(location.search);
   const FX = ['glass', 'glass-dots', 'dots'].includes(QS.get('fx')) ? QS.get('fx') : 'glass-dots';   // default glass-dots (12/10)
-  const GLASS = FX === 'glass' || FX === 'glass-dots', DOTS = FX !== 'glass';
+  /* the bend needs Chrome / Edge (an SVG filter as a backdrop filter) and a mouse; on Safari and on a touch screen (12/11) it
+     is left out: Safari draws nothing with it, and on a phone the map redrawn every frame slowed taps down */
+  const BENDS = FINE && !(/AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg|OPR|Android/.test(navigator.userAgent));
+  const GLASS = BENDS && (FX === 'glass' || FX === 'glass-dots'), DOTS = FX !== 'glass' || !BENDS;
   const E_MIN = 0.4, E_MAX = 2.5, SPEED = 55, FALL = 60, MAXR = 10;
   let EVERY, LAMBDA, THIN, phase = 0, CUT = 0;
   /* and how hard: minding less pushes more lightly. PUSH_K follows the slider (0 Less … 0.5 one a second … 1 More):
@@ -1124,6 +1128,10 @@ html.photos .ht .th::after{display:none}
   })();
   show(i);
 })();
+
+/* iPhone (12/11): a press and hold (Repost, Share) is the interaction, so from the first touch the phone's own long press
+   (selection, callout, loupe) and double-tap zoom are kept off it; the hold itself runs on pointer events, which still arrive */
+document.addEventListener('touchstart', e => { const t = e.target; if (t.closest && t.closest('[data-hold]')) e.preventDefault(); }, { passive: false });
 </script>
 </body>
 </html>

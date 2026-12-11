@@ -42,6 +42,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/blue.css">
 <link rel="stylesheet" href="../shared/halftone.css">
+<link rel="stylesheet" href="../shared/touch.css">
 <style>
 :root{
   --paper:#fff; --ink:#0C0C0D; --ink-2:#5D5F66; --ink-3:#8E9097; --line:#E6E7EA; --hover:#F2F3F5; --soft:#F6F7F8; --soft-2:#E9EAED; --mute:#B3B5BA;
@@ -489,7 +490,10 @@ html.theming, html.theming *{transition:color .5s ease, background-color .5s eas
        &bend=      how far glass bends the page (px per unit of slope): 46 for glass; 16 for glass-dots, just a hint of a bump (12/10) */
   const QS = new URLSearchParams(location.search);
   const FX = ['glass', 'glass-dots', 'dots'].includes(QS.get('fx')) ? QS.get('fx') : 'glass-dots';   // default glass-dots (12/10)
-  const GLASS = FX === 'glass' || FX === 'glass-dots', DOTS = FX !== 'glass';
+  /* the bend needs Chrome / Edge (an SVG filter as a backdrop filter) and a mouse; on Safari and on a touch screen (12/11) it
+     is left out: Safari draws nothing with it, and on a phone the map redrawn every frame slowed taps down */
+  const BENDS = FINE && !(/AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg|OPR|Android/.test(navigator.userAgent));
+  const GLASS = BENDS && (FX === 'glass' || FX === 'glass-dots'), DOTS = FX !== 'glass' || !BENDS;
   const E_MIN = 0.4, E_MAX = 2.5, SPEED = 55, FALL = 60, MAXR = 10;
   let EVERY, LAMBDA, THIN, phase = 0;
   /* and how hard: minding less pushes more lightly. PUSH_K follows the slider (0 Less … 0.5 one a second … 1 More):

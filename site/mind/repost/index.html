@@ -39,6 +39,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/blue.css">
 <link rel="stylesheet" href="../shared/halftone.css">
+<link rel="stylesheet" href="../shared/touch.css">
 <style>
 :root{
   --paper:#F6F7FB; --ink:#11131A; --ink-2:#5E6270; --ink-3:#9296A3; --line:#E4E7F0;
@@ -415,6 +416,10 @@ body.reveal .feed, body.reveal > [role="toolbar"]{transition:opacity 1.1s ease}
     b.addEventListener('contextmenu', e => e.preventDefault());
   });
 })();
+
+/* iPhone (12/11): the press and hold is the interaction, so from the first touch the phone's own long press (selection,
+   callout, loupe) and double-tap zoom are kept off it; the hold itself runs on pointer events, which still arrive */
+document.addEventListener('touchstart', e => { const t = e.target; if (t.closest && t.closest('.core .icon, .icon.repost')) e.preventDefault(); }, { passive: false });
 </script>
 </body>
 </html>

@@ -1,0 +1,9 @@
+/* Phones (12/11, after trying it on an iPhone in Safari). On every page:
+   - no double-tap zoom: a second tap soon after the first (a control that pushed back) was taken as a zoom
+   - no grey flash over what is tapped, and no text inflation when the phone is turned
+   - no callout, magnifier or text selection on a long press of a control or a photo (a press and hold is the interaction) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+*{-webkit-tap-highlight-color:transparent}
+button, [role="button"], [data-hold], .piece, img, svg{-webkit-touch-callout:none}
+button, [role="button"], [data-hold], .piece{-webkit-user-select:none;user-select:none}
+[data-hold]{touch-action:none}
