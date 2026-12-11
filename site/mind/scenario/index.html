@@ -946,7 +946,7 @@ html.photos .ht .th::after{display:none}
     function commit() {
       state = 'done'; btn.style.setProperty('--p', 0); btn.classList.remove('holding'); window.__mindHold = false;
       o.commit(sh);
-      if (window.mindHaptic) mindHaptic.later(sh.x != null ? sh.x : 0.6);   // crossed: felt now, or on letting go
+      if (window.mindHaptic) mindHaptic.done(btn, sh.x != null ? sh.x : 0.6);   // crossed: felt (Android), and seen
       setTimeout(() => { target = 0; run(); if (o.done) setTimeout(o.done, 650); }, sh.settle);
     }
     // the press comes to the button (routed there from the drawn cursor); letting go, or moving the hand 28 px, can happen anywhere

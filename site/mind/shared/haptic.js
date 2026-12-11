@@ -20,6 +20,22 @@
   }
   mindHaptic.later = w => { if (!mindHaptic(w)) owed = Math.max(owed, w || 0.3); };
   mindHaptic.predict = null;
+  /* a press and hold has crossed (12/11): felt on Android now; on iPhone only if the phone gives a click on letting go, which
+     after a long press it mostly does not (WebKit bugs 202143, 220642), so it is also seen: the control gives one pop and a
+     dotted ring runs out from it and fades, larger the more is at stake */
+  mindHaptic.done = (el, w = 0.6) => {
+    mindHaptic.later(w);
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    const ink = cs.getPropertyValue('--accent').trim() || cs.color, d = Math.max(r.width, r.height);
+    el.animate([{ scale: '1' }, { scale: (1.12 + 0.1 * w).toFixed(2), offset: 0.3 }, { scale: '1' }], { duration: 440, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    const o = document.createElement('i'); o.setAttribute('aria-hidden', 'true');
+    o.style.cssText = `position:fixed;z-index:2147483646;pointer-events:none;box-sizing:border-box;border-radius:50%;border:2.5px dotted ${ink};` +
+      `left:${r.left + r.width / 2 - d / 2}px;top:${r.top + r.height / 2 - d / 2}px;width:${d}px;height:${d}px`;
+    document.body.appendChild(o);
+    o.animate([{ transform: 'scale(.75)', opacity: 1 }, { transform: `scale(${(1.9 + 0.8 * w).toFixed(2)})`, opacity: 0 }],
+      { duration: 560, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => o.remove();
+  };
   window.mindHaptic = mindHaptic;
 
   if (VIB) {

@@ -123,6 +123,12 @@ h1{margin:16px 0 72px;font-size:clamp(44px,7.4vw,84px);font-weight:600;letter-sp
 .accept .over span{background:none}
 .accept[aria-pressed="true"]{cursor:default}
 .accept[aria-pressed="true"] i{transform:none;opacity:0;transition:opacity .6s ease}
+/* a phone (12/11): what you agree to on one line, as wide as the column allows (it wrapped at 28 px), and the words you
+   passed in the gap a reading size (at up to ~24 px of mono they filled the screen) */
+@media (max-width:600px){
+  .accept{white-space:nowrap;font-size:min(28px, calc((100vw - 40px) / 14.4))}
+  .stakes button{font-size:calc(12.5px + (var(--z, 1) - 1) * 3px)}
+}
 
 .rule{position:fixed;left:0;right:0;top:0;z-index:0;pointer-events:none;background:var(--blue);will-change:transform,height}
 
@@ -189,9 +195,13 @@ body.flying .col > .eyebrow, body.flying .col > h1, body.flying #terms .sec:not(
   let accepted = false, closing = null;
   const col = document.querySelector('.col');
   const ease = p => p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+  /* felt (12/11): agreeing is the heaviest tap here. Android vibrates; on iPhone the tick is set up as the finger lifts
+     (shared/haptic.js asks this before the tap lands) */
+  window.mindPredict = t => !accepted && t.closest && t.closest('#accept') ? 1 : 0;
   accept.addEventListener('click', () => {
     if (accepted) return;
     accepted = true;
+    if (window.mindHaptic) mindHaptic(1);
     stakesEl.classList.add('off');
     accept.setAttribute('aria-pressed', 'true');
     acceptTx.textContent = 'Terms accepted'; over.firstElementChild.textContent = 'Terms accepted';
@@ -479,5 +489,6 @@ body.flying .col > .eyebrow, body.flying .col > h1, body.flying #terms .sec:not(
 })();
 </script>
 <script src="../shared/nofix.js"></script>
+<script src="../shared/haptic.js"></script>
 </body>
 </html>

@@ -310,7 +310,7 @@ body.reveal .feed, body.reveal > [role="toolbar"]{transition:opacity 1.1s ease}
       state = 'done'; post.classList.remove('lift'); btn.classList.remove('holding'); btn.style.setProperty('--p', 0);
       btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); post.classList.add('reposted');
       say.textContent = 'Reposted';
-      if (window.mindHaptic) mindHaptic.later(sh.x != null ? sh.x : 0.6);
+      if (window.mindHaptic) mindHaptic.done(btn, sh.x != null ? sh.x : 0.6);   // crossed: felt (Android), and seen
       setTimeout(() => { target = 0; run(); }, sh.settle);
     }
 
@@ -385,7 +385,7 @@ body.reveal .feed, body.reveal > [role="toolbar"]{transition:opacity 1.1s ease}
   function commit() {
     state = 'done'; on.classList.remove('holding'); on.style.setProperty('--p', 0);
     say.textContent = K[on.dataset.k].done;
-    if (window.mindHaptic) mindHaptic.later(sh.x != null ? sh.x : 0.6);   // crossed: felt now, or on letting go
+    if (window.mindHaptic) mindHaptic.done(on, sh.x != null ? sh.x : 0.6);   // crossed: felt (Android), and seen
     setTimeout(() => { target = 0; run(); }, sh.settle);
     setTimeout(home, reduce ? 0 : sh.settle + 300);       // as the gap closes again (12/10, was settle 350–800 + 700 ms)
   }
