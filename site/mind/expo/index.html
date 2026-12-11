@@ -677,7 +677,22 @@ body.phone.at-proto .say{flex-basis:100%;white-space:normal;line-height:1.15}
     say.innerHTML = (!matchMedia('(pointer:fine)').matches && PIECES[v].sayT) || PIECES[v].say;
     if (frame.dataset.v !== v) { frame.dataset.v = v; frame.src = PIECES[v].src; }
     try { frame.contentWindow.focus(); } catch (e) {}
+    tint();
   }
+  /* inside a prototype, the bar takes the prototype's page colour (12/11: on a phone the white feed under the bar's blue-white
+     read as two surfaces, the feed glaring and the bar grey). Only a light page: on the Blue theme the bar stays as it is,
+     or its blue words would not show. Looked at four times a second, so a theme switched inside is followed. */
+  const barEl = $('.bar');
+  function tint() {
+    let c = '';
+    if (view !== 'why') try {
+      const d = frame.contentDocument;
+      const bg = [d.body, d.documentElement].map(e => e && getComputedStyle(e).backgroundColor).find(x => x && x !== 'transparent' && !/,\s*0\)$/.test(x));
+      if (bg) { const [r, g, b] = bg.match(/[\d.]+/g).map(Number); if (0.299 * r + 0.587 * g + 0.114 * b > 200) c = bg; }
+    } catch (e) {}
+    if (barEl.style.backgroundColor !== c) barEl.style.backgroundColor = c;
+  }
+  setInterval(tint, 250);
   $('#tabs').addEventListener('click', e => {
     const b = e.target.closest('.tab'); if (!b) return;
     const was = view; show(b.dataset.v);
@@ -737,5 +752,6 @@ body.phone.at-proto .say{flex-basis:100%;white-space:normal;line-height:1.15}
   layout(); reset();
 })();
 </script>
+<script src="../shared/halftone-bake.js"></script>
 </body>
 </html>

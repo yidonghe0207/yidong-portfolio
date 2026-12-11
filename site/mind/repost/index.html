@@ -421,5 +421,6 @@ body.reveal .feed, body.reveal > [role="toolbar"]{transition:opacity 1.1s ease}
    callout, loupe) and double-tap zoom are kept off it; the hold itself runs on pointer events, which still arrive */
 document.addEventListener('touchstart', e => { const t = e.target; if (t.closest && t.closest('.core .icon, .icon.repost')) e.preventDefault(); }, { passive: false });
 </script>
+<script src="../shared/halftone-bake.js"></script>
 </body>
 </html>
