@@ -297,6 +297,7 @@ body.reveal .feed, body.reveal > [role="toolbar"]{transition:opacity 1.1s ease}
       sh = it.shape();                        // the weight at the moment of pressing sets this press
       state = 'holding'; t0 = performance.now(); post.classList.add('lift'); btn.classList.add('holding');
       say.textContent = `Repost ${P.who}’s photo`; dress(sh);
+      if (window.mindHaptic) mindHaptic(0.2);
       if (e && e.pointerId !== undefined) btn.setPointerCapture(e.pointerId);
       run();
     }
@@ -309,6 +310,7 @@ body.reveal .feed, body.reveal > [role="toolbar"]{transition:opacity 1.1s ease}
       state = 'done'; post.classList.remove('lift'); btn.classList.remove('holding'); btn.style.setProperty('--p', 0);
       btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); post.classList.add('reposted');
       say.textContent = 'Reposted';
+      if (window.mindHaptic) mindHaptic.later(sh.x != null ? sh.x : 0.6);
       setTimeout(() => { target = 0; run(); }, sh.settle);
     }
 
@@ -373,6 +375,7 @@ body.reveal .feed, body.reveal > [role="toolbar"]{transition:opacity 1.1s ease}
     say.style.opacity = sh.alpha.toFixed(2); who2.style.opacity = sh.alpha2.toFixed(2);
     if (e) { px = e.clientX; py = e.clientY; }
     run();
+    if (window.mindHaptic) mindHaptic(0.2);                   // pressed (on iPhone only where the phone allows it)
   }
   function cancel() {
     if (state !== 'holding') return;
@@ -382,6 +385,7 @@ body.reveal .feed, body.reveal > [role="toolbar"]{transition:opacity 1.1s ease}
   function commit() {
     state = 'done'; on.classList.remove('holding'); on.style.setProperty('--p', 0);
     say.textContent = K[on.dataset.k].done;
+    if (window.mindHaptic) mindHaptic.later(sh.x != null ? sh.x : 0.6);   // crossed: felt now, or on letting go
     setTimeout(() => { target = 0; run(); }, sh.settle);
     setTimeout(home, reduce ? 0 : sh.settle + 300);       // as the gap closes again (12/10, was settle 350–800 + 700 ms)
   }
@@ -421,6 +425,7 @@ body.reveal .feed, body.reveal > [role="toolbar"]{transition:opacity 1.1s ease}
    callout, loupe) and double-tap zoom are kept off it; the hold itself runs on pointer events, which still arrive */
 document.addEventListener('touchstart', e => { const t = e.target; if (t.closest && t.closest('.core .icon, .icon.repost')) e.preventDefault(); }, { passive: false });
 </script>
+<script src="../shared/haptic.js"></script>
 <script src="../shared/halftone-bake.js"></script>
 </body>
 </html>

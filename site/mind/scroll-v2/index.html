@@ -80,6 +80,10 @@ h1{margin:16px 0 72px;font-size:clamp(44px,7.4vw,84px);font-weight:600;letter-sp
   transition:font-size .9s var(--settle), font-weight .9s var(--settle), --c .6s ease, --ci .6s ease, letter-spacing .9s var(--settle)}
 .k.swept{--c:var(--t1);--ci:var(--paper);font-size:calc(var(--z, 1) * 1em);font-weight:var(--fw, 500);letter-spacing:var(--ls, 0);animation:clear .7s ease both}
 @keyframes clear{from{filter:blur(3px)}to{filter:blur(0)}}
+/* a phone (12/11): the phrase grows in 0.4 s, not 0.9 s (the screen is short: it was often gone before it had grown), and
+   without the blur, which iPhone Safari does not always draw on text filled this way */
+@media (pointer:coarse){.k{transition:font-size .4s var(--settle), font-weight .4s var(--settle), --c .3s ease, --ci .3s ease, letter-spacing .4s var(--settle)}
+  .k.swept{animation:none}}
 
 .gap{height:78vh;position:relative;overflow:hidden;display:flex;align-items:center}
 /* what you are about to accept, written in the gap (as Repost's gap names who will see it). Same inversion as the terms:
@@ -161,6 +165,10 @@ body.flying .col > .eyebrow, body.flying .col > h1, body.flying #terms .sec:not(
 <script>
   // what the gap holds: the words you scrolled past (to click back to), the same under a small label, or nothing
   // one switch, as on every prototype: White or Blue. What the gap holds is fixed (12/10): the words under their label
+  /* how fast is skimming (px/s: below the first, read; above the second, flung past). On a phone (12/11) lower: there the page
+     is scrolled apart from the script, which sees it late and slow as a fling runs out, so phrases passed in a fling's tail
+     hardly grew */
+  window.__skimAt = matchMedia('(pointer:coarse)').matches ? [50, 600] : [80, 900];
   MindControls.define([{ id: 'theme', options: [['paper', 'White'], ['cobalt', 'Blue']], value: 'paper' }], () => {});
   { const g = new URLSearchParams(location.search).get('gap'); window.__gapMode = ['empty', 'words', 'label'].includes(g) ? g : 'label'; }
 </script>
@@ -250,7 +258,7 @@ body.flying .col > .eyebrow, body.flying .col > h1, body.flying #terms .sec:not(
   M.tag(accept, () => ({ s: heaviest(), m: 0 }));
 
   function sweep(k, pace) {
-    let skim = reduce ? 1 : smooth(80, 900, pace);
+    let skim = reduce ? 1 : smooth(__skimAt[0], __skimAt[1], pace);
     if (k.swept) { if (skim >= k.skim) return; }   // passed again: only reading it more slowly counts
     k.skim = skim; k.swept = true;
     const u = 0.12 + 0.88 * skim;
@@ -411,7 +419,7 @@ body.flying .col > .eyebrow, body.flying .col > h1, body.flying #terms .sec:not(
   addEventListener('touchmove', e => { if (!core.isConnected || ty === null) return; e.preventDefault(); const y = e.touches[0].clientY; push(ty - y); ty = y; }, { passive: false });
 
   function sweep(k) {                                    // as on the page: only a slower pass counts again
-    const skim = reduce ? 1 : smooth(80, 900, pace);
+    const skim = reduce ? 1 : smooth(__skimAt[0], __skimAt[1], pace);
     if (k.swept && skim >= k.skim) return;
     k.skim = skim; k.swept = true;
     const u = 0.12 + 0.88 * skim;

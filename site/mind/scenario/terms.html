@@ -82,6 +82,10 @@ h1{margin:16px 0 72px;font-size:clamp(44px,7.4vw,84px);font-weight:600;letter-sp
   transition:font-size .9s var(--settle), font-weight .9s var(--settle), --c .6s ease, --ci .6s ease, letter-spacing .9s var(--settle)}
 .k.swept{--c:var(--blue);--ci:var(--paper);font-size:calc(var(--z, 1) * 1em);font-weight:var(--fw, 500);letter-spacing:var(--ls, 0);animation:clear .7s ease both}
 @keyframes clear{from{filter:blur(3px)}to{filter:blur(0)}}
+/* a phone (12/11): the phrase grows in 0.4 s, not 0.9 s (the screen is short: it was often gone before it had grown), and
+   without the blur, which iPhone Safari does not always draw on text filled this way */
+@media (pointer:coarse){.k{transition:font-size .4s var(--settle), font-weight .4s var(--settle), --c .3s ease, --ci .3s ease, letter-spacing .4s var(--settle)}
+  .k.swept{animation:none}}
 
 .gap{height:78vh;position:relative;overflow:hidden;display:flex;align-items:center}
 /* what you are about to accept, written in the gap (as Repost's gap names who will see it). Same inversion as the terms:
@@ -162,6 +166,10 @@ html[data-theme="cobalt"] .gcard a{background:var(--blue);color:#fff}
 <script src="../shared/minding.js"></script>
 <script>
   window.__gapMode = 'empty';
+  /* how fast is skimming (px/s: below the first, read; above the second, flung past). On a phone (12/11) lower: there the page
+     is scrolled apart from the script, which sees it late and slow as a fling runs out, so phrases passed in a fling's tail
+     hardly grew */
+  window.__skimAt = matchMedia('(pointer:coarse)').matches ? [50, 600] : [80, 900];
   // the platform has no name here: the shared terms say "mind"; say "we"
   const WE = [[/the mind applications/g, 'our applications'], [/authorize mind to/g, 'authorize us to'], [/grant mind and its affiliates/g, 'grant us and our affiliates'],
     [/mind may use/g, 'we may use'], [/mind automatically collects/g, 'we automatically collect'], [/owned by or licensed to mind/g, 'owned by or licensed to us'],
@@ -258,7 +266,7 @@ html[data-theme="cobalt"] .gcard a{background:var(--blue);color:#fff}
   M.tag(accept, () => ({ s: heaviest(), m: 0 }));
 
   function sweep(k, pace) {
-    let skim = reduce ? 1 : smooth(80, 900, pace);
+    let skim = reduce ? 1 : smooth(__skimAt[0], __skimAt[1], pace);
     if (k.swept) { if (skim >= k.skim) return; }   // passed again: only reading it more slowly counts
     k.skim = skim; k.swept = true;
     const u = 0.12 + 0.88 * skim;

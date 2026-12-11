@@ -459,7 +459,7 @@ html.theming, html.theming *{transition:color .5s ease, background-color .5s eas
     const d = 10 + 30 * w;
     if (!reduce) el.animate([{ translate: '0 0' }, { translate: `${(nx * d).toFixed(1)}px ${(ny * d).toFixed(1)}px`, offset: 0.22 }, { translate: '0 0' }],
       { duration: 650 + 650 * w, easing: 'cubic-bezier(.2,.8,.3,1)' });
-    if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.isActive)) navigator.vibrate(Math.round(8 + 22 * w));
+    if (window.mindHaptic) mindHaptic(w);                  // felt too: vibration, or on iPhone Safari a tick per weight (shared/haptic.js)
   }, true);
 
   /* Every scored control rings while the cursor is near and pushes as each ring passes. Its weight w sets how visible
@@ -531,7 +531,9 @@ html.theming, html.theming *{transition:color .5s ease, background-color .5s eas
   }, true);
 
   const cv = document.getElementById('rip');
-  const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false, alpha: true });
+  // premultiplied (12/11): with premultipliedAlpha false, iPhone Safari added the ink to every pixel, even where nothing is
+  // drawn (alpha 0), and the whole page under the canvas turned light blue. The colour is multiplied by its alpha below.
+  const gl = cv.getContext('webgl', { antialias: false, alpha: true });
   const fs = `
   precision highp float;
   uniform vec2 uSize; uniform float uDpr; uniform float uPhase; uniform float uLambda; uniform float uThin; uniform vec3 uInk; uniform float uAlpha; uniform float uDot;
@@ -559,7 +561,8 @@ html.theming, html.theming *{transition:color .5s ease, background-color .5s eas
     float w = wave(c);
     float r = C * uDot * sqrt(w);
     float cov = w <= 0.0 ? 0.0 : 1.0 - smoothstep(r - aa, r + aa, length(p - c));
-    gl_FragColor = vec4(uInk, cov * uAlpha);
+    float a = cov * uAlpha;
+    gl_FragColor = vec4(uInk * a, a);
   }`;
   /* glass: each ring is a smooth bump of height (wider for heavier controls); its slope bends the page behind it
      (the map) and catches a little light from the top left (the canvas) */
@@ -592,7 +595,7 @@ html.theming, html.theming *{transition:color .5s ease, background-color .5s eas
     vec2 g = slope(p);
     float s = clamp((g.x + g.y) * 4.0, -1.0, 1.0);                   // light from the top left
     float hl = pow(max(s, 0.0), 1.4), sh = max(-s, 0.0);
-    gl_FragColor = s > 0.0 ? vec4(1.0, 1.0, 1.0, 0.55 * hl) : vec4(uInk, 0.16 * sh);
+    gl_FragColor = s > 0.0 ? vec4(vec3(0.55 * hl), 0.55 * hl) : vec4(uInk * (0.16 * sh), 0.16 * sh);
   }`;
   const fsMap = `
   precision highp float;
@@ -865,6 +868,7 @@ html.theming, html.theming *{transition:color .5s ease, background-color .5s eas
   addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
 })();
 </script>
+<script src="../shared/haptic.js"></script>
 <script src="../shared/halftone-bake.js"></script>
 </body>
 </html>
