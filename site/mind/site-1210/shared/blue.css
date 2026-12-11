@@ -1,0 +1,10 @@
+/* Shared palette for the MIND trilogy: one cobalt blue ties the three pieces together. */
+:root{
+  --blue:#1E4BE2;        /* cobalt field */
+  --blue-deep:#1638B8;   /* shadow of the field */
+  --blue-ink:#0F2A8F;    /* text on white */
+  --white:#F5F7FF;       /* paper white with a breath of blue */
+  --on-blue:rgba(245,247,255,.68);
+  --on-blue-2:rgba(245,247,255,.42);
+  --hair-on-blue:rgba(245,247,255,.18);
+}

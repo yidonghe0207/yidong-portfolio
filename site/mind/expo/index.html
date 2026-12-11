@@ -1,0 +1,729 @@
+<!doctype html>
+<!-- MIND · exhibition version (12/10). The full story (../story/) stays as the long version; this is the short one for the show.
+     Eight screens, one idea each:
+       1  Every day, we agree, allow, pay, repost.  A like = the terms: one tap each.
+       2  Every action carries a stake: irreversibility, reach, permanence.
+       3  Today, they all weigh the same: one real control for each, and what it costs.
+       4  The platform edge already minds for you (Bank station: feel the dots, see the line, cross the gap).
+       5  To mind is to give each action weight in proportion to what is at stake.
+       6  The minding algorithm: weight = stake; a like is light, "Train AI on my posts" is heavy.
+       7  × (1 − minded): what you've read or held is taken off.
+       8  Try it: the three prototypes, drawn small; click one to open it, full screen under the bar.
+     When nobody is there it plays by itself, one screen after another, round and round (the dot in the bar fills as it waits).
+     The first touch, move, scroll or key stops it there and hands it over: scroll, arrows, swipe or "Next" turn one screen.
+     "Try the interactions" (top right) goes straight to screen 8. "Full story" beside it (and at the foot of screen 8) opens
+     the long version (../story/) under the same bar, so nobody leaves the page; ← Back returns to the screen it was opened from,
+     and it waits 3 minutes before going back to the start (12/10).
+     After 60 s with no input anywhere (here or inside a prototype) it starts playing again from screen 1, the prototypes fresh.
+     ?idle=N sets the seconds. Open via a local server (the prototypes and their images are siblings of this folder). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>mind · exhibition</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/blue.css">
+<link rel="stylesheet" href="../shared/halftone.css">
+<style>
+/* Sizes are in --s, set by the script from the window (1 = a 1920 × 1080 window at full size; the page is drawn at 0.8 of that,
+   so a laptop held at arm's length is not crowded; ?size=1.2 makes it larger for a screen seen from across a room).
+   Under 760 px wide (a phone) the screens are laid out in one column (see the end). */
+:root{
+  --paper:var(--white); --fg:var(--blue); --fg2:rgba(30,75,226,.62); --line:rgba(30,75,226,.16);
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --f-voice:"Instrument Serif", Georgia, serif;
+  --s:.8; --gut:max(20px, 5.5vw); --bar:64px; --z:1; --top:calc(var(--s) * 90px);
+  --settle:cubic-bezier(.22,.9,.24,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--paper)}
+body{color:var(--fg);font-family:var(--f-ui);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+em{font-family:var(--f-voice);font-style:italic;font-weight:400;letter-spacing:0}
+
+/* ---------- the bar ---------- */
+.bar{position:fixed;z-index:30;left:0;right:0;top:0;height:var(--bar);display:flex;align-items:center;gap:calc(var(--s) * 36px);padding:0 var(--gut);background:var(--paper);border-bottom:1px solid var(--line)}
+.mark{font-family:var(--f-voice);font-style:italic;font-size:max(24px, calc(var(--s) * 36px));line-height:1;background:none;border:0;padding:0;cursor:pointer;color:var(--fg)}
+.bar .sp{flex:1}
+/* where you are among the eight; while it plays by itself, the current one fills as it waits */
+.dots{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:9px;align-items:center}
+.dots button{position:relative;width:11px;height:11px;padding:0;border:0;border-radius:6px;background:var(--line);cursor:pointer;overflow:hidden;transition:width .4s var(--settle)}
+.dots button[aria-current="true"]{width:36px}
+.dots button[aria-current="true"]::after{content:"";position:absolute;inset:0;background:var(--blue);transform-origin:left}
+.dots.auto button[aria-current="true"]::after{animation:fillup var(--dw,8s) linear both}
+@keyframes fillup{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.try{height:max(38px, calc(var(--s) * 54px));padding:0 max(16px, calc(var(--s) * 28px));border:0;border-radius:999px;background:var(--blue);color:#fff;cursor:pointer;font-size:max(15px, calc(var(--s) * 23px));font-weight:500;letter-spacing:-.02em;white-space:nowrap;transition:opacity .4s ease, transform .3s ease}
+.try:hover{transform:translateY(-2px)}
+.try.away{opacity:0;pointer-events:none}
+.try .sh{display:none}
+/* the full story, always within reach (for talking it through), quiet beside Try; it opens under the same bar (12/10) */
+.fs{flex:none;margin-right:calc(var(--s) * -12px);padding:0 max(8px, calc(var(--s) * 14px));height:max(34px, calc(var(--s) * 50px));border:0;background:none;cursor:pointer;
+  font-size:max(14px, calc(var(--s) * 21px));font-weight:500;letter-spacing:-.02em;color:var(--fg2);white-space:nowrap;transition:color .3s ease}
+.fs:hover{color:var(--fg)}
+body.at-proto .fs{display:none}
+/* inside a prototype: back, the four, and what to try */
+.tabs{display:none;gap:calc(var(--s) * 10px)}
+.tab{flex:none;white-space:nowrap;height:max(34px, calc(var(--s) * 50px));padding:0 max(10px, calc(var(--s) * 20px));border:0;border-radius:999px;background:transparent;cursor:pointer;font-size:max(14px, calc(var(--s) * 23px));font-weight:500;letter-spacing:-.02em;color:var(--fg2);transition:background-color .3s ease, color .3s ease}
+.tab:hover{color:var(--fg)}
+.tab[aria-current="true"]{background:var(--blue);color:#fff}
+.tab.back{color:var(--fg)}
+/* the three layers, then (after a rule) the one that puts them together */
+.tsep{flex:none;align-self:center;width:1px;height:calc(var(--s) * 30px);margin:0 calc(var(--s) * 8px);background:var(--line)}
+.tab.int{font-family:var(--f-voice);font-style:italic;font-weight:400;font-size:max(17px, calc(var(--s) * 28px));letter-spacing:0}
+.say{display:none;margin:0;font-size:max(15px, calc(var(--s) * 28px));font-weight:500;letter-spacing:-.03em;line-height:1;white-space:nowrap}
+.say em{font-size:1.12em}
+body.at-proto .tabs{display:flex}
+body.at-proto .say{display:block}
+body.at-proto .dots, body.at-proto .try{display:none}
+
+/* ---------- the eight screens ---------- */
+#why{position:fixed;inset:var(--bar) 0 0 0;overflow:hidden}
+body.at-proto #why{visibility:hidden}
+.scr{position:absolute;inset:0;visibility:hidden}
+.scr.on{visibility:visible}
+.scr > *{position:absolute}
+/* each part of a screen arrives in turn when the screen comes up, and leaves together */
+.in{opacity:0;transform:translateY(18px);filter:blur(5px);transition:opacity .7s var(--settle), transform .9s var(--settle), filter .7s var(--settle)}
+.scr.on .in{opacity:1;transform:none;filter:none;transition-delay:calc(var(--d,0) * 1s)}
+.scr.out .in{opacity:0;transform:translateY(-12px);filter:blur(4px);transition-duration:.35s;transition-delay:0s}
+
+.hl{left:var(--gut);top:var(--top);margin:0;max-width:16em;font-weight:500;font-size:calc(var(--s) * 104px);letter-spacing:-.045em;line-height:1;text-wrap:balance}
+.hl em{letter-spacing:-.01em}
+.kick{left:var(--gut);margin:0;font-size:max(13px, calc(var(--s) * 30px));font-weight:450;letter-spacing:-.015em;color:var(--fg2)}
+.kick em{color:var(--blue);font-size:1.1em}
+
+/* today's controls, on white cards (as in the story) */
+.card{width:260px;display:grid;align-content:start;gap:12px;overflow:hidden;padding:16px 18px 18px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px var(--line), 0 12px 30px rgba(30,75,226,.06);color:var(--blue);zoom:var(--z)}
+.ctl{font-size:16px;line-height:1.3}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:.5em;height:2.5em;padding:0 1.1em;border-radius:999px;font-weight:550;white-space:nowrap;background:var(--blue);color:#fff}
+.pill.ghost{background:transparent;color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.chk{display:inline-flex;align-items:center;gap:.65em;font-weight:500}
+.box{width:1.2em;height:1.2em;border-radius:.3em;display:grid;place-items:center;background:var(--blue)}
+.box svg{width:.75em;height:.75em}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:1em;font-weight:500}
+.tog{flex:none;width:2.6em;height:1.5em;border-radius:999px;background:var(--blue);position:relative}
+.tog::after{content:"";position:absolute;top:.2em;right:.2em;width:1.1em;height:1.1em;border-radius:50%;background:#fff}
+.photo{display:block;margin:-2px -4px 0;border-radius:10px;overflow:hidden;height:96px}
+.photo .ht{display:block;height:100%}
+.icons{display:flex;gap:1em;align-items:center}
+.icons svg,.ico{width:1.35em;height:1.35em;fill:none;stroke:var(--blue);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cost{margin-top:-2px;padding-top:12px;border-top:1px solid var(--line);font-size:20px;font-weight:550;letter-spacing:-.025em;line-height:1.2}
+
+/* 1 · every day */
+#s1 .pair{left:var(--gut);right:var(--gut);display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:calc(var(--s) * 72px)}
+#s1 .side{display:grid;justify-items:center;gap:calc(var(--s) * 26px)}
+#s1 .card{--z:var(--z1);width:240px}
+#s1 .eq{align-self:center;margin:0;font-size:calc(var(--s) * 110px);font-weight:300;line-height:1;margin-top:-1em}
+#s1 .cap{margin:0;text-align:center;font-size:calc(var(--s) * 38px);font-weight:500;letter-spacing:-.03em;line-height:1.15}
+#s1 .hl span{white-space:nowrap}
+
+/* 2 · three questions */
+.q3{left:var(--gut);right:var(--gut);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--s) * 56px)}
+.q{display:grid;justify-items:center;align-content:start;gap:calc(var(--s) * 16px);text-align:center}
+.q .ico3{width:240px;height:120px;overflow:visible;zoom:var(--z)}
+.q > div{display:grid;gap:calc(var(--s) * 14px)}
+.q h3{margin:0;font-weight:500;font-size:calc(var(--s) * 62px);letter-spacing:-.04em;line-height:1}
+.q em{font-size:calc(var(--s) * 38px);color:var(--fg2);line-height:1.1}
+
+/* 3 · one tap each */
+.c3{left:var(--gut);right:var(--gut);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--s) * 56px);align-items:start}
+.c3 .col{display:grid;justify-items:center;gap:calc(var(--s) * 18px)}
+.c3 .fac{margin:0;font-size:max(13px, calc(var(--s) * 30px));font-weight:450;letter-spacing:-.02em;color:var(--fg2)}
+.c3 .card{--z:var(--z3);text-align:left}
+
+/* 4 · the edge */
+#s4 .kick{top:0}
+#s4 .hl{font-size:calc(var(--s) * 96px);max-width:9em}
+.ebox{overflow:hidden;border-radius:10px}
+.ebox img{display:block;width:100%;height:100%;object-fit:cover}
+.ebox svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ebox circle{fill:none;stroke:var(--blue);stroke-width:2.5}
+.ebox circle.o{stroke:#fff;stroke-width:7;opacity:.85}
+.tag{position:absolute;padding:.25em .6em .3em;border-radius:999px;background:var(--blue);color:#fff;font-size:max(13px, calc(var(--s) * 26px));font-weight:500;letter-spacing:-.02em;white-space:nowrap;transform:translate(1.1em,-50%)}
+.ecap{margin:0;white-space:nowrap;font-size:max(11px, calc(var(--s) * 18px));color:var(--fg2)}
+
+/* 5 · the claim */
+.claim{left:var(--gut);margin:0;max-width:14em;font-weight:500;font-size:calc(var(--s) * 104px);letter-spacing:-.045em;line-height:1.02;text-wrap:balance}
+.claim em{font-size:1.08em;letter-spacing:-.01em}
+
+/* 6, 7 · the minding algorithm */
+.alg .kick{top:calc(var(--s) * 70px)}
+.fx{top:calc(var(--s) * 70px + var(--s) * 52px);margin:0;font-weight:500;font-size:calc(var(--s) * 96px);letter-spacing:-.045em;line-height:1.05;white-space:nowrap}
+.fx .dim{opacity:.22}
+#tree{left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#tree path{fill:none;stroke:var(--blue);stroke-width:1.5}
+#s6{--side:calc(var(--s) * 420px)}
+.fns{left:var(--gut);right:var(--gut);display:grid;grid-template-columns:var(--side) repeat(3,minmax(0,1fr)) var(--side);gap:calc(var(--s) * 24px)}
+.fns h3{grid-row:1;margin:0;text-align:center;font-weight:500;font-size:calc(var(--s) * 44px);letter-spacing:-.04em;line-height:1}
+.fns h3:nth-child(1){grid-column:2}.fns h3:nth-child(2){grid-column:3}.fns h3:nth-child(3){grid-column:4}
+.ex{left:var(--gut);right:var(--gut);display:grid}
+.exr{display:grid;grid-template-columns:var(--side) repeat(3,minmax(0,1fr)) var(--side);gap:calc(var(--s) * 24px);align-items:center;padding:calc(var(--s) * 20px) 0;border-top:1px solid var(--line)}
+.exr:last-child{border-bottom:1px solid var(--line)}
+.exr .an{font-family:var(--f-voice);font-style:italic;font-size:calc(var(--s) * 46px);line-height:1}
+.exr .ico3{justify-self:center;width:150px;height:75px;overflow:visible;zoom:var(--z)}
+.exr .st{justify-self:end;font-size:calc(var(--s) * 68px);line-height:1}
+.wnote{left:var(--gut);margin:0;font-size:calc(var(--s) * 44px);font-weight:500;letter-spacing:-.035em;line-height:1.1}
+.wnote em{font-size:1.1em}
+/* 7 · the bar: all of it is the stake; what's been minded turns to dots, from the right, and the weight is what stays solid */
+.mname{margin:0;font-family:var(--f-voice);font-style:italic;font-size:calc(var(--s) * 46px);line-height:1}
+.mbar{height:calc(var(--s) * 64px);border-radius:10px;overflow:hidden;box-shadow:inset 0 0 0 1.5px var(--blue)}
+.mbar .w{position:absolute;left:0;top:0;bottom:0;background:var(--blue)}
+.mbar .m{position:absolute;right:0;top:0;bottom:0;background-image:radial-gradient(circle,var(--blue) 1.6px,transparent 2.2px);background-size:8px 8px;background-position:4px 4px}
+.mlab{margin:0;font-size:calc(var(--s) * 32px);font-weight:500;letter-spacing:-.03em;white-space:nowrap;transform:translateX(-50%)}
+.mlab em{font-size:1.12em}
+.mline{left:var(--gut);margin:0;font-size:calc(var(--s) * 48px);font-weight:500;letter-spacing:-.035em;line-height:1.1}
+.mline em{font-size:1.1em}
+
+/* 8 · try it */
+#s8 .sys{left:var(--gut);right:var(--gut);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--s) * 28px)}
+.sy{position:relative;display:grid;grid-template-rows:1fr auto auto;gap:calc(var(--s) * 8px);padding:calc(var(--s) * 26px);border-radius:20px;background:#fff;box-shadow:0 0 0 1px var(--line);min-height:0;overflow:hidden;text-decoration:none;color:var(--blue);cursor:pointer;border:0;text-align:left;transition:box-shadow .4s ease, transform .5s var(--settle)}
+.sy:hover{box-shadow:0 0 0 2px var(--blue);transform:translateY(-4px)}
+.sy svg,.sy canvas{width:100%;height:100%;min-height:0;display:block;overflow:visible}
+.sy b{font-weight:500;font-size:calc(var(--s) * 40px);letter-spacing:-.035em}
+.sy b::after{content:' →';opacity:.45}
+.sy .what{font-family:var(--f-voice);font-style:italic;font-size:calc(var(--s) * 30px);color:var(--fg2);line-height:1.15}
+.sv2{position:relative;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.sv2 p{margin:0;font-size:max(11px, calc(var(--s) * 18px));line-height:1.5;color:var(--fg2)}
+.sv2 span{color:var(--blue);font-weight:550;letter-spacing:-.02em;line-height:1.1}
+.sv2 i{display:block;margin:16px calc(var(--s) * -26px) 0;background:var(--blue)}
+#s8 .more{left:var(--gut);right:var(--gut);bottom:calc(var(--s) * 56px);display:flex;justify-content:space-between;align-items:baseline;font-size:calc(var(--s) * 32px);font-weight:500;letter-spacing:-.025em}
+#s8 .more a{text-decoration:none}
+#s8 .more a:hover{color:var(--fg)}
+#s8 .more a.small{font-size:max(14px, .75em);font-weight:450;color:var(--fg2)}
+
+/* ---------- turning by hand ---------- */
+.next{position:fixed;z-index:25;right:var(--gut);bottom:calc(var(--s) * 40px);height:max(40px, calc(var(--s) * 58px));padding:0 max(18px, calc(var(--s) * 28px));border:0;border-radius:999px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--blue);color:var(--blue);cursor:pointer;font-size:max(15px, calc(var(--s) * 23px));font-weight:500;letter-spacing:-.02em;transition:opacity .4s ease, transform .3s ease}
+.next:hover{transform:translateY(-2px)}
+.next.away{opacity:0;pointer-events:none}
+body.at-proto .next{display:none}
+
+/* ---------- a prototype ---------- */
+#proto{position:fixed;inset:var(--bar) 0 0 0;visibility:hidden}
+body.at-proto #proto{visibility:visible}
+#frame{width:100%;height:100%;border:0;display:block;background:#fff}
+
+/* ---------- a phone: one column; the script stacks each screen's parts top to bottom ---------- */
+body.phone .try .lg{display:none}
+body.phone .try .sh{display:inline}
+body.phone .dots{gap:6px}
+body.phone .dots button{width:8px;height:8px}
+body.phone .dots button[aria-current="true"]{width:22px}
+body.phone .hl{max-width:none;right:var(--gut);font-size:calc(var(--s) * 104px)}
+body.phone #s1 .pair{grid-template-columns:1fr;justify-items:center;gap:calc(var(--s) * 40px)}
+body.phone #s1 .eq{margin:-.15em 0}
+body.phone .q3, body.phone .c3{grid-template-columns:1fr}
+body.phone .q{grid-template-columns:auto 1fr;justify-items:start;align-items:center;text-align:left;gap:calc(var(--s) * 40px)}
+body.phone .c3 .col{grid-template-columns:1fr;justify-items:stretch}
+body.phone .c3 .card{width:auto}
+body.phone #s4 .hl{max-width:none}
+body.phone #tree{display:none}
+body.phone .fns, body.phone .exr{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.phone .fns h3:nth-child(1){grid-column:1}.phone .fns h3:nth-child(2){grid-column:2}.phone .fns h3:nth-child(3){grid-column:3}
+body.phone .exr .an{grid-column:1 / -1;grid-row:1}
+body.phone .exr .st{grid-column:1 / -1;justify-self:end;grid-row:3}
+body.phone .wnote, body.phone .mline{right:var(--gut)}
+body.phone .fx{font-size:calc(var(--s) * 84px)}
+body.phone #s8 .sys{grid-template-columns:1fr}
+body.phone .sy{padding:12px 16px 14px;gap:2px}
+body.phone .sy .what{display:none}
+body.phone .sv2 p{font-size:11px;line-height:1.35}
+body.phone #s8 .more{justify-content:flex-start;flex-direction:column;gap:6px}
+body.phone .fs{display:none}   /* no room in a phone's bar: the story is at the foot of screen 8 */
+/* inside a prototype on a phone: the tabs scroll sideways; what to try goes on a line of its own under them */
+body.phone.at-proto .bar{flex-wrap:wrap;align-content:center;row-gap:6px;padding-top:6px;padding-bottom:8px}
+body.phone .tabs{overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+body.phone .tabs::-webkit-scrollbar{display:none}
+body.phone.at-proto .bar .sp{display:none}
+body.phone.at-proto .say{flex-basis:100%;white-space:normal;line-height:1.15}
+
+@media (prefers-reduced-motion: reduce){ *{transition-duration:.01s !important;transition-delay:0s !important} }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <button class="mark" id="home" aria-label="Back to the start">mind</button>
+  <nav class="tabs" id="tabs">
+    <button class="tab back" data-v="why">← Back</button>
+    <button class="tab" data-v="hover">Mind your hover</button>
+    <button class="tab" data-v="click">Mind your click</button>
+    <button class="tab" data-v="scroll">Mind your scroll</button>
+    <span class="tsep" aria-hidden="true"></span>
+    <button class="tab int" data-v="feed">Integration</button>
+  </nav>
+  <nav class="dots" id="dots" aria-label="Screens"></nav>
+  <span class="sp"></span>
+  <p class="say" id="say" aria-live="polite"></p>
+  <button class="fs" data-go="story">Full story</button>
+  <button class="try" id="try"><span class="lg">Try the interactions →</span><span class="sh">Try it →</span></button>
+</header>
+
+<main id="why">
+  <!-- 1 · every day, one tap each -->
+  <section class="scr" id="s1" aria-label="Every day" data-dwell="7">
+    <h1 class="hl in" style="--d:0">Every day, we <em>agree</em>, <em>allow</em>, <span><em>pay</em>, <em>repost</em>.</span></h1>
+    <div class="pair" id="pair">
+      <div class="side in" style="--d:.5">
+        <div class="card"><span class="ctl"><span class="pill ghost"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Like</span></span></div>
+        <p class="cap">One tap to like a photo.</p>
+      </div>
+      <p class="eq in" style="--d:.9" aria-hidden="true">=</p>
+      <div class="side in" style="--d:1.2">
+        <div class="card"><span class="ctl"><span class="chk"><span class="box"><svg viewBox="0 0 10 10"><path d="M2 5.2l2 2L8 3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>I agree to the Terms</span></span></div>
+        <p class="cap">One tap to license your posts, worldwide.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · every action carries a stake -->
+  <section class="scr" id="s2" aria-label="Every action carries a stake" data-dwell="7">
+    <h2 class="hl in" style="--d:0">Every action carries a stake.</h2>
+    <div class="q3" id="q3">
+      <div class="q in" style="--d:.4"><svg class="ico3" viewBox="0 0 120 60" aria-hidden="true"></svg><div><h3>Irreversibility</h3><em>How hard is it to take back?</em></div></div>
+      <div class="q in" style="--d:.6"><svg class="ico3" viewBox="0 0 120 60" aria-hidden="true"></svg><div><h3>Reach</h3><em>Who else does it touch?</em></div></div>
+      <div class="q in" style="--d:.8"><svg class="ico3" viewBox="0 0 120 60" aria-hidden="true"></svg><div><h3>Permanence</h3><em>How long does it last?</em></div></div>
+    </div>
+  </section>
+
+  <!-- 3 · today, they all weigh the same -->
+  <section class="scr" id="s3" aria-label="Today, they all weigh the same" data-dwell="8">
+    <h2 class="hl in" style="--d:0">Today, they all weigh the same: one tap.</h2>
+    <div class="c3" id="c3">
+      <div class="col in" style="--d:.4"><p class="fac">Irreversibility</p>
+        <div class="card"><span class="ctl setting">Data for Generative AI Improvement <span class="tog"></span></span><div class="cost">Opting out does not undo past training.</div></div></div>
+      <div class="col in" style="--d:.6"><p class="fac">Reach</p>
+        <div class="card"><span class="photo"><span class="ht fine"><span class="th"><img src="../mind-v5/img/p15.jpg" alt=""></span></span></span>
+          <span class="ctl icons"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg><svg viewBox="0 0 24 24" style="stroke-width:2.6"><path d="M7 7h10l-3-3M17 17H7l3 3M17 7v4M7 17v-4"/></svg><svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg></span>
+          <div class="cost">Repost: every follower sees it.</div></div></div>
+      <div class="col in" style="--d:.8"><p class="fac">Permanence</p>
+        <div class="card"><span class="ctl"><span class="chk"><span class="box"><svg viewBox="0 0 10 10"><path d="M2 5.2l2 2L8 3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>I agree to the Terms</span></span><div class="cost">Binds you for as long as you stay.</div></div></div>
+    </div>
+  </section>
+
+  <!-- 4 · the platform edge already minds for you -->
+  <section class="scr" id="s4" aria-label="The platform edge" data-dwell="8">
+    <div class="lede" id="lede4" style="position:absolute;left:var(--gut)">
+      <p class="kick in" style="--d:0;position:static">Learning from <em>Mind the Gap</em></p>
+      <h2 class="hl in" style="--d:.1;position:static;margin-top:18px">The platform edge already minds for you.</h2>
+    </div>
+    <div class="ebox in" id="ebox" style="--d:.35">
+      <img src="../story/img/edge-bank.jpg" alt="A Central line platform at Bank station, London: dotted paving, a yellow line, the words Mind the gap, and the gap beside a train">
+      <svg id="emarks" aria-hidden="true"></svg>
+    </div>
+    <p class="ecap in" id="ecap" style="--d:.4">Bank station, London · photo: Cmglee, CC BY-SA 3.0</p>
+  </section>
+
+  <!-- 5 · the claim -->
+  <section class="scr" id="s5" aria-label="To mind" data-dwell="7">
+    <p class="claim in" id="claim" style="--d:0">To <em>mind</em> is to give each action <em>weight</em> in proportion to what is at <em>stake</em>.</p>
+  </section>
+
+  <!-- 6 · the minding algorithm: weight = stake -->
+  <section class="scr alg" id="s6" aria-label="The minding algorithm" data-dwell="9">
+    <p class="kick in" id="k6" style="--d:0">The <em>minding algorithm</em></p>
+    <p class="fx in" id="fx6" style="--d:.05">weight = <span id="fs">stake</span><span class="dim"> × (1 − minded)</span></p>
+    <svg id="tree" class="in" style="--d:.35" aria-hidden="true"><path/><path/><path/></svg>
+    <div class="fns" id="fns">
+      <h3 class="in" style="--d:.5">Irreversibility</h3><h3 class="in" style="--d:.6">Reach</h3><h3 class="in" style="--d:.7">Permanence</h3>
+    </div>
+    <div class="ex" id="ex">
+      <div class="exr in" style="--d:1.1" data-v="0 .5 0"><span class="an">Like a photo</span><svg class="ico3" viewBox="0 0 120 60" aria-hidden="true"></svg><svg class="ico3" viewBox="0 0 120 60" aria-hidden="true"></svg><svg class="ico3" viewBox="0 0 120 60" aria-hidden="true"></svg><em class="st">Light</em></div>
+      <div class="exr in" style="--d:1.6" data-v="1 1 1"><span class="an">Train AI on my posts</span><svg class="ico3" viewBox="0 0 120 60" aria-hidden="true"></svg><svg class="ico3" viewBox="0 0 120 60" aria-hidden="true"></svg><svg class="ico3" viewBox="0 0 120 60" aria-hidden="true"></svg><em class="st">Heavy</em></div>
+    </div>
+    <p class="wnote in" id="wnote" style="--d:2.2"><em>Heavy</em> actions slow you down. <em>Light</em> ones stay one tap.</p>
+  </section>
+
+  <!-- 7 · × (1 − minded) -->
+  <section class="scr alg" id="s7" aria-label="What you have minded is taken off" data-dwell="9">
+    <p class="kick" id="k7">The <em>minding algorithm</em></p>
+    <p class="fx" id="fx7"><span class="dim">weight = stake</span> × (1 − minded)</p>
+    <p class="mname in" id="mname" style="--d:.3">Train AI on my posts</p>
+    <div class="mbar in" id="mbar" style="--d:.4"><span class="w" id="mw"></span><span class="m" id="mm"></span></div>
+    <p class="mlab in" id="lw" style="--d:.5">weight</p>
+    <p class="mlab in" id="lm" style="--d:1.4"><em>minded</em></p>
+    <p class="mline in" id="mline" style="--d:2.4">Read it, or hold it, and the <em>weight</em> comes off.</p>
+  </section>
+
+  <!-- 8 · try it -->
+  <section class="scr" id="s8" aria-label="Try it" data-dwell="10">
+    <h2 class="hl in" style="--d:0">Try it. <em>Mind</em> your hover, click, scroll.</h2>
+    <div class="sys" id="sys">
+      <button class="sy in" style="--d:.2" data-go="hover"><canvas id="sv0" aria-hidden="true"></canvas><b>Mind your hover</b><span class="what">Heavier buttons push the cursor back.</span></button>
+      <button class="sy in" style="--d:.32" data-go="click"><svg id="sv1" viewBox="0 0 200 120" aria-hidden="true"></svg><b>Mind your click</b><span class="what">Hold to repost. See who will see it.</span></button>
+      <button class="sy in" style="--d:.44" data-go="scroll"><div class="sv2" id="sv2" aria-hidden="true"><p>By creating an account, <span data-max="1.35">clicking “Agree,”</span> or otherwise using the Service, you acknowledge that you have read, understood and <span data-max="1.9">agree to be bound</span> by these Terms.</p><i></i></div><b>Mind your scroll</b><span class="what">Skim, and what you skip grows.</span></button>
+    </div>
+    <p class="more in" style="--d:.6"><a href="#" data-go="feed"><em>Integration</em>: all three in one feed →</a><a class="small" href="#" data-go="story">The full story →</a></p>
+  </section>
+</main>
+
+<button class="next" id="next">Next →</button>
+
+<div id="proto"><iframe id="frame" title="Prototype" allow="fullscreen"></iframe></div>
+
+<script src="../shared/minding.js"></script>
+<script>
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const ease = x => x * x * (3 - 2 * x);
+  const R = (t, a, b) => ease(clamp((t - a) / (b - a)));
+  const smooth = (e0, e1, x) => { const k = clamp((x - e0) / (e1 - e0)); return k * k * (3 - 2 * k); };
+  const B = '#1E4BE2', LN = 'rgba(30,75,226,.2)';
+  const QS = new URLSearchParams(location.search);
+  let W = innerWidth, H = innerHeight, PHONE = false;
+  const SIZE = Math.min(2, Math.max(0.5, +QS.get('size') || 1));   // ?size=1.2: larger, for a screen seen from across a room
+
+  /* ---------- the three questions, as small diagrams that fill as the answer grows (from the story) ---------- */
+  function icon3(i, v) {
+    if (i === 0) {
+      const t = 1 - 0.58 * v, x = (1 - t) * (1 - t) * 104 + 2 * (1 - t) * t * 59 + t * t * 14, y = (1 - t) * (1 - t) * 32 + 2 * (1 - t) * t * 4 + t * t * 32;
+      const xo = R(v, 0.45, 0.8), ho = 1 - R(v, 0.05, 0.25);
+      return `<circle cx="14" cy="44" r="3.5" fill="${B}"/><path d="M14 44 H104" stroke="${B}" stroke-width="2.5"/><path d="M97 37 L104 44 L97 51" fill="none" stroke="${B}" stroke-width="2.5" stroke-linejoin="round"/>`
+        + `<path d="M104 32 Q59 4 14 32" pathLength="100" fill="none" stroke="${B}" stroke-width="1.6" stroke-dasharray="${(t * 100).toFixed(1)} 200" opacity=".55"/>`
+        + `<path d="M21 28 L14 32 L18 39" fill="none" stroke="${B}" stroke-width="1.6" opacity="${(0.55 * ho).toFixed(2)}"/>`
+        + `<path d="M${x - 5} ${y - 5} L${x + 5} ${y + 5} M${x + 5} ${y - 5} L${x - 5} ${y + 5}" stroke="${B}" stroke-width="2.2" opacity="${xo.toFixed(2)}"/>`;
+    }
+    if (i === 1) {
+      let o = `<circle cx="60" cy="30" r="4" fill="${B}"/>`;
+      for (let k = 1; k <= 3; k++) {
+        const a = R(v * 3, k - 1, k), n = 6 * k, r = 9 * k;
+        if (a < 0.01) continue;
+        for (let j = 0; j < n; j++) { const th = j / n * 6.2832 + k; o += `<circle cx="${(60 + Math.cos(th) * r * 1.9).toFixed(1)}" cy="${(30 + Math.sin(th) * r).toFixed(1)}" r="${((2.6 - 0.4 * k) * a).toFixed(2)}" fill="${B}"/>`; }
+      }
+      return o;
+    }
+    const w = 10 + 92 * v;
+    return `<path d="M8 40 H112" stroke="${LN}" stroke-width="1.5"/>` + [8, 42, 76, 110].map(x => `<path d="M${x} 34 V46" stroke="${LN}" stroke-width="1.5"/>`).join('')
+      + `<rect x="8" y="36" width="${w.toFixed(1)}" height="8" rx="4" fill="${B}"/>`;
+  }
+  // an entrance: a set of diagrams fills from empty, once, when its screen comes up
+  function fill(set, delay) {
+    cancelAnimationFrame(set.raf);
+    const t0 = performance.now() + delay * 1000;
+    const step = now => {
+      const k = clamp((now - t0) / 1100);
+      set.icons.forEach((el, i) => { el.innerHTML = icon3(i % 3, set.to[i] * ease(clamp(k * 1.25 - (i % 3) * 0.12))); });
+      if (k < 1) set.raf = requestAnimationFrame(step);
+    };
+    set.icons.forEach((el, i) => { el.innerHTML = icon3(i % 3, 0); });
+    set.raf = requestAnimationFrame(step);
+  }
+  const SET2 = { icons: $$('#s2 .ico3'), to: [1, 1, 1] };
+  const SET6 = [...$$('.exr')].map(r => ({ icons: [...r.querySelectorAll('.ico3')], to: r.dataset.v.split(' ').map(Number) }));
+
+  /* ---------- 7: the minded bar ---------- */
+  let mRAF = 0, mVal = 0;
+  function drawMinded(m) {
+    mVal = m;
+    const bar = $('#mbar'), BW = bar.clientWidth, ww = BW * (1 - m);
+    $('#mw').style.width = ww + 'px'; $('#mm').style.left = ww + 'px';
+    const lw = $('#lw'), lm = $('#lm'), x0 = bar.offsetLeft;
+    lw.style.left = (x0 + ww / 2) + 'px';
+    lm.style.left = (x0 + ww + (BW - ww) / 2) + 'px';
+  }
+  function playMinded(delay) {
+    cancelAnimationFrame(mRAF);
+    const t0 = performance.now() + delay * 1000;
+    const step = now => { const k = clamp((now - t0) / 2400); drawMinded(0.6 * ease(k)); if (k < 1) mRAF = requestAnimationFrame(step); };
+    drawMinded(0); mRAF = requestAnimationFrame(step);
+  }
+
+  /* ---------- layout that depends on the window ---------- */
+  const SPOT = [[0.15, 0.86], [0.355, 0.64], [0.5, 0.82]];
+  const TAGS = ['Feel the dots', 'See the line', 'Cross the gap'];
+  const below = el => el.offsetTop + el.offsetHeight;
+  function fitZoom(el, prop, z, room, lo = 0.7) {   // the largest zoom at which el fits in room
+    for (let k = 0; k < 4; k++) { el.style.setProperty(prop, z.toFixed(3)); z *= Math.min(1, room / el.offsetHeight) ** 0.95; }
+    el.style.setProperty(prop, Math.max(lo, z).toFixed(3));
+  }
+  function layout() {
+    const root = document.documentElement.style, bar = $('.bar');
+    // the size: a screen is drawn at 0.8 of a 1920 × 1080 window (?size= scales it); a phone by its width
+    PHONE = innerWidth < 760;
+    document.body.classList.toggle('phone', PHONE);
+    const S = PHONE ? Math.min(innerWidth / 390, innerHeight / 700) * 0.36 * SIZE : Math.min(innerWidth / 1920, innerHeight / 1080) * 0.8 * SIZE;
+    root.setProperty('--s', S.toFixed(4));
+    const barH = PHONE ? 56 : Math.max(56, Math.round(S * 80));
+    root.setProperty('--bar', barH + 'px');
+    placeProto();
+    W = innerWidth; H = innerHeight - barH;
+    const gut = Math.max(20, innerWidth * 0.055), foot = PHONE ? 76 : Math.max(90, S * 140);
+    root.setProperty('--z', (S * (PHONE ? 1.6 : 1.45)).toFixed(3));
+    // 1: the pair, centred in what's left under the headline
+    const hl1 = $('#s1 .hl'), pair = $('#pair');
+    root.setProperty('--z1', (S * (PHONE ? 2.4 : 2.3)).toFixed(3));
+    const t1 = below(hl1), r1 = H - foot - t1;
+    pair.style.top = (t1 + Math.max(24, (r1 - pair.offsetHeight) / 2)) + 'px';
+    // 2: the three questions, centred under the headline
+    const q3 = $('#q3'), t2 = below($('#s2 .hl'));
+    q3.style.top = (t2 + Math.max(24, (H - foot - t2 - q3.offsetHeight) / 2)) + 'px';
+    // 3: the three cards, as large as fits
+    const c3 = $('#c3'), t3 = below($('#s3 .hl')) + H * (PHONE ? 0.04 : 0.07);
+    c3.style.top = t3 + 'px';
+    fitZoom(c3, '--z3', PHONE ? S * 2.6 : S * 2.4, H - foot - t3, 0.5);
+    // 4: on a screen the photo is on the right, square, and the words on the left, level with its middle;
+    //    on a phone the words are on top and the photo under them, as wide as the page
+    const lede = $('#lede4');
+    let ey, s, ex;
+    if (PHONE) {
+      lede.style.maxWidth = (W - 2 * gut) + 'px'; lede.style.top = $('#s1 .hl').offsetTop + 'px';
+      ey = below(lede) + 24; s = Math.max(160, Math.min(W - 2 * gut, H - ey - foot - 20)); ex = (W - s) / 2;
+    } else {
+      ey = H * 0.06; s = Math.min(H - ey - foot - 40, W * 0.46); ex = W - gut - s;
+      lede.style.maxWidth = (ex - gut - 56) + 'px';
+      lede.style.top = (ey + (s - lede.offsetHeight) / 2) + 'px';
+    }
+    Object.assign($('#ebox').style, { left: ex + 'px', top: ey + 'px', width: s + 'px', height: s + 'px' });
+    Object.assign($('#ecap').style, { left: ex + 'px', top: (ey + s + 10) + 'px' });
+    const rr = Math.max(11, s * 0.026);
+    let m = '';
+    SPOT.forEach(([u, v]) => { m += `<circle class="o" cx="${u * s}" cy="${v * s}" r="${rr}"/><circle cx="${u * s}" cy="${v * s}" r="${rr}"/>`; });
+    $('#emarks').innerHTML = m;
+    $$('#ebox .tag').forEach(t => t.remove());
+    SPOT.forEach(([u, v], i) => { const t = document.createElement('span'); t.className = 'tag'; t.textContent = TAGS[i]; t.style.left = (u * s) + 'px'; t.style.top = (v * s) + 'px'; $('#ebox').append(t); });
+    // 5: the claim, in the middle
+    const cl = $('#claim'); cl.style.top = ((H - cl.offsetHeight) / 2 - H * 0.04) + 'px';
+    // 6: on a screen, stake over the middle question and the bracket even; on a phone, the formula from the left, no bracket
+    const fx6 = $('#fx6'), fs = $('#fs'), fns = $('#fns');
+    // on a phone the formula is as large as fits the width
+    [fx6, $('#fx7')].forEach(el => { el.style.fontSize = ''; if (PHONE && el.offsetWidth > W - 2 * gut) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * (W - 2 * gut) / el.offsetWidth).toFixed(1) + 'px'; });
+    const fxl = PHONE ? gut : W / 2 - (fs.offsetLeft + fs.offsetWidth / 2);
+    [fx6, $('#k6'), $('#fx7'), $('#k7')].forEach(el => { el.style.left = fxl + 'px'; });
+    fns.style.top = (below(fx6) + H * (PHONE ? 0.06 : 0.12)) + 'px';
+    const exEl = $('#ex');
+    exEl.style.top = (below(fns) + H * (PHONE ? 0.02 : 0.05)) + 'px';
+    $('#wnote').style.top = (below(exEl) + H * (PHONE ? 0.05 : 0.06)) + 'px';
+    drawTree();
+    // 7: the bar under the formula
+    const mb = $('#mbar'), mn = $('#mname'), bw = Math.min(W - 2 * gut, S * 1400);
+    const by = below($('#fx7')) + H * (PHONE ? 0.14 : 0.18);
+    Object.assign(mb.style, { left: ((W - bw) / 2) + 'px', width: bw + 'px', top: by + 'px' });
+    Object.assign(mn.style, { left: ((W - bw) / 2) + 'px', top: (by - mn.offsetHeight - 14) + 'px' });
+    $('#lw').style.top = $('#lm').style.top = (by + mb.offsetHeight + 12) + 'px';
+    const ml = $('#mline'); ml.style.left = ((W - bw) / 2) + 'px'; ml.style.top = (by + mb.offsetHeight + H * (PHONE ? 0.12 : 0.15)) + 'px';
+    drawMinded(mVal);
+    // 8: the three cards between the headline and the link
+    const sys = $('#sys'), t8 = below($('#s8 .hl')) + H * (PHONE ? 0.03 : 0.05);
+    Object.assign(sys.style, { top: t8 + 'px', height: Math.max(200, H - t8 - (PHONE ? 70 : Math.max(90, S * 150))) + 'px' });
+    lastSys = -1; drawSys(sysF.map(o => o.v));
+  }
+  // a prototype fills the window under the bar (on a phone, inside a prototype, the bar is two lines: the tabs, then what to try)
+  function placeProto() {
+    const bar = $('.bar');
+    bar.style.height = PHONE && view !== 'why' ? 'auto' : '';
+    $('#proto').style.top = bar.offsetHeight + 'px';
+  }
+  function drawTree() {
+    const fx = $('#fx6'), fs = $('#fs'), fns = $('#fns');
+    const x0 = fx.offsetLeft + fs.offsetLeft + fs.offsetWidth / 2, y0 = below(fx) + 10;
+    [...$('#tree').children].forEach((br, i) => {
+      const fn = fns.children[i], x1 = fns.offsetLeft + fn.offsetLeft + fn.offsetWidth / 2, y1 = fns.offsetTop + fn.offsetTop - 12;
+      const yb = (y0 + y1) / 2, dx = x1 - x0, k = Math.min(14, Math.abs(dx) / 2, (y1 - yb) / 2), sg = Math.sign(dx);
+      br.setAttribute('d', Math.abs(dx) < 1 ? `M${x0} ${y0} V${y1}` : `M${x0} ${y0} V${yb - k} Q${x0} ${yb} ${x0 + sg * k} ${yb} H${x1 - sg * k} Q${x1} ${yb} ${x1} ${yb + k} V${y1}`);
+    });
+  }
+
+  /* ---------- 8: the three prototypes, drawn small (as in the story); resting on a card turns it up ---------- */
+  const sysF = [0, 1, 2].map(() => ({ v: 0.55, to: 0.55 }));
+  let lastSys = -1, sysRAF = 0;
+  function drawSys(fs) {
+    const key = fs.map(v => v.toFixed(3)).join();
+    if (key === lastSys) return; lastSys = key;
+    drawHover(fs[0]);
+    const f = fs[1], g = 18 + 52 * f, hold = 0.25 + 0.7 * f, cx = 120, cy = 30, ICO = [
+      'M12 20.5s-7.5-4.6-9.3-9.2A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 9.3 4.7C19.5 15.9 12 20.5 12 20.5z',
+      'M20.5 11.6a8.4 8.4 0 0 1-12.3 7.5L3.5 20.5l1.4-4.5a8.4 8.4 0 1 1 15.6-4.4z',
+      'M4 11V9.5A2.5 2.5 0 0 1 6.5 7H19M16 4l3 3-3 3M20 13v1.5a2.5 2.5 0 0 1-2.5 2.5H5M8 20l-3-3 3-3',
+      'M21 3 3 10.2l7.2 2.8L13 20.5z M21 3 10.2 13'];
+    let s1 = ICO.map((d, i) => `<g transform="translate(${60 + i * 30 - 7.5} ${cy - 7.5}) scale(.625)"><path d="${d}" fill="none" stroke="${B}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`).join('');
+    const a1 = hold * 2 * Math.PI, R0 = 12.5;
+    s1 += `<path d="M${cx} ${cy - R0} A${R0} ${R0} 0 ${hold > 0.5 ? 1 : 0} 1 ${(cx + R0 * Math.sin(a1)).toFixed(2)} ${(cy - R0 * Math.cos(a1)).toFixed(2)}" fill="none" stroke="${B}" stroke-width="1.4" stroke-linecap="round"/>`;
+    const gy = 50;
+    s1 += `<rect x="-60" y="${gy}" width="320" height="${g.toFixed(1)}" fill="${B}"/>`;
+    if (g > 26) s1 += `<g opacity="${smooth(26, 40, g).toFixed(2)}"><text x="100" y="${(gy + g / 2 - 1).toFixed(1)}" text-anchor="middle" fill="#fff" font-family="Geist, sans-serif" font-weight="${Math.round(500 + 100 * f)}" font-size="${(8 + 3 * f).toFixed(1)}">Repost nora.w’s photo</text>`
+      + `<text x="100" y="${(gy + g / 2 + 8 + 2 * f).toFixed(1)}" text-anchor="middle" fill="#fff" font-family="Geist Mono, monospace" font-size="4.6" opacity="${(0.45 + 0.5 * f).toFixed(2)}">1,204 followers will see it on your profile</text></g>`;
+    $('#sv1').innerHTML = s1;
+    const f2 = fs[2];
+    $$('#sv2 span').forEach(sp => { const mx = +sp.dataset.max; sp.style.fontSize = (1 + (mx - 1) * (0.12 + 0.88 * f2)).toFixed(3) + 'em'; });
+    $('#sv2 i').style.height = (1 + 10 * f2).toFixed(2) + 'px';
+  }
+  function drawHover(f) {
+    const cv = $('#sv0'), r = cv.getBoundingClientRect(); if (!r.width || !r.height) return;
+    const dpr = Math.min(2, devicePixelRatio || 1), CW = r.width, CH = r.height;
+    if (cv.width !== Math.round(CW * dpr) || cv.height !== Math.round(CH * dpr)) { cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr); }
+    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, CW, CH);
+    const bw = Math.min(220, CW * 0.55), bh = 46, bx = (CW - bw) / 2, by = (CH - bh) / 2 + 8, rad = 9;
+    const C = 5, LAM = 46, THIN = Math.pow(LAM / 24, 2), A = 0.15 + 0.85 * f, ph = 0.35 + f * 1.4;
+    const hx = bw / 2, hy = bh / 2, ox = bx + hx, oy = by + hy;
+    x.fillStyle = B;
+    for (let py = C / 2; py < CH; py += C) for (let px = C / 2; px < CW; px += C) {
+      const qx = Math.abs(px - ox) - hx + rad, qy = Math.abs(py - oy) - hy + rad;
+      const sd = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - rad;
+      if (sd < 2) continue;
+      const k = 0.5 + 0.5 * Math.cos(2 * Math.PI * (sd / LAM - ph));
+      const v = A * Math.pow(k, (11 - 8 * f) * THIN) * Math.exp(-sd / (60 * (0.45 + 0.75 * f))) * smooth(2, 6, sd);
+      const m = smooth(0.03, 1, v); if (m <= 0) continue;
+      x.beginPath(); x.arc(px, py, C * 0.58 * Math.sqrt(m), 0, 6.2832); x.fill();
+    }
+    x.beginPath(); x.roundRect(bx, by, bw, bh, rad); x.fill();
+    x.fillStyle = '#fff'; x.font = `500 ${Math.round(bh * 0.36)}px Geist, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('Allow all cookies', ox, oy + 0.5);
+    const cxp = bx + bw * 0.78 + 6 * f, cyp = by - 6 - 30 * f;
+    x.save(); x.translate(cxp, cyp); x.beginPath();
+    [[0, 0], [0, 17], [4.4, 13], [7.4, 19.4], [10, 18.3], [7.1, 12], [12.4, 12]].forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b));
+    x.closePath(); x.fillStyle = '#141414'; x.strokeStyle = '#fff'; x.lineWidth = 1.4; x.lineJoin = 'round'; x.fill(); x.stroke(); x.restore();
+  }
+  // by hand: resting on a card turns its layer up; leaving lets it settle back
+  function sysTick() {
+    let moving = false;
+    sysF.forEach(o => { const d = o.to - o.v; if (Math.abs(d) > 0.002) { o.v += d * 0.08; moving = true; } else o.v = o.to; });
+    drawSys(sysF.map(o => o.v));
+    sysRAF = moving ? requestAnimationFrame(sysTick) : 0;
+  }
+  $$('#s8 .sy').forEach((c, i) => {
+    c.addEventListener('pointerenter', () => { if (auto) return; sysF[i].to = 1; if (!sysRAF) sysRAF = requestAnimationFrame(sysTick); });
+    c.addEventListener('pointerleave', () => { if (auto) return; sysF[i].to = 0.55; if (!sysRAF) sysRAF = requestAnimationFrame(sysTick); });
+  });
+  // playing by itself: each card turns up and settles back, one after another
+  let demoRAF = 0;
+  function demo(t0) {
+    const step = now => {
+      const t = (now - t0) / 1000;
+      sysF.forEach((o, k) => { const u = (t - 1.2 - k * 2.7) / 2.7; o.v = o.to = 0.55 + 0.45 * (u > 0 && u < 1 ? Math.sin(Math.PI * u) ** 2 : 0); });
+      drawSys(sysF.map(o => o.v));
+      if (auto && cur === N - 1) demoRAF = requestAnimationFrame(step);
+    };
+    cancelAnimationFrame(demoRAF); demoRAF = requestAnimationFrame(step);
+  }
+
+  /* ---------- turning the eight screens ---------- */
+  const scr = $$('.scr'), N = scr.length;
+  const dots = $('#dots'), next = $('#next'), tryB = $('#try');
+  dots.innerHTML = scr.map((s, i) => `<button aria-label="Screen ${i + 1}: ${s.getAttribute('aria-label')}"></button>`).join('');
+  let cur = -1, auto = false, autoT = 0;
+  function go(i) {
+    i = auto ? (i + N) % N : Math.max(0, Math.min(N - 1, i));
+    if (i === cur) return;
+    const prev = scr[cur];
+    if (prev) { prev.classList.remove('on'); prev.classList.add('out'); setTimeout(() => prev.classList.remove('out'), 400); }
+    cur = i;
+    const el = scr[i];
+    el.classList.remove('out'); void el.offsetWidth; el.classList.add('on');
+    [...dots.children].forEach((d, k) => d.setAttribute('aria-current', String(k === i)));
+    next.classList.toggle('away', i === N - 1);
+    tryB.classList.toggle('away', i === N - 1);
+    if (i === 1) fill(SET2, 0.7);
+    if (i === 5) { fill(SET6[0], 1.3); fill(SET6[1], 1.8); }
+    if (i === 6) playMinded(0.9);
+    if (i === N - 1) { sysF.forEach(o => { o.v = o.to = 0.55; }); lastSys = -1; requestAnimationFrame(() => drawSys(sysF.map(o => o.v))); if (auto) demo(performance.now()); }
+    if (auto) { const dw = +el.dataset.dwell || 8; dots.style.setProperty('--dw', dw + 's'); clearTimeout(autoT); autoT = setTimeout(() => go(cur + 1), dw * 1000); }
+  }
+  function play() { auto = true; dots.classList.add('auto'); }
+  function stop() {
+    if (!auto) return;
+    auto = false; clearTimeout(autoT); cancelAnimationFrame(demoRAF);
+    dots.classList.remove('auto');
+    if (cur === N - 1) { sysF.forEach(o => { o.to = 0.55; }); if (!sysRAF) sysRAF = requestAnimationFrame(sysTick); }
+  }
+  dots.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go([...dots.children].indexOf(b)); });
+  next.addEventListener('click', () => go(cur + 1));
+  tryB.addEventListener('click', () => go(N - 1));
+  // one scroll gesture turns one screen: the wheel is read once, then ignored until it has been still for a moment
+  let acc = 0, lockUntil = 0, quietT = 0, locked = false;
+  addEventListener('wheel', e => {
+    if (view !== 'why') return;
+    e.preventDefault();
+    const now = performance.now();
+    clearTimeout(quietT); quietT = setTimeout(() => { locked = false; acc = 0; }, 220);
+    if (locked || now < lockUntil) return;
+    acc += e.deltaY;
+    if (Math.abs(acc) > 40) { go(cur + Math.sign(acc)); acc = 0; locked = true; lockUntil = now + 650; }
+  }, { passive: false });
+  addEventListener('keydown', e => {
+    if (view !== 'why') return;
+    if (['ArrowDown', 'ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key) && !e.target.closest('button')) { e.preventDefault(); go(cur + 1); }
+    if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(cur - 1); }
+    if (e.key === 'Home') go(0);
+  });
+  let ty = null;
+  addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchend', e => { if (ty == null || view !== 'why') return; const d = ty - e.changedTouches[0].clientY; if (Math.abs(d) > 50) go(cur + Math.sign(d)); ty = null; });
+
+  /* ---------- the prototypes, under the same bar ---------- */
+  const PIECES = {
+    hover: { src: '../final-hover/index.html', say: 'Try to click <em>Allow all cookies</em>.', sayT: 'Try to tap <em>Allow all cookies</em>.' },   // sayT: on a touch screen
+    click: { src: '../repost/index.html', say: 'Press and hold <em>Repost</em>.' },
+    scroll: { src: '../scroll-v2/index.html', say: 'Scroll the Terms. Fast, then slowly.' },
+    feed: { src: '../scenario/index.html', say: 'All three in one feed: follow the <em>guide</em>.' },
+    story: { src: '../story/index.html' + (SIZE !== 1 ? '?size=' + SIZE : ''), say: 'The full story' } };   // ?size= carries over   // the long version, for talking it through (12/10)
+  let from = null;   // the screen the story was opened from: ← Back goes there
+  const frame = $('#frame'), say = $('#say');
+  let view = 'why';
+  function show(v) {
+    view = v;
+    if (v !== 'why') poke();   // opening a prototype counts as someone being there (the idle clock starts)
+    document.body.classList.toggle('at-proto', v !== 'why');
+    placeProto();
+    $$('.tab').forEach(t => t.setAttribute('aria-current', String(t.dataset.v === v && v !== 'why')));
+    const on = $('.tab[aria-current="true"]'); if (on && PHONE) on.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // a phone: the open one in view
+    if (v === 'why') { say.innerHTML = ''; return; }
+    say.innerHTML = (!matchMedia('(pointer:fine)').matches && PIECES[v].sayT) || PIECES[v].say;
+    if (frame.dataset.v !== v) { frame.dataset.v = v; frame.src = PIECES[v].src; }
+    try { frame.contentWindow.focus(); } catch (e) {}
+  }
+  $('#tabs').addEventListener('click', e => {
+    const b = e.target.closest('.tab'); if (!b) return;
+    const was = view; show(b.dataset.v);
+    if (b.dataset.v === 'why') go(was === 'story' && from != null ? from : N - 1);   // from the story: back where it was opened
+  });
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-go]'); if (!a) return; e.preventDefault();
+    if (a.dataset.go === 'story') from = view === 'why' ? cur : null;
+    show(a.dataset.go);
+  });
+  $('#home').addEventListener('click', () => { show('why'); go(0); });
+  frame.addEventListener('load', () => {
+    try {
+      frame.contentWindow.focus(); watch(frame.contentWindow);
+      // the story's links to the site (../#hover … ../#feed, and its mark ../) open the same things here, under this bar
+      if (frame.dataset.v === 'story') frame.contentDocument.addEventListener('click', e => {
+        const a = e.target.closest && e.target.closest('a[href^="../"]'); if (!a) return;
+        e.preventDefault();
+        const to = (a.getAttribute('href').split('#')[1] || '');
+        if (PIECES[to] && to !== 'story') show(to); else { show('why'); go(from != null ? from : 0); }
+      }, true);
+    } catch (e) {}
+  });
+
+  /* ---------- nobody there: play from the first screen; anyone there: stop and hand it over ---------- */
+  const IDLE = (+QS.get('idle') || 60) * 1000;
+  let idleT = 0;
+  function poke(e) {
+    if (e && e.type === 'pointermove' && !e.movementX && !e.movementY) return;   // only a hand that moves
+    stop();
+    clearTimeout(idleT); idleT = setTimeout(reset, view === 'story' ? IDLE * 3 : IDLE);   // reading the story while talking: 3 min
+  }
+  function reset() {
+    clearTimeout(idleT);   // while it plays by itself there is nothing to wait for
+    show('why');
+    frame.removeAttribute('src'); delete frame.dataset.v;
+    // the next visitor starts the feed fresh: its guide from step 1, Mind at its default
+    try { sessionStorage.removeItem('mindGuide'); sessionStorage.removeItem('mind'); } catch (e) {}
+    play(); cur = -1; scr.forEach(s => s.classList.remove('on', 'out')); go(0);
+  }
+  function watch(w) { ['pointermove', 'pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(t => w.addEventListener(t, poke, { passive: true, capture: true })); }
+  watch(window);
+
+  addEventListener('resize', layout);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(layout);
+  layout(); reset();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1475 @@
+<!doctype html>
+<!-- MIND · the story (exhibition, 12/11; rewritten 12/10). One continuous scroll: nothing snaps; everything moves with the reader.
+     Why (actions → their consequences → a like = the terms → mind, v.) → Evidence → The edge → How (hover, click, scroll;
+     who decides; the minding algorithm taken apart; name an action) → Try (three layers, a real feed) → "Every day, we agree. Now, mind."
+     The edge (research/platform-edge-1210.md): the platform edge is already a minding system, felt, seen and crossed;
+     its raised dots become the halftone (one ink: the more at stake, the more ink); blue is the ISO 3864 colour of instruction.
+     Halftone is used sparingly, only where it carries meaning; everywhere else the paper is clean.
+     Each chapter is a tall section with a sticky stage; its time is read from the scroll position and eased.
+     A chapter's first words appear once its stage has pinned, the same way everywhere (nothing scrolls in from below).
+     Earlier versions: versions/ (v8 = 12/9, before this rewrite).
+     Opened inside the site (iframe) or on its own. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>mind · story</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/blue.css">
+<link rel="stylesheet" href="../shared/halftone.css">
+<script>
+/* the laptop (12/10): the large type keeps its size on a 1920 × 1080 screen and shrinks in proportion on a smaller one
+   (width or height, whichever is tighter; not below 0.6), as on the exhibition page: every clamp(min, vw, max) has its max
+   times --k. A phone keeps its own sizes. ?size= (0.5–2) scales it further; the exhibition page passes its own. */
+(() => {
+  const SIZE = Math.min(2, Math.max(0.5, +new URLSearchParams(location.search).get('size') || 1));
+  const set = () => {
+    const k = innerWidth < 760 ? 1 : Math.min(1, Math.max(0.6, Math.min(innerWidth / 1920, innerHeight / 1080))) * SIZE;
+    document.documentElement.style.setProperty('--k', k.toFixed(3));
+  };
+  set(); addEventListener('resize', set);
+})();
+</script>
+<style>
+:root{
+  --paper:var(--white);
+  --fg:var(--blue);
+  --fg2:rgba(30,75,226,.55);
+  --line:rgba(30,75,226,.16);
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --f-voice:"Instrument Serif", Georgia, serif;
+  --gut:max(20px, 6vw);
+  --top:clamp(92px, 15vh, 150px);
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;color:var(--fg);font-family:var(--f-ui);-webkit-font-smoothing:antialiased;background:transparent;overflow-x:hidden}
+a{color:inherit}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+em{font-family:var(--f-voice);font-style:italic;font-weight:400;letter-spacing:0}
+.mono{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.01em;color:var(--fg2)}
+body.flooded{--fg:var(--white);--fg2:var(--on-blue);--line:var(--hair-on-blue)}
+
+/* the field: fixed behind everything */
+#field{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}
+
+/* ---------- frame ---------- */
+.top{position:fixed;z-index:20;left:0;right:0;top:0;display:flex;align-items:center;gap:26px;height:60px;padding:0 var(--gut);color:var(--fg);pointer-events:none}
+.top > *{pointer-events:auto}
+.mark{font-family:var(--f-voice);font-style:italic;font-size:26px;line-height:1;text-decoration:none;color:var(--fg);transition:color .8s ease}
+.chap{display:flex;gap:20px;list-style:none;margin:0;padding:0}
+.chap a{font-family:var(--f-mono);font-size:11.5px;text-decoration:none;color:var(--fg2);transition:color .8s ease}
+.chap a[aria-current="true"]{color:var(--fg)}
+.top .sp{flex:1}
+.skip{font-family:var(--f-mono);font-size:11.5px;text-decoration:none;color:var(--fg2);transition:color .8s ease}
+.skip:hover{color:var(--fg)}
+.prog{position:fixed;z-index:21;left:0;top:0;height:2px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--fg);transition:background-color .8s ease}
+.hint{position:fixed;z-index:20;left:50%;bottom:max(22px, env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;justify-items:center;gap:10px;color:var(--fg2);pointer-events:none}
+.hint i{display:block;width:1px;height:34px;background:currentColor;transform-origin:50% 0;animation:drop 2.6s cubic-bezier(.22,.9,.24,1) infinite}
+@keyframes drop{0%{transform:scaleY(0);opacity:1}70%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+@media (max-width:760px){ .chap li:not(.cur){display:none} .top{gap:16px;height:56px} }
+
+/* ---------- Why: one scene on a sticky stage ---------- */
+#why{position:relative;z-index:1}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.stage > *{position:absolute}
+.hl{left:var(--gut);top:var(--top);margin:0;max-width:15em;font-weight:500;font-size:clamp(38px,5.4vw,calc(84px * var(--k, 1)));letter-spacing:-.045em;line-height:1;text-wrap:balance;color:var(--fg)}
+.hl em{letter-spacing:-.01em}
+/* the verb changes with each layer of the stack; the slot keeps its widest width so nothing else moves */
+.vb{display:inline-grid;vertical-align:baseline}
+.vb > em{grid-area:1/1;will-change:transform, opacity}
+
+/* today's controls, on white cards (the dots gather around them) */
+.card{left:0;top:0;width:248px;display:grid;align-content:start;gap:12px;overflow:hidden;padding:14px 16px 16px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px var(--line), 0 12px 30px rgba(30,75,226,.06);color:var(--blue);transform-origin:50% 50%}
+.card .mono{font-size:11px}
+.ctl{font-size:15px;line-height:1.3;color:var(--blue)}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:.5em;height:2.5em;padding:0 1.1em;border-radius:999px;font-weight:550;white-space:nowrap;background:var(--blue);color:#fff;transition:transform .25s ease}
+.pill.ghost{background:transparent;color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.chk{display:inline-flex;align-items:center;gap:.65em;font-weight:500}
+.box{width:1.2em;height:1.2em;border-radius:.3em;box-shadow:inset 0 0 0 1.5px rgba(30,75,226,.45);display:grid;place-items:center;background:#fff;transition:background-color .25s ease, box-shadow .25s ease}
+.box svg{width:.75em;height:.75em;opacity:0;transition:opacity .25s ease}
+.pressed .box{background:var(--blue);box-shadow:none}
+.pressed .box svg{opacity:1}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:1em;font-weight:500}
+.tog{flex:none;width:2.6em;height:1.5em;border-radius:999px;background:var(--blue);position:relative}
+.tog::after{content:"";position:absolute;top:.2em;right:.2em;width:1.1em;height:1.1em;border-radius:50%;background:#fff}
+.row2{display:flex;gap:.5em;align-items:center}
+.amt{font-size:1.9em;font-weight:600;letter-spacing:-.03em;line-height:1}
+.amt small{font-size:.42em;font-weight:500;letter-spacing:0;color:var(--fg2);margin-left:.4em}
+.seg{display:flex;gap:.3em}
+.seg i{font-style:normal;padding:.5em .7em;border-radius:.6em;box-shadow:inset 0 0 0 1px var(--line);color:var(--fg2);font-size:.86em;white-space:nowrap}
+.seg i.sel{box-shadow:inset 0 0 0 1.5px var(--blue);color:var(--blue);font-weight:600}
+.photo{display:block;margin:-2px -4px 0;border-radius:10px;overflow:hidden;height:92px}
+.photo .ht{display:block;height:100%}.photo .th{display:block}
+.icons{display:flex;gap:1em;align-items:center}
+.icons svg,.ico{width:1.35em;height:1.35em;fill:none;stroke:var(--blue);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s ease}
+.t.pressed{transform:scale(.92)}
+svg.t.pressed{stroke-width:2.6}
+.cost{overflow:hidden;max-height:calc(var(--o,0) * 110px);opacity:var(--o,0);margin-top:calc(var(--o,0) * 2px - 12px);
+  font-size:19px;font-weight:550;letter-spacing:-.025em;line-height:1.2;color:var(--blue);border-top:1px solid var(--line);padding-top:calc(var(--o,0) * 10px)}
+/* a small diagram for each of the three questions: it fills as the answer grows (0 → 1) */
+.ico3{display:block;width:150px;height:75px;overflow:visible;margin:0 0 4px -4px}
+.finger{left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:rgba(255,255,255,.3);box-shadow:0 0 0 1.5px var(--blue), 0 0 0 5px rgba(255,255,255,.75), 0 6px 18px rgba(30,75,226,.28);pointer-events:none;z-index:40;opacity:0}
+
+.dim{left:0;top:0;display:grid;gap:6px}
+.dim h3{margin:0;font-weight:500;font-size:clamp(24px,2.4vw,calc(36px * var(--k, 1)));letter-spacing:-.04em;line-height:1}
+.dim em{font-size:clamp(17px,1.5vw,calc(22px * var(--k, 1)));color:var(--fg2)}
+
+.eq{left:0;top:0;margin:0;font-weight:300;font-size:clamp(72px,8vw,calc(136px * var(--k, 1)));line-height:1;color:var(--blue)}
+.cap{left:0;top:0;width:min(380px,40vw);margin:0;text-align:center;font-size:clamp(19px,1.8vw,calc(28px * var(--k, 1)));font-weight:500;letter-spacing:-.03em;line-height:1.15;text-wrap:balance}
+/* each action's consequence, in the column of what is at stake */
+.pos{left:0;top:0;margin:0;font-family:var(--f-voice);font-style:italic;line-height:1;color:var(--blue);white-space:nowrap}
+.pos small{display:block;font-family:var(--f-mono);font-style:normal;font-size:11.5px;letter-spacing:.01em;color:var(--fg2);margin-top:12px}
+
+.ask{left:var(--gut);top:50%;margin:0;font-weight:500;font-size:clamp(36px,5.2vw,calc(92px * var(--k, 1)));letter-spacing:-.05em;line-height:1.06}
+.ask .l1{white-space:nowrap}
+.ask .l2{display:block;margin-top:.5em;white-space:nowrap}
+.mindw{position:relative;color:var(--blue);padding:0 .04em;isolation:isolate}
+.mindw::before{content:"";position:absolute;left:-.06em;right:-.06em;bottom:.1em;height:.44em;z-index:-1;
+  background:radial-gradient(circle, var(--blue) 0 1.6px, transparent 1.9px) 0 0 / 6px 6px;opacity:.38;transform:scaleX(var(--u,0));transform-origin:0 50%}
+.wheel{position:relative;display:inline-block;vertical-align:baseline;height:1.06em}
+.wheel .win{position:absolute;left:0;right:-.3em;top:-.95em;bottom:-.95em;
+  -webkit-mask:linear-gradient(transparent, #000 40%, #000 60%, transparent);mask:linear-gradient(transparent, #000 40%, #000 60%, transparent)}
+.wheel span{position:absolute;left:0;top:.95em;line-height:1.06;white-space:nowrap;color:var(--blue);font-family:var(--f-voice);font-style:italic;font-weight:400;letter-spacing:-.005em;transform-origin:0 50%}
+
+.tl{left:var(--gut);right:var(--gut);top:0;display:grid;grid-template-columns:repeat(6, minmax(0,1fr));list-style:none;margin:0;padding:28px 0 0}
+.tl::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--line)}
+.tl::after{content:"";position:absolute;left:0;top:-.25px;height:1.5px;width:100%;background:var(--blue);transform:scaleX(var(--d,0));transform-origin:0 50%}
+.tl li{position:relative;display:grid;gap:8px;padding-right:16px}
+.tl li::before{content:"";position:absolute;left:0;top:-32px;width:9px;height:9px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.tl li.gap::before{background:var(--blue)}
+.tl .sense{font-size:clamp(16px,1.45vw,calc(21px * var(--k, 1)));font-weight:450;letter-spacing:-.015em;line-height:1.25}
+
+.claim{left:var(--gut);top:50%;margin:0;max-width:15em;font-weight:500;font-size:clamp(36px,5.6vw,calc(92px * var(--k, 1)));letter-spacing:-.05em;line-height:1.02;text-wrap:balance;color:var(--white)}
+.claim em{letter-spacing:-.01em}
+.claim .w{display:inline-block}
+
+.ht .htc{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ht.baked .th{display:none}
+
+/* ---------- Evidence: nine researched moments, stake × how frictionless ---------- */
+#evidence{position:relative;z-index:1}
+.mx{left:0;top:0}
+.mx > *{position:absolute}
+.ax{background:var(--blue)}
+.ax-x{left:0;right:0;bottom:0;height:1.5px;transform-origin:0 50%}
+.ax-y{left:0;top:0;bottom:0;width:1.5px;transform-origin:50% 100%}
+.mid-x{left:0;right:0;top:50%;height:0;border-top:1px dashed var(--line)}
+.mid-y{top:0;bottom:0;left:50%;width:0;border-left:1px dashed var(--line)}
+.axl{white-space:nowrap}
+.axl-x{right:0;bottom:-26px}
+.axl-y{left:0;top:-26px}
+.quad{left:56%;top:4%;right:2%;bottom:52%;pointer-events:none}
+.mo{left:0;top:0;display:flex;align-items:center;gap:10px;white-space:nowrap;transform:translate(-5px,-50%)}
+.mo.l{flex-direction:row-reverse;transform:translate(calc(-100% + 5px),-50%)}
+.mo i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--blue);transition:background-color .5s ease}
+.mo.on i{background:var(--blue)}
+.mo.ref span{color:var(--fg2)}
+.mo.ref i{box-shadow:inset 0 0 0 1px var(--fg2)}
+.mo span{font-size:15px;font-weight:450;letter-spacing:-.01em;line-height:1.2}
+
+/* ---------- The edge: the platform edge is already a minding system ---------- */
+#edge,#layers,#decide,#how{position:relative;z-index:1}
+.eh{max-width:13em}
+/* one photo, three layers pointed at; then it zooms into the paving and becomes dots */
+.ebox{left:0;top:0;overflow:hidden;border-radius:6px;background:var(--paper)}
+.ebox > *{position:absolute;inset:0;width:100%;height:100%}
+.ebox .zoom{transform-origin:0 0}
+.ebox img{display:block;width:100%;height:100%;object-fit:cover}
+.ebox canvas{display:block}
+.ecap{left:0;top:0;white-space:nowrap}
+.lay{left:0;top:0;display:grid;gap:4px}
+.lay h3{margin:0;font-weight:500;font-size:clamp(26px,2.6vw,calc(40px * var(--k, 1)));letter-spacing:-.04em;line-height:1}
+.lay em{font-size:clamp(17px,1.5vw,calc(22px * var(--k, 1)));color:var(--fg2)}
+.lead2{left:0;top:0;width:min(30em,40vw);margin:0;font-size:clamp(18px,1.6vw,calc(24px * var(--k, 1)));font-weight:450;letter-spacing:-.015em;line-height:1.25}
+.lead2{text-wrap:balance}
+.lead2 em{font-size:1.12em}
+.lead2 .mono{display:block;margin-top:10px}
+#eleads{left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#eleads circle{fill:none;stroke:var(--blue);stroke-width:1.5}
+#eleads circle.o{stroke:#fff;stroke-width:5;opacity:.85}
+.tag{left:0;top:0;padding:3px 8px 4px;border-radius:999px;background:var(--blue);color:#fff;font-family:var(--f-mono);font-size:11.5px;white-space:nowrap}
+/* ISO 3864: the three kinds of sign, as shapes; only the blue one is filled */
+.iso{left:0;top:0;display:flex;gap:clamp(28px,4vw,calc(64px * var(--k, 1)));align-items:flex-end}
+.iso figure{margin:0;display:grid;gap:14px;justify-items:center}
+.iso svg{width:clamp(96px,10vw,calc(150px * var(--k, 1)));height:clamp(96px,10vw,calc(150px * var(--k, 1)));overflow:visible}
+.iso figcaption{display:grid;gap:2px;justify-items:center;text-align:center}
+.iso figcaption span:not(.mono){font-size:clamp(15px,1.25vw,calc(19px * var(--k, 1)));font-weight:450;letter-spacing:-.01em}
+.grade{left:0;top:0;width:0;height:0}
+.grade .pill{position:absolute;left:0;top:0;font-size:17px;background:var(--paper)}
+.tone{left:0;top:0;display:grid;gap:10px;justify-items:start}
+.tone s + .mono{margin-top:34px}
+.tone s{font-weight:700;font-size:clamp(20px,1.9vw,calc(30px * var(--k, 1)));letter-spacing:.06em;color:var(--fg2);text-decoration-thickness:2px}
+.tone .ins{font-family:var(--f-voice);font-style:italic;font-size:clamp(28px,2.8vw,calc(44px * var(--k, 1)));letter-spacing:-.01em;line-height:1.1}
+/* a small line above a chapter's first headline */
+.kick{left:var(--gut);top:calc(var(--top) - 46px);margin:0;font-size:clamp(17px,1.5vw,calc(22px * var(--k, 1)));font-weight:450;letter-spacing:-.015em;color:var(--fg2)}
+.kick em{color:var(--blue)}
+
+/* ---------- Who decides what matters? ---------- */
+.q{top:50%;font-size:clamp(40px,6vw,calc(104px * var(--k, 1)));max-width:12em}
+.quote{left:0;top:0;margin:0;display:grid;gap:10px;width:min(30em,40vw)}
+.quote p{margin:0;font-family:var(--f-voice);font-style:italic;font-size:clamp(22px,2vw,calc(32px * var(--k, 1)));line-height:1.15;letter-spacing:-.005em}
+
+/* ---------- How: the formula as a map, then each term ---------- */
+.fx{left:var(--gut);top:var(--top);margin:0;font-weight:500;font-size:clamp(34px,4.8vw,calc(80px * var(--k, 1)));letter-spacing:-.045em;line-height:1.05;white-space:nowrap}
+.fx .t{position:relative;display:inline-block;color:var(--fg2);transition:color .6s ease;isolation:isolate}
+.fx .t.lit{color:var(--blue)}
+.fx .t::before{content:"";position:absolute;left:-.04em;right:-.04em;bottom:.04em;height:.36em;z-index:-1;
+  background:radial-gradient(circle, var(--blue) 0 1.6px, transparent 1.9px) 0 0 / 6px 6px;opacity:.38;transform:scaleX(var(--u,0));transform-origin:0 50%}
+.hp{left:var(--gut);right:var(--gut);top:40vh;bottom:8vh}
+#try .hp{top:calc(var(--top) - 10px);bottom:16vh}
+/* the three questions behind stake, each on a 0–2 scale */
+.dims3{left:0;right:0;top:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,calc(48px * var(--k, 1)))}
+.dd{display:grid;gap:6px;align-content:start}
+.dd h3{margin:0;font-weight:500;font-size:clamp(24px,2.4vw,calc(36px * var(--k, 1)));letter-spacing:-.04em;line-height:1}
+.dd > em{font-size:clamp(17px,1.5vw,calc(22px * var(--k, 1)));color:var(--fg2)}
+.dd ol{list-style:none;margin:18px 0 0;padding:14px 0 0;border-top:1px solid var(--line);display:grid;gap:10px}
+.dd li{display:grid;grid-template-columns:2em 1fr;align-items:baseline;font-size:clamp(16px,1.4vw,calc(21px * var(--k, 1)));font-weight:450;letter-spacing:-.015em}
+.dd li b{font-family:var(--f-mono);font-weight:500;font-size:13px;color:var(--blue)}
+#tree{left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#tree path{fill:none;stroke:var(--blue);stroke-width:1.5}
+.fns{left:var(--gut);right:var(--gut);top:39vh;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.fn{display:grid;justify-items:center;text-align:center;gap:6px}
+.fn .ico3{margin:0 0 6px}
+.fn h3{margin:0;font-weight:500;font-size:clamp(24px,2.4vw,calc(36px * var(--k, 1)));letter-spacing:-.04em;line-height:1}
+.fn > em{font-size:clamp(17px,1.5vw,calc(22px * var(--k, 1)));color:var(--fg2)}
+.fn .seg3{margin-top:12px}
+.arow{left:var(--gut);right:var(--gut);top:71vh;display:flex;align-items:flex-end;justify-content:space-between;gap:40px;padding-bottom:12px;border-bottom:1.5px solid var(--blue)}
+.aname{position:relative;flex:1;min-width:0;height:1.15em;font-size:clamp(32px,3.4vw,calc(54px * var(--k, 1)))}
+.aname .acts{position:absolute;left:0;bottom:0;display:grid}
+.aname .acts em{grid-area:1/1;font-size:1em;line-height:1.15;letter-spacing:-.01em;white-space:nowrap}
+.aname input{position:absolute;left:0;bottom:0;width:100%;border:0;background:transparent;padding:0;color:var(--blue);font:italic 400 1em/1.15 var(--f-voice);letter-spacing:-.01em;outline:none}
+.aname input::placeholder{color:var(--fg2)}
+#vtext{margin:0;white-space:nowrap}
+#vtext b{font-weight:500}
+.note{left:var(--gut);top:calc(71vh + 34px);margin:0;font-size:clamp(17px,1.5vw,calc(22px * var(--k, 1)));font-weight:450;letter-spacing:-.015em;color:var(--fg2)}
+.note em{font-family:var(--f-voice);font-size:1.15em;color:var(--blue)}
+#hpS #hsay{left:0;top:0;max-width:20em;margin:0}
+.hp > *{position:absolute}
+.acts{left:0;top:0;display:inline-grid}
+.acts em{grid-area:1/1;font-size:clamp(34px,4vw,calc(64px * var(--k, 1)));line-height:1.05;letter-spacing:-.01em;white-space:nowrap}
+.mbar{left:0;right:0;top:clamp(120px,16vh,170px);height:64px}
+.mtrack{position:absolute;inset:0;border-radius:999px;overflow:hidden;box-shadow:inset 0 0 0 1.5px var(--blue)}
+.mtrack .mw{position:absolute;top:0;bottom:0;left:0;width:100%;background:var(--blue)}
+.mtrack .mm{position:absolute;top:0;bottom:0;right:0;left:100%;background:radial-gradient(circle,var(--blue) 1.7px,transparent 2.3px) 0 0/10px 10px;opacity:.6}
+.ml{position:absolute;width:max-content;top:calc(100% + 18px);transform:translateX(-50%);white-space:nowrap;text-align:center;font-size:clamp(20px,1.9vw,calc(28px * var(--k, 1)));font-weight:500;letter-spacing:-.03em;line-height:1.1}
+.ml em{font-size:1.1em;color:var(--blue)}
+.ml .mono{display:block;margin-top:6px;font-size:12px;color:var(--fg2);letter-spacing:.02em}
+.ml b{font-weight:500;color:var(--blue)}
+.ml.over{left:0;top:auto;bottom:calc(100% + 14px);transform:none;text-align:left;font-size:clamp(17px,1.5vw,calc(22px * var(--k, 1)));font-weight:450;color:var(--fg2)}
+.hsay{left:0;top:130px;width:min(38vw,560px);display:grid;gap:16px}
+.def{margin:0;font-size:clamp(16px,1.35vw,calc(20px * var(--k, 1)));color:var(--fg2);line-height:1.3}
+.def em{color:var(--blue)}
+.lead{margin:0;font-weight:500;font-size:clamp(26px,2.8vw,calc(44px * var(--k, 1)));letter-spacing:-.04em;line-height:1.05}
+.lead em{letter-spacing:-.01em}
+.bandrow{left:0;right:0;top:0;display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center}
+.btrack{position:relative;height:30px;display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1.5px solid var(--blue)}
+.btrack span{font-family:var(--f-mono);font-size:11.5px;color:var(--fg2);padding-left:8px;border-left:1px dashed var(--line);transition:color .4s ease}
+.btrack span.on{color:var(--blue)}
+.btrack .bdot{position:absolute;bottom:-7px;left:0;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:var(--blue)}
+.sys3{left:0;right:0;top:76px;bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.sy{position:relative;display:grid;grid-template-rows:1fr auto auto auto;gap:6px;padding:18px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px var(--line);min-height:0;text-decoration:none;color:var(--blue);transition:box-shadow .4s ease, transform .5s cubic-bezier(.2,.8,.2,1)}
+.sy:hover{box-shadow:0 0 0 1.5px var(--blue);transform:translateY(-3px)}
+.sy{overflow:hidden}
+.sy svg,.sy canvas{width:100%;height:100%;min-height:0;display:block;overflow:visible}
+.sv2{position:relative;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.sv2 p{margin:0;font-size:clamp(11px,.92vw,calc(14px * var(--k, 1)));line-height:1.5;color:var(--fg2)}
+.sv2 span{color:var(--blue);font-weight:550;letter-spacing:-.02em;line-height:1.1}
+.sv2 i{display:block;margin:14px -18px 0;background:var(--blue)}
+.sy b{font-weight:500;font-size:clamp(18px,1.6vw,calc(24px * var(--k, 1)));letter-spacing:-.03em}
+.sy b::after{content:' →';opacity:.45}
+.sy .mono{justify-self:start}
+.sy em{min-height:2.5em}
+/* the three layers together, in a real feed */
+.feed{left:0;right:0;top:0;bottom:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,calc(64px * var(--k, 1)));align-items:start}
+.feed .say{display:grid;gap:18px;align-content:start}
+.shot{position:relative;display:block;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line);transition:box-shadow .4s ease, transform .5s cubic-bezier(.2,.8,.2,1)}
+.shot:hover{box-shadow:0 0 0 1.5px var(--blue);transform:translateY(-3px)}
+.shot img{display:block;width:100%;height:auto}
+.go{font-family:var(--f-mono);font-size:11.5px;color:var(--blue);text-decoration:none}
+/* Mind your hover. Mind your click. Mind your scroll. */
+.gest{left:var(--gut);top:50%;margin:0;display:grid;gap:.08em;font-weight:500;font-size:clamp(40px,6vw,calc(104px * var(--k, 1)));letter-spacing:-.05em;line-height:1.02}
+.gest span{display:block}
+.gest em{color:var(--blue);letter-spacing:-.01em}
+.second{left:50%;top:50%;width:min(15em,84vw);margin:0;text-align:center;font-size:clamp(34px,4.4vw,calc(72px * var(--k, 1)));font-weight:500;letter-spacing:-.045em;line-height:1.06;text-wrap:balance}
+.second em{color:var(--blue);letter-spacing:-.01em}
+/* the last line */
+.end{position:relative;z-index:1}
+.end .hl{max-width:none}
+#fin{left:var(--gut);right:var(--gut);bottom:7vh;padding:0}
+.end .hl span{display:block}
+.end .hl em{color:var(--blue)}
+.sy em{font-size:clamp(14px,1.15vw,calc(17px * var(--k, 1)));color:var(--fg2);line-height:1.25}
+
+.nm .hl{position:static}
+/* ---------- Name an action ---------- */
+.nm{position:relative;z-index:1}
+.nm input{width:min(100%,920px);border:0;border-bottom:1.5px solid var(--blue);background:transparent;padding:6px 0 12px;color:var(--blue);
+  font:italic 400 clamp(30px,3.6vw,calc(56px * var(--k, 1)))/1.15 var(--f-voice);letter-spacing:-.01em;outline:none;border-radius:0}
+.nm input::placeholder{color:var(--fg2)}
+.scales{display:grid;gap:16px;width:min(100%,720px)}
+.sc{display:grid;grid-template-columns:8.5em auto 1fr;align-items:center;gap:18px;font-size:clamp(17px,1.5vw,calc(22px * var(--k, 1)));font-weight:450;letter-spacing:-.015em}
+.sc em{font-size:.86em;color:var(--fg2)}
+.seg3{display:flex;gap:6px}
+.seg3 button{width:44px;height:36px;border-radius:10px;border:0;background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--fg2);font:500 15px var(--f-mono);cursor:pointer;transition:background-color .25s ease, color .25s ease}
+.seg3 button[aria-pressed="true"]{background:var(--blue);color:#fff;box-shadow:none}
+.verdict{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;width:min(100%,920px)}
+.verdict .lead b{font-weight:500}
+.nm .note{margin:0;max-width:34em;font-size:clamp(18px,1.6vw,calc(24px * var(--k, 1)));font-weight:450;letter-spacing:-.015em}
+.nm .note em{font-family:var(--f-voice);font-size:1.15em}
+.fin{display:flex;gap:26px;align-items:baseline;flex-wrap:wrap;padding-top:8vh}
+.fin .mark{font-size:30px}
+.fin a:not(.mark){font-family:var(--f-mono);font-size:11.5px;color:var(--fg2);text-decoration:none}
+.fin a:hover{color:var(--fg)}
+
+@media (max-width:760px){
+  .lay h3{font-size:22px}.lay em{font-size:14px}
+  .grade{gap:22px}.grade .pill{font-size:14px}
+  .tone s{font-size:17px}.tone span{font-size:26px}
+  .q{top:30%;font-size:clamp(34px,10vw,calc(46px * var(--k, 1)))}
+  .quote{width:auto;max-width:calc(100vw - 2 * var(--gut))}
+  .quote p{font-size:19px}
+  .ans{font-size:clamp(32px,9.4vw,calc(44px * var(--k, 1)))}
+  .fx{font-size:clamp(25px,7.6vw,calc(34px * var(--k, 1)));white-space:normal;max-width:9em}
+  .hp{top:30vh;bottom:5vh}
+  .acts em{font-size:32px}
+  .mbar{top:110px;height:44px}
+  .fns{gap:8px}.fn .ico3{width:96px;height:48px}.fn h3{font-size:16px;letter-spacing:-.02em}.fn > em{display:none}
+  .seg3{gap:4px}.seg3 button{width:28px;height:30px;font-size:13px;border-radius:8px}
+  .arow{flex-direction:column;align-items:stretch;gap:6px}.aname{flex:none}
+  .ml{font-size:17px}
+  .hsay{top:auto;bottom:0;width:auto;right:0;gap:8px}
+  .def{font-size:14px}
+  .lead{font-size:24px}
+  .bandrow{grid-template-columns:1fr;gap:10px}
+  .sys3{top:96px;grid-template-columns:1fr;gap:10px}
+  .feed{grid-template-columns:1fr;gap:16px}
+  .gest{font-size:clamp(32px,9.4vw,calc(44px * var(--k, 1)))}
+  .second{font-size:30px}
+  .lead2{width:auto;font-size:16px}
+  .iso svg{width:72px;height:72px}.iso{gap:18px}
+  .sy{padding:12px;border-radius:12px}
+  .sy b{font-size:17px}
+  .sy em{font-size:12.5px}
+  .sc{grid-template-columns:1fr auto;gap:8px 12px}
+  .sc em{grid-column:1/-1;order:3;font-size:13px}
+  .verdict{grid-template-columns:1fr;gap:34px}
+}
+
+/* ---------- the chapters still to build ---------- */
+.ch{position:relative;z-index:1;min-height:100vh;padding:var(--top) var(--gut) 12vh;display:grid;align-content:start;gap:18px}
+.ch .hl{position:static;color:var(--fg2)}
+.ch .h-try a{color:var(--fg)}
+
+@media (max-width:760px){
+  :root{--top:88px}
+  .hl{font-size:clamp(32px,9.4vw,calc(44px * var(--k, 1)))}
+  .card{width:220px}
+  .photo{height:58px}
+  .dim{gap:4px}.dim h3{font-size:22px}.dim em{font-size:15px}.dim .ico3{display:none}
+  .cap{font-size:14px;width:44vw}
+  .ask{font-size:clamp(30px,9vw,calc(42px * var(--k, 1)))}
+  .ask .l1{white-space:normal}
+  .ask .l2{margin-top:.6em}
+  .tl{grid-template-columns:1fr;gap:12px;padding:0 0 0 24px}
+  .tl::before,.tl::after{left:4px;right:auto;top:4px;bottom:4px;width:1px;height:auto}
+  .tl::after{width:1.5px;transform:scaleY(var(--d,0));transform-origin:50% 0}
+  .tl li{grid-template-columns:6.2em 1fr;align-items:baseline;gap:10px}
+  .tl li::before{left:-24px;top:5px}
+  .tl .sense{font-size:16px}
+  .claim{font-size:clamp(32px,9.2vw,calc(44px * var(--k, 1)))}
+  .mo{gap:6px}.mo i{width:8px;height:8px}.mo span{font-size:12px}.mo b{display:none}
+  .axl-x{bottom:-22px}.axl-y{top:-22px}
+}
+</style>
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+<div class="prog" id="prog" aria-hidden="true"></div>
+<header class="top">
+  <a class="mark" id="home" href="../">mind</a>
+  <ul class="chap" id="chap"></ul>
+  <span class="sp"></span>
+  <a class="skip" href="#try" id="skip">Skip to try →</a>
+</header>
+<div class="hint" id="hint" aria-hidden="true"><span class="mono">scroll</span><i></i></div>
+
+<main>
+<section id="why" data-ch="Why" aria-label="Why">
+  <div class="stage" id="stage">
+
+    <h1 class="hl" id="h0" aria-label="Every day, we agree, accept, allow, pay, share, repost.">Every day, we <span class="vb" id="vb" aria-hidden="true"><em>agree.</em><em>accept.</em><em>allow.</em><em>pay.</em><em>share.</em><em>repost.</em></span></h1>
+    <h2 class="hl" id="h1">Every action carries a stake.</h2>
+    <h2 class="hl" id="h2">Interfaces make every action weigh the same.</h2>
+
+    <div class="dim" id="d0"><svg class="ico3" viewBox="0 0 120 60" aria-hidden="true"></svg><h3>Irreversibility</h3><em>How hard is it to take back?</em></div>
+    <div class="dim" id="d1"><svg class="ico3" viewBox="0 0 120 60" aria-hidden="true"></svg><h3>Reach</h3><em>Who else does it touch?</em></div>
+    <div class="dim" id="d2"><svg class="ico3" viewBox="0 0 120 60" aria-hidden="true"></svg><h3>Permanence</h3><em>How long does it last?</em></div>
+
+    <div class="card" data-k="terms"><span class="mono">terms of service</span>
+      <span class="ctl"><span class="chk t"><span class="box"><svg viewBox="0 0 10 10"><path d="M2 5.2l2 2L8 3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>I agree to the Terms</span></span>
+      <div class="cost">Binds you for as long as you stay.</div></div>
+    <div class="card" data-k="cookies"><span class="mono">cookies</span>
+      <span class="ctl row2"><span class="pill ghost">Manage</span><span class="pill t">Accept all</span></span>
+      <div class="cost">Followed across the sites you visit.</div></div>
+    <div class="card" data-k="ai"><span class="mono">generative AI · on by default</span>
+      <span class="ctl setting">Data for Generative AI Improvement <span class="tog t"></span></span>
+      <div class="cost">Opting out does not undo past training.</div></div>
+    <div class="card" data-k="pay"><span class="mono">pay in 4</span>
+      <span class="ctl row2" style="justify-content:space-between"><span class="amt">$25.00<small>today</small></span><span class="pill t">Pay</span></span>
+      <div class="cost">The loan starts the moment you tap.</div></div>
+    <div class="card" data-k="loc"><span class="mono">live location</span>
+      <span class="ctl row2" style="justify-content:space-between"><span class="seg"><i>1 hour</i><i class="sel">8 hours</i></span><span class="pill t">Share</span></span>
+      <div class="cost">Where you are, all evening.</div></div>
+    <div class="card" data-k="repost"><span class="mono">a friend’s post</span>
+      <span class="photo"><span class="ht fine"><span class="th"><img src="../mind-v5/img/p15.jpg" alt=""></span></span></span>
+      <span class="ctl icons">
+        <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg>
+        <svg viewBox="0 0 24 24" class="t"><path d="M7 7h10l-3-3M17 17H7l3 3M17 7v4M7 17v-4"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>
+      </span>
+      <div class="cost">Every follower sees it.</div></div>
+    <div class="card" data-k="like"><span class="mono">a photo</span>
+      <span class="ctl"><span class="pill ghost"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Like</span></span></div>
+
+    <div class="finger" id="finger" aria-hidden="true"></div>
+
+    <p class="eq" id="eq" aria-hidden="true">=</p>
+    <p class="cap" id="cl">One tap to like a photo.</p>
+    <p class="cap" id="cr">One tap to license your posts, worldwide.</p>
+
+    <p class="ask" id="ask"><span class="l1">How do we <span class="mindw" id="mindw"><em>mind</em></span> the consequences</span>
+      <span class="l2">before we <span class="wheel" id="wheel"><span class="win"></span></span></span></p>
+
+    <ol class="tl" id="tl">
+      <li><span class="mono">Old English</span><span class="sense"><em>gemynd</em>, memory</span></li>
+      <li><span class="mono">1550s</span><span class="sense">to heed</span></li>
+      <li><span class="mono">c. 1600</span><span class="sense">to object: “do you mind?”</span></li>
+      <li><span class="mono">1690s</span><span class="sense">to look after</span></li>
+      <li><span class="mono">1737</span><span class="sense">“mind the step”</span></li>
+      <li class="gap"><span class="mono">late 1960s</span><span class="sense">“Mind the Gap”</span></li>
+    </ol>
+
+    <p class="pos" id="pos">v.<small>mind, the verb, over time</small></p>
+
+    <p class="claim" id="claim">To <em>mind</em> is to give each action <em>weight</em> in proportion to what is at <em>stake</em>.</p>
+  </div>
+</section>
+
+<section id="evidence" data-ch="Evidence" aria-label="Evidence">
+  <div class="stage" id="stageE">
+    <h2 class="hl" id="e0">High stakes, one tap.</h2>
+    <div class="mx" id="mx" role="img" aria-label="Nine researched moments, placed by how much is at stake and how frictionless the action is. The filled ones, top right, are the moments MIND takes on.">
+      <span class="mid mid-x"></span><span class="mid mid-y"></span>
+      <span class="ax ax-x" id="axx"></span><span class="ax ax-y" id="axy"></span>
+      <span class="axl axl-x mono" id="alx">frictionless →</span><span class="axl axl-y mono" id="aly">↑ at stake</span>
+      <span class="quad" id="quad"></span>
+    </div>
+  </div>
+</section>
+
+<section id="edge" data-ch="Edge" aria-label="The edge">
+  <div class="stage" id="stageG">
+    <p class="kick" id="gk">Research · learning from the real world</p>
+    <h2 class="hl eh" id="g0">The platform edge is already a minding system.</h2>
+    <h2 class="hl eh" id="g1">Dots are the surface of the edge.</h2>
+    <h2 class="hl eh" id="g2">One ink. The more at stake, the more ink.</h2>
+    <h2 class="hl eh" id="g3">Blue is the colour of instruction.</h2>
+
+    <div class="ebox" id="ebox">
+      <div class="zoom" id="ezoom"><img src="img/edge-bank.jpg" alt="A Central line platform at Bank station, London: dotted paving, a yellow line, the words Mind the gap, and the gap beside a train"></div>
+      <canvas id="edots" aria-hidden="true"></canvas>
+    </div>
+    <span class="ecap mono" id="ecap">Bank station, London · photo: Cmglee, CC BY-SA 3.0</span>
+    <svg id="eleads" aria-hidden="true"></svg>
+    <span class="tag" id="tg0" aria-hidden="true">feel</span><span class="tag" id="tg1" aria-hidden="true">see</span><span class="tag" id="tg2" aria-hidden="true">cross</span>
+    <div class="lay" id="ly0"><h3>Feel</h3><em>the dots underfoot</em></div>
+    <div class="lay" id="ly1"><h3>See</h3><em>the yellow line, the words</em></div>
+    <div class="lay" id="ly2"><h3>Cross</h3><em>the gap</em></div>
+    <p class="lead2" id="gs1">Raised dots warn your feet before the edge. Halftone is the same surface, for the eye.</p>
+    <div class="grade" id="grade" aria-hidden="true"><span class="pill ghost">Like</span><span class="pill ghost">Share location</span><span class="pill ghost">Train AI on my posts</span></div>
+
+    <div class="iso" id="iso" role="img" aria-label="ISO 3864 safety signs: a triangle warns, a crossed circle forbids, a blue disc with white tells you what to do">
+      <figure><svg viewBox="0 0 100 100"><path d="M50 8 L94 86 H6 Z" fill="#FFD400" stroke="#FFD400" stroke-width="2.5" stroke-linejoin="round"/></svg><figcaption><span>warns</span><span class="mono">yellow</span></figcaption></figure>
+      <figure><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="41" fill="none" stroke="#E2231A" stroke-width="9"/><path d="M21 21 L79 79" stroke="#E2231A" stroke-width="9"/></svg><figcaption><span>forbids</span><span class="mono">red</span></figcaption></figure>
+      <figure><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="var(--blue)"/><text x="50" y="58" text-anchor="middle" fill="#fff" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="30">mind</text></svg><figcaption><span>tells you what to do</span><span class="mono">blue with white</span></figcaption></figure>
+    </div>
+    <p class="lead2" id="gs3"><em>Mind</em> takes its blue from the sign that tells you what to do: <em>careful</em>, not scary. <span class="mono">ISO 3864 safety colours</span></p>
+  </div>
+</section>
+
+<section id="layers" data-ch="How" aria-label="Mind your hover, click and scroll">
+  <div class="stage">
+    <p class="gest" id="gest"><span>Mind your <em>hover</em>.</span><span>Mind your <em>click</em>.</span><span>Mind your <em>scroll</em>.</span></p>
+    <p class="second" id="second"><em>Mind</em> is a second layer over the gestures you already make. It may slow you. It never stops you.</p>
+  </div>
+</section>
+
+<section id="decide" data-ch="How" aria-label="Who decides what matters">
+  <div class="stage">
+    <h2 class="hl q" id="q0">Who decides what matters?</h2>
+    <blockquote class="quote" id="q1"><p>“What is the systematic or algorithm behind? How you choose which is important?”</p><span class="mono">a classmate, 11/23 · 5 of 17 asked a version of it</span></blockquote>
+  </div>
+</section>
+
+<section id="how" data-ch="How" aria-label="The minding algorithm">
+  <div class="stage">
+    <p class="kick" id="kick">Introducing the <em>minding algorithm</em>.</p>
+    <p class="fx" id="fx" aria-label="weight equals stake times one minus minded"><span class="t" id="fw">weight</span> = <span class="t" id="fs">stake</span> × (1 − <span class="t" id="fm">minded</span>)</p>
+
+    <!-- stake, and the three questions it is made of; the same diagrams as in Why, filled to each answer -->
+    <svg id="tree" aria-hidden="true"><path/><path/><path/></svg>
+    <div class="fns" id="fns">
+      <div class="fn" data-q="u"><svg class="ico3" viewBox="0 0 120 60" aria-hidden="true"></svg><h3>Irreversibility</h3><em>How hard is it to take back?</em><span class="seg3"></span></div>
+      <div class="fn" data-q="r"><svg class="ico3" viewBox="0 0 120 60" aria-hidden="true"></svg><h3>Reach</h3><em>Who else does it touch?</em><span class="seg3"></span></div>
+      <div class="fn" data-q="t"><svg class="ico3" viewBox="0 0 120 60" aria-hidden="true"></svg><h3>Permanence</h3><em>How long does it last?</em><span class="seg3"></span></div>
+    </div>
+    <div class="arow" id="arow">
+      <div class="aname"><div class="acts" id="acts"><em>Like</em><em>Repost</em><em>Share location</em><em>Train AI on my posts</em></div>
+        <input type="text" id="act" placeholder="Name an action" autocomplete="off" spellcheck="false" aria-label="Name an action"></div>
+      <p class="lead" id="vtext">stake <b id="vnum">0.50</b> <em id="vband">Careful</em></p>
+    </div>
+    <p class="note" id="nnote">Now name your own, and tap a number to change it. <em>You</em> decide what matters.</p>
+
+    <!-- minded: what you have already given takes weight away -->
+    <div class="hp" id="hpS">
+      <p class="lead" id="hsay">What you’ve already <em>minded</em> is taken off.</p>
+      <div class="mbar" id="mbar">
+        <div class="mtrack" id="mtrack"><i class="mw" id="mw"></i><i class="mm" id="mm"></i></div>
+        <span class="ml over" id="ls">stake <b id="sv">0</b></span>
+        <span class="ml" id="lw">weight <b id="wv">0</b></span>
+        <span class="ml" id="lm"><em>minded</em><span class="mono">read · held</span></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="try" data-ch="Try" aria-label="Three layers">
+  <div class="stage">
+    <div class="hp" id="hpW">
+      <div class="bandrow"><p class="lead">One weight, three layers.</p></div>
+      <div class="sys3">
+        <a class="sy" data-go="hover" href="../#hover"><canvas id="sv0" aria-hidden="true"></canvas><b>Mind your hover</b><span class="mono">feel</span><em>Heavier controls push the cursor back. Rest on one and it lets you in.</em></a>
+        <a class="sy" data-go="click" href="../#click"><svg id="sv1" viewBox="0 0 200 120" aria-hidden="true"></svg><b>Mind your click</b><span class="mono">cross</span><em>Hold to cross. The gap says who will see.</em></a>
+        <a class="sy" data-go="scroll" href="../#scroll"><div class="sv2" id="sv2" aria-hidden="true"><p>By creating an account, <span data-max="1.35">clicking “Agree,”</span> or otherwise using the Service, you acknowledge that you have read, understood and <span data-max="1.9">agree to be bound</span> by these Terms.</p><i></i></div><b>Mind your scroll</b><span class="mono">see</span><em>Skim, and what you skip grows. The last gap gives it back.</em></a>
+      </div>
+    </div>
+
+    <div class="hp" id="hpF">
+      <div class="feed">
+        <div class="say"><p class="lead">In a real feed.</p>
+          <p class="def"><em>You</em> choose how often to be reminded, not what is at stake.</p>
+          <a class="go" data-go="feed" href="../#feed">Open the feed →</a></div>
+        <a class="shot" data-go="feed" href="../#feed" aria-label="Open the feed"><img src="img/feed.png" alt="The feed: a post, suggested accounts, a contacts prompt and a cookie banner"></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="end" id="end" data-ch="Try" aria-label="The end">
+  <div class="stage">
+    <h2 class="hl" id="endh"><span>Every day, we agree.</span><span>Now, <em>mind</em>.</span></h2>
+    <div class="fin" id="fin"><span class="mono">Yidong He · VIS 2489 Parts of Speech · Fall 2026</span><a href="#why" id="top">back to the start ↑</a></div>
+  </div>
+</section>
+</main>
+
+<script src="../shared/minding.js"></script>
+<script src="../shared/noise.glsl.js"></script>
+<script>
+(() => {
+  const inFrame = window.parent !== window;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]snap\b/.test(location.search);   // ?snap: jump, no easing (for checking layouts)
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const ease = x => x * x * (3 - 2 * x);
+  const R = (t, a, b) => ease(clamp((t - a) / (b - a)));     // 0 → 1 between a and b
+  const lerp = (a, b, x) => a + (b - a) * x;
+  const T_END = 8.4;
+  const SHIFT = 1.0;      // phase A (the stack of cards) takes the first unit; everything after it starts one unit later
+
+  /* ---------- scroll → time ---------- */
+  const why = $('#why');
+  let W = innerWidth, H = innerHeight, mob = W < 760, U = 1;
+  function size() {
+    W = innerWidth; H = innerHeight; mob = W < 760;
+    U = Math.max(520, H) * 0.95;                                 // one unit of story time per ~one screen of scroll
+    why.style.height = (T_END * U + H) + 'px';
+    // each chapter after Why overlaps the one before by a screen, so its stage pins the moment the last one ends:
+    // no empty screen of scrolling between chapters (the last one fades out just before)
+    for (const sc of SCENES) { sc.el.style.height = (sc.end * U + H) + 'px'; sc.el.style.marginTop = -H + 'px'; }
+    layout();
+  }
+  const target = () => clamp((scrollY - why.offsetTop) / U, 0, T_END + 0.5);
+  let t = 0;
+  /* every chapter after Why is a tall section with a sticky stage and its own time, like Why */
+  const SCENES = [];
+  const scene = (sel, end, f) => { const sc = { el: $(sel), end, t: -2, f }; sc.stage = sc.el.querySelector('.stage'); SCENES.push(sc); return sc; };
+  const sceneTarget = sc => clamp((scrollY - sc.el.offsetTop) / U, -1.3, sc.end + 0.5);
+  window.__mind = { at: v => { t = v; scrollTo(0, why.offsetTop + v * U); }, get t() { return t; } };
+
+  /* ---------- chapters, progress, links ---------- */
+  const CH = ['Why', 'Evidence', 'Edge', 'How', 'Try'];
+  const chap = $('#chap');
+  chap.innerHTML = CH.map(c => `<li><a href="#" data-c="${c}">${c}</a></li>`).join('');
+  const chTop = c => { const s = $(`[data-ch="${c}"]`); return s ? s.offsetTop : 0; };
+  const goTo = y => scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+  chap.addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); goTo(chTop(a.dataset.c)); });
+  $('#skip').addEventListener('click', e => { e.preventDefault(); goTo($('#try').offsetTop + 0.4 * U); });
+  function key(k) {
+    if (['ArrowDown', 'PageDown', ' '].includes(k)) { scrollBy({ top: H * 0.85, behavior: 'smooth' }); return true; }
+    if (['ArrowUp', 'PageUp'].includes(k)) { scrollBy({ top: -H * 0.85, behavior: 'smooth' }); return true; }
+    return false;
+  }
+  addEventListener('keydown', e => { if (key(e.key)) e.preventDefault(); });
+  addEventListener('message', e => { if (e.source === window.parent && e.data && e.data.mind === 'key') key(e.data.key); });
+  document.addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (!a || !inFrame) return; e.preventDefault(); window.parent.postMessage({ mind: 'go', id: a.dataset.go }, '*'); });
+  $('#home').addEventListener('click', e => { if (inFrame) { e.preventDefault(); window.parent.postMessage({ mind: 'go', id: 'home' }, '*'); } });
+  let curCh = '';
+  function chapterAt() {
+    const y = scrollY + 4; let c = 'Why';                      // chapters overlap: a scene starts where the last one ends
+    for (const s of $$('[data-ch]')) if (s.offsetTop <= y) c = s.dataset.ch;
+    if (c === curCh) return; curCh = c;
+    for (const li of chap.children) { const on = li.firstChild.dataset.c === c; li.classList.toggle('cur', on); li.firstChild.setAttribute('aria-current', on); }
+  }
+
+  /* ---------- the cast ---------- */
+  const cards = Object.fromEntries($$('.card').map(el => [el.dataset.k, el]));
+  // stake (0–1): how much the dots gather; dim: which ruler; row: place in its column
+  const CAST = [
+    { k: 'terms',   stake: .72, dim: 2, row: 0 },
+    { k: 'cookies', stake: .55, dim: 1, row: 1 },
+    { k: 'ai',      stake: .95, dim: 0, row: 0, skip: true },
+    { k: 'pay',     stake: .8,  dim: 0, row: 1 },
+    { k: 'loc',     stake: .62, dim: 2, row: 1 },
+    { k: 'repost',  stake: .5,  dim: 1, row: 0 },
+  ];
+  CAST.forEach((c, i) => { c.el = cards[c.k]; c.i = i; c.el.style.zIndex = 20 - i; c.target = c.el.querySelector('.t'); c.cost = c.el.querySelector('.cost'); });
+  const like = cards.like, finger = $('#finger');
+  const vbItems = [...$('#vb').children];
+  const h = [$('#h0'), $('#h1'), $('#h2')], dims = [$('#d0'), $('#d1'), $('#d2')];
+  const eq = $('#eq'), capL = $('#cl'), capR = $('#cr'), posEl = $('#pos');
+
+  /* the three questions as small diagrams; v is how much of it there is (0 → 1)
+     irreversibility: the way back is cut short; reach: rings of dots spread out; permanence: the bar runs on */
+  const B3 = '#1E4BE2', LN3 = 'rgba(30,75,226,.2)';
+  function icon3(i, v) {
+    if (i === 0) {
+      const f = 1 - 0.58 * v, t = f, x = (1 - t) * (1 - t) * 104 + 2 * (1 - t) * t * 59 + t * t * 14, y = (1 - t) * (1 - t) * 32 + 2 * (1 - t) * t * 4 + t * t * 32;
+      const xo = R(v, 0.45, 0.8), ho = 1 - R(v, 0.05, 0.25);
+      return `<circle cx="14" cy="44" r="3.5" fill="${B3}"/><path d="M14 44 H104" stroke="${B3}" stroke-width="2.5"/><path d="M97 37 L104 44 L97 51" fill="none" stroke="${B3}" stroke-width="2.5" stroke-linejoin="round"/>`
+        + `<path d="M104 32 Q59 4 14 32" pathLength="100" fill="none" stroke="${B3}" stroke-width="1.6" stroke-dasharray="${(f * 100).toFixed(1)} 200" opacity=".55"/>`
+        + `<path d="M21 28 L14 32 L18 39" fill="none" stroke="${B3}" stroke-width="1.6" opacity="${(0.55 * ho).toFixed(2)}"/>`
+        + `<path d="M${x - 5} ${y - 5} L${x + 5} ${y + 5} M${x + 5} ${y - 5} L${x - 5} ${y + 5}" stroke="${B3}" stroke-width="2.2" opacity="${xo.toFixed(2)}"/>`;
+    }
+    if (i === 1) {
+      let o = `<circle cx="60" cy="30" r="4" fill="${B3}"/>`;
+      for (let k = 1; k <= 3; k++) {
+        const a = R(v * 3, k - 1, k), n = 6 * k, r = 9 * k;
+        if (a < 0.01) continue;
+        for (let j = 0; j < n; j++) { const th = j / n * 6.2832 + k; o += `<circle cx="${(60 + Math.cos(th) * r * 1.9).toFixed(1)}" cy="${(30 + Math.sin(th) * r).toFixed(1)}" r="${(2.6 - 0.4 * k) * a}" fill="${B3}"/>`; }
+      }
+      return o;
+    }
+    const w = 10 + 92 * v;
+    return `<path d="M8 40 H112" stroke="${LN3}" stroke-width="1.5"/>` + [8, 42, 76, 110].map(x => `<path d="M${x} 34 V46" stroke="${LN3}" stroke-width="1.5"/>`).join('')
+      + `<rect x="8" y="36" width="${w.toFixed(1)}" height="8" rx="4" fill="${B3}"/>`;
+  }
+  const dimIco = dims.map(d => d.querySelector('.ico3')), dimV = [-1, -1, -1];
+  const ask = $('#ask'), mindw = $('#mindw'), tl = $('#tl'), tlItems = [...tl.children], claim = $('#claim');
+
+  /* claim: words that arrive with the scroll */
+  (() => {
+    let i = 0;
+    for (const n of [...claim.childNodes]) {
+      if (n.nodeType === 3) {
+        const f = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach(s => { if (!s) return; if (/^\s+$/.test(s)) f.append(' '); else { const w = document.createElement('span'); w.className = 'w'; w.dataset.i = i++; w.textContent = s; f.append(w); } });
+        n.replaceWith(f);
+      } else { n.classList.add('w'); n.dataset.i = i++; }
+    }
+  })();
+  const claimW = [...claim.querySelectorAll('.w')];
+
+  /* the wheel: before we … turns with the scroll */
+  const WORDS = ['scroll', 'tap', 'accept', 'allow', 'pay', 'share', 'repost', 'agree', 'send'];
+  const wheel = $('#wheel'), win = wheel.firstElementChild;
+  win.innerHTML = WORDS.map(w => `<span>${w}?</span>`).join('');   // the question mark travels with its word, so the line never shifts
+  const wItems = [...win.children];
+
+  /* ---------- Evidence: the nine researched moments (research/high-stakes-moments.md) ----------
+     x: how frictionless today (0 = many deliberate steps, 1 = one tap or nothing at all)
+     y: how much is at stake (0 = little, 1 = a lot). A draft placement, to be adjusted by hand.
+     side: which side the label sits on. on: one of the moments the four pieces take on. */
+  const MOMENTS = [
+    { n: '01', name: 'Terms of service',        x: .86, y: .78, side: 'l', on: true },
+    { n: '02', name: 'Cookie consent',          x: .90, y: .50, side: 'l', on: true },
+    { n: '03', name: 'Location prompt',         x: .66, y: .55, side: 'l' },
+    { n: '04', name: 'AI training, on by default', x: .95, y: .93, side: 'l', on: true },
+    { n: '05', name: 'Posting publicly',        x: .36, y: .72, side: 'r' },
+    { n: '06', name: 'Reposting a friend',      x: .96, y: .62, side: 'l', on: true },
+    { n: '07', name: 'Pay later',               x: .62, y: .86, side: 'l' },
+    { n: '08', name: 'Deleting an account',     x: .20, y: .64, side: 'r' },
+    { n: '09', name: 'Live location',           x: .74, y: .69, side: 'r', on: true },
+    // for scale: just as easy, almost nothing at stake (the other side of the balance in Why)
+    { n: '', name: 'Liking a photo',            x: .96, y: .10, side: 'l', ref: true },
+  ];
+  const ev = $('#evidence'), mx = $('#mx'), quad = $('#quad');
+  const axx = $('#axx'), axy = $('#axy'), axl = [$('#alx'), $('#aly')], e0 = $('#e0');
+  for (const m of MOMENTS) {
+    m.el = document.createElement('div');
+    m.el.className = 'mo' + (m.side === 'l' ? ' l' : '') + (m.ref ? ' ref' : '');
+    m.el.innerHTML = `<i></i><span>${m.name}</span>`;
+    m.el.style.left = (m.x * 100) + '%'; m.el.style.top = ((1 - m.y) * 100) + '%';
+    mx.append(m.el);
+  }
+
+  /* ---------- layout: where everything sits in each phase ---------- */
+  let P = {};
+  function layout() {
+    const gut = Math.max(20, W * 0.06), cw = W - 2 * gut;
+    const s = mob ? 0.62 : Math.min(1, W / 1300);
+    const mRow = d => H * 0.25 + d * H * 0.235;            // phone: top of each question's row
+    const cols = mob ? [gut + cw * 0.25, gut + cw * 0.75] : [gut + cw / 6, gut + cw / 2, gut + cw * 5 / 6];
+    const rowsA = mob ? [H * 0.42, H * 0.61, H * 0.8] : [H * 0.53, H * 0.78];
+    P = { gut, s,
+      grid: i => mob ? [cols[i % 2], rowsA[Math.floor(i / 2)]] : [cols[i % 3], rowsA[Math.floor(i / 3)]],
+      col: (d, r) => mob ? [r ? cols[1] : cols[0], mRow(d) + 98] : [cols[d], H * (r ? 0.78 : 0.56)],
+      dim: d => mob ? [gut, mRow(d)] : [cols[d] - 124 * s, H * 0.25],
+      panL: W * (mob ? 0.28 : 0.3), panR: W * (mob ? 0.72 : 0.7),
+      stack: mob ? [W / 2, H * 0.36] : [W * 0.62, H * 0.34], ss: mob ? 1.15 : Math.min(1.95, W / 740),
+      // the cards: under each question, two to a column, hung from their top edges
+      colX: (d, r) => mob ? cols[r] : cols[d], rowTop: d => mob ? mRow(d) + 54 : H * 0.47, sB: mob ? 0.52 : s,
+      // two taps, side by side, equal
+      eqY: H * (mob ? 0.5 : 0.52), es: mob ? 0.9 : Math.min(1.5, W / 960),
+    };
+    // each card's own height; in the stack the layers beneath are trimmed to the top card's height
+    for (const c of CAST) c.el.style.height = '';
+    for (const c of CAST) c.h = c.el.offsetHeight;
+    wheel.style.width = Math.max(...wItems.map(it => it.offsetWidth)) + 'px';
+    // Evidence: the matrix, the full width
+    const mw = mob ? W - 2 * gut - 8 : W - 2 * gut, mh = mob ? H * 0.5 : H * 0.5;
+    const ml = gut + (mob ? 4 : 0), mt = mob ? H * 0.3 : H * 0.36;
+    Object.assign(mx.style, { left: ml + 'px', top: mt + 'px', width: mw + 'px', height: mh + 'px' });
+    drawWord();
+    layoutG();
+  }
+
+  /* ---------- the field ---------- */
+  const spots = [];   // up to 8: [x, y, rx, ry, strength, spread, fill]
+  const quiets = [];  // up to 10: [x0, y0, x1, y1, amount] where the dots give way to text
+  let flood = 0, wordOn = 0;
+
+  /* ---------- one frame of the story ---------- */
+  function place(el, x, y, sc, o) {
+    el.style.transform = `translate(${x - el.offsetWidth / 2}px, ${y - el.offsetHeight / 2}px) scale(${sc})`;
+    el.style.opacity = o; el.style.visibility = o < 0.005 ? 'hidden' : 'visible';
+  }
+  function fade(el, o, dy = 0) {
+    el.style.opacity = o; el.style.visibility = o < 0.005 ? 'hidden' : 'visible';
+    el.style.transform = `translateY(${(1 - o) * 14 + dy}px)`; el.style.filter = o > 0.99 ? 'none' : `blur(${(1 - o) * 6}px)`;
+  }
+  function ring(el, s, spread, pad = 1.12, fill = 0) {
+    if (s < 0.004 || spots.length >= 8) return;
+    const r = el.getBoundingClientRect(); if (!r.width) return;
+    spots.push([r.left + r.width / 2, r.top + r.height / 2, r.width / 2 * pad + 6, r.height / 2 * (pad + 0.08) + 6, s, spread, fill]);
+  }
+  // a soft glow under a word: small dots, so the word stays readable
+  function quiet(el, a, pad = 10) {
+    if (a < 0.01 || quiets.length >= 10) return;
+    const r = el.getBoundingClientRect(); if (!r.width) return;
+    quiets.push([r.left - pad, r.top - pad, r.right + pad, r.bottom + pad, a]);
+  }
+  const glow = (el, s, spread = 0.7) => ring(el, s, spread, 1.0, 1);
+
+  function frame(t) {
+    spots.length = 0; quiets.length = 0;
+    const { s } = P, tb = t - SHIFT;
+
+    /* phase A: one card; each layer lifts away as you scroll, and the verb above changes with it */
+    const L = (t - 0.1) / 0.3;                     // one layer per ~0.3 screen of scroll
+    let S = 0;                                     // how many layers have lifted away (smooth)
+    for (let i = 0; i < CAST.length - 1; i++) S += R(L, i + 0.62, i + 1.0);
+    vbItems.forEach((el, j) => {
+      const d = j - S, o = clamp(1 - Math.abs(d) * 1.6);
+      el.style.opacity = o; el.style.visibility = o < 0.005 ? 'hidden' : 'visible';
+      el.style.transform = `translateY(${d * 0.45}em)`; el.style.filter = o > 0.99 ? 'none' : `blur(${(1 - o) * 5}px)`;
+    });
+
+    /* headlines */
+    fade(h[0], 1 - R(tb, 0.92, 1.04));
+    fade(h[1], R(tb, 1.12, 1.26) * (1 - R(tb, 1.96, 2.08)));
+    fade(h[2], R(tb, 2.72, 2.92) * (1 - R(tb, 3.22, 3.38)));
+    h.forEach(el => quiet(el, +el.style.opacity));
+
+    /* the stack → three rulers → the balance */
+    const inStack = tb < 1.0;
+    const k0 = Math.min(CAST.length - 1, Math.floor(S)), k1 = Math.min(CAST.length - 1, k0 + 1);
+    const topH = lerp(CAST[k0].h, CAST[k1].h, S - k0);          // the height of whatever is on top right now
+    let fx = 0, fy = 0, fo = 0, press = 0;
+    for (const c of CAST) {
+      const i = c.i, d = i - S;
+      // A: in the stack, hung from its top edge (d ≥ 0 waiting beneath, d < 0 lifting away)
+      const hh = d > 0 ? lerp(c.h, topH, Math.min(1, d)) : c.h;
+      c.el.style.height = inStack && d > 0 ? hh + 'px' : '';
+      let ax = P.stack[0], asc = P.ss, ao, blur = 0, ay;
+      if (d >= 0) { asc *= 1 - d * 0.045; ay = P.stack[1] - d * 13 + hh * asc / 2; ao = clamp(3 - d); }
+      else { const e = -d; ay = P.stack[1] - e * (hh * asc * 0.55 + 40) + hh * asc / 2; asc *= 1 + e * 0.03; ao = 1 - R(e, 0.35, 1); blur = R(e, 0.35, 1) * 4; }
+      // B: the cards fan out from the stack into the three columns; each opens to show what it costs
+      const open = R(tb, 1.38 + c.dim * 0.12, 1.6 + c.dim * 0.12) * (1 - R(tb, 2.0, 2.14));
+      c.cost.style.setProperty('--o', open.toFixed(3));
+      const above = CAST.find(o => o.dim === c.dim && o.row === 0);
+      const sB = P.sB, top = P.rowTop(c.dim) + (c.row && !mob ? above.el.offsetHeight * sB + 18 : 0);   // phone: the two sit side by side
+      const bx = P.colX(c.dim, c.row), by = top + c.el.offsetHeight * sB / 2;
+      const m = R(tb, 1.02 + i * 0.03, 1.36 + i * 0.03);
+      let x = lerp(ax, bx, m), y = lerp(ay, by, m), sc = lerp(asc, sB, m), o = lerp(ao, 1, m);
+      // C: the terms leave their column and sit beside a like, the same size
+      if (c.k === 'terms') {
+        const k = R(tb, 2.2, 2.5);
+        x = lerp(x, P.panR, k); y = lerp(y, P.eqY, k); sc = lerp(sc, P.es, k);
+        o *= 1 - R(tb, 3.22, 3.4);
+      } else o *= 1 - R(tb, 2.08 + i * 0.02, 2.28 + i * 0.02);
+      place(c.el, x, y, sc, o);
+      c.el.style.filter = blur * (1 - m) > 0.05 ? `blur(${blur * (1 - m)}px)` : 'none';
+      c.target.classList.toggle('pressed', !c.skip && L > i + 0.35);
+      // the finger comes to each layer and acts; it skips the setting that was already on by default
+      if (!c.skip && L > i + 0.05 && L < i + 0.72 && m < 0.01) {
+        const r = c.target.getBoundingClientRect();
+        fx = r.left + r.width / 2; fy = r.top + r.height / 2;
+        fo = R(L, i + 0.05, i + 0.18) * (1 - R(L, i + 0.58, i + 0.72));
+        press = R(L, i + 0.28, i + 0.35) * (1 - R(L, i + 0.38, i + 0.46));
+      }
+    }
+    if (fo) {
+      if (!fingerPos[0]) { fingerPos[0] = fx; fingerPos[1] = fy; }
+      fingerPos[0] = lerp(fingerPos[0], fx, 0.25); fingerPos[1] = lerp(fingerPos[1], fy, 0.25);
+    }
+    finger.style.opacity = fo;
+    finger.style.transform = `translate(${fingerPos[0]}px, ${fingerPos[1]}px) scale(${1 - press * 0.18})`;
+
+    dims.forEach((d, i) => {
+      const [x, y] = P.dim(i); const o = R(tb, 1.14 + i * 0.06, 1.32 + i * 0.06) * (1 - R(tb, 1.96, 2.08)); d.style.left = x + 'px'; d.style.top = y + 'px'; fade(d, o); quiet(d, o);
+      // each diagram fills as its column opens: all six actions are high on what they ask
+      const v = R(tb, 1.38 + i * 0.12, 1.75 + i * 0.12);
+      if (o > 0.005 && Math.abs(v - dimV[i]) > 0.004) { dimV[i] = v; dimIco[i].innerHTML = icon3(i, v); }
+    });
+
+    // two taps, side by side: the same size, the same gesture, an equals sign between them
+    const lk = R(tb, 2.26, 2.5), lo = lk * (1 - R(tb, 3.22, 3.4));
+    place(like, P.panL, P.eqY + (1 - lk) * 30, P.es, lo);
+    place(eq, W / 2, P.eqY, 1, R(tb, 2.32, 2.52) * (1 - R(tb, 3.22, 3.4)));
+    const cy = P.eqY + Math.max(like.offsetHeight, cards.terms.offsetHeight) * P.es / 2 + 30;
+    for (const [el, x, a] of [[capL, P.panL, 2.58], [capR, P.panR, 2.66]]) {
+      const o = R(tb, a, a + 0.2) * (1 - R(tb, 3.22, 3.38));
+      el.style.opacity = o; el.style.visibility = o < 0.005 ? 'hidden' : 'visible';
+      el.style.transform = `translate(${x - el.offsetWidth / 2}px, ${cy + (1 - o) * 12}px)`;
+      quiet(el, o);
+    }
+
+    /* how do we mind … before we [wheel] */
+    const ao = R(tb, 3.42, 3.62) * (1 - R(tb, 4.56, 4.72));
+    ask.style.opacity = ao; ask.style.visibility = ao < 0.005 ? 'hidden' : 'visible';
+    ask.style.transform = `translateY(calc(-50% + ${(1 - ao) * 16}px))`;
+    mindw.style.setProperty('--u', R(tb, 3.6, 3.85).toFixed(3));
+    const raw = clamp((tb - 3.7) / 0.8) * (WORDS.length - 1), base = Math.floor(raw), frac = ease(ease(raw - base));
+    const idx = base + frac;
+    wItems.forEach((el, i) => {
+      const d = i - idx, a = Math.abs(d);
+      el.style.transform = `translateY(${d * 0.82}em) scale(${1 - Math.min(a, 1) * 0.38})`;
+      el.style.opacity = a > 1.4 ? 0 : 1 - Math.min(a, 1) * 0.8;
+    });
+    for (const l of ask.children) quiet(l, ao, 6);
+
+    /* the word, made of the field, and its senses over time */
+    wordOn = R(tb, 4.66, 5.05) * (1 - R(tb, 6.05, 6.3));      // gone while the flood covers it, so it does not return after
+    const tlo = 1 - R(tb, 5.7, 5.86);
+    tl.style.top = (mob ? H * 0.58 : H * 0.76) + 'px';
+    tl.style.setProperty('--d', (R(tb, 4.9, 5.55) * tlo).toFixed(3));
+    tlItems.forEach((li, k) => { const o = R(tb, 4.95 + k * 0.1, 5.1 + k * 0.1) * tlo; li.style.opacity = o; li.style.transform = `translateY(${(1 - o) * 8}px)`; });
+    tl.style.visibility = R(tb, 4.9, 4.95) * tlo < 0.005 ? 'hidden' : 'visible';
+    tlItems.forEach(li => quiet(li, clamp(+li.style.opacity * 2), 8));
+    const pv = R(tb, 4.8, 5.05) * (1 - R(tb, 5.7, 5.86)); posEl.style.opacity = pv; posEl.style.visibility = pv < 0.005 ? 'hidden' : 'visible';
+
+    /* the claim: the dots grow until they merge, and MIND speaks */
+    flood = R(tb, 5.8, 6.3) * (1 - R(tb, 7.05, 7.35));
+    document.body.classList.toggle('flooded', flood > 0.85);
+    claimW.forEach(w => { const j = +w.dataset.i; const o = R(tb, 6.18 + j * 0.02, 6.34 + j * 0.02) * (1 - R(tb, 7.02, 7.16)); w.style.opacity = o; w.style.filter = o > 0.99 ? 'none' : `blur(${(1 - o) * 8}px)`; w.style.transform = `translateY(${(1 - o) * 0.14}em)`; });
+    claim.style.visibility = tb > 6.1 && tb < 7.2 ? 'visible' : 'hidden';
+    claim.style.transform = 'translateY(-50%)';
+
+    $('#hint').style.opacity = 1 - R(t, 0.02, 0.12);
+  }
+  const fingerPos = [0, 0];
+
+  /* Evidence: the axes draw, the nine moments arrive, and the dots gather in the top right */
+  function frameE(tE) {
+    const ax = R(tE, 0.15, 0.5);
+    axx.style.transform = `scaleX(${ax})`; axy.style.transform = `scaleY(${ax})`;
+    axl.forEach(el => { el.style.opacity = R(tE, 0.3, 0.45); });
+    for (const el of mx.querySelectorAll('.mid')) el.style.opacity = R(tE, 0.3, 0.45);
+    const hi = R(tE, 0.95, 1.2);
+    MOMENTS.forEach((m, k) => {
+      const o = R(tE, 0.35 + k * 0.05, 0.5 + k * 0.05) * (m.on ? 1 : 1 - hi * 0.7);
+      m.el.style.opacity = o; m.el.style.visibility = o < 0.005 ? 'hidden' : 'visible';
+      m.el.style.filter = o > 0.99 || !m.on && hi > 0.99 ? 'none' : `blur(${(1 - R(tE, 0.35 + k * 0.05, 0.5 + k * 0.05)) * 5}px)`;
+      m.el.classList.toggle('on', !!m.on && hi > 0.5);
+      quiet(m.el.lastElementChild, hi * 0.9, 3);
+    });
+    fade(e0, R(tE, 0.02, 0.2)); quiet(e0, +e0.style.opacity);
+  }
+
+  // opacity for an element centred on its own top: 50%
+  function fadeMid(el, o) {
+    el.style.opacity = o; el.style.visibility = o < 0.005 ? 'hidden' : 'visible';
+    el.style.transform = `translateY(calc(-50% + ${(1 - o) * 14}px))`; el.style.filter = o > 0.99 ? 'none' : `blur(${(1 - o) * 6}px)`;
+  }
+
+  /* ---------- The edge: one photo, three layers; it zooms into the paving and becomes dots; then blue ----------
+     The photo shows all three layers of the edge at once (research/platform-edge-1210.md):
+     feel, the raised dots underfoot; see, the yellow line and the painted words; cross, the gap. */
+  const gH = [0, 1, 2, 3].map(i => $('#g' + i)), gk = $('#gk');
+  const ebox = $('#ebox'), ezoom = $('#ezoom'), edots = $('#edots'), ecap = $('#ecap'), eleads = $('#eleads');
+  const lays = [0, 1, 2].map(i => $('#ly' + i)), gs1 = $('#gs1'), gs3 = $('#gs3'), iso = $('#iso'), isoF = [...iso.children];
+  const grade = $('#grade'), gpills = [...grade.children];
+  // where each layer is in the photo (0–1 of the square), and the patch of paving the photo zooms into
+  const SPOT = [[0.15, 0.86], [0.355, 0.64], [0.5, 0.82]], PAVE = [0.17, 0.83], ZOOM = 3.4;
+  const GSTAKE = [1 / 6, 4 / 6, 1], GPOS = [[0.3, 0.2], [0.66, 0.47], [0.4, 0.78]];   // where each pill sits in the box                  // Like, Share location, Train AI on my posts (the stakes Mind your hover uses)
+  eleads.innerHTML = [0, 1, 2].map(() => '<circle class="o" r="15"/><circle r="15"/>').join('');
+  const leadEls = [0, 1, 2].map(i => [...eleads.children].slice(i * 2, i * 2 + 2)), tags = [0, 1, 2].map(i => $('#tg' + i));
+  let EB = { x: 0, y: 0, s: 1 }, dotsKey = '';
+  function layoutG() {
+    const s = mob ? W - 2 * P.gut : Math.min(H * 0.62, W * 0.4);
+    EB = { s, x: mob ? P.gut : W - P.gut - s, y: mob ? H * 0.44 : H * 0.57 - s / 2 };
+    Object.assign(ebox.style, { left: EB.x + 'px', top: EB.y + 'px', width: s + 'px', height: s + 'px' });
+    edots.width = Math.round(s * Math.min(2, devicePixelRatio || 1)); edots.height = edots.width;
+    ecap.style.left = EB.x + 'px'; ecap.style.top = (EB.y + s + 12) + 'px';
+    lays.forEach((el, i) => { el.style.left = P.gut + 'px'; el.style.top = (mob ? H * 0.2 + i * 0 : H * 0.5 + i * H * 0.12) + 'px'; });
+    for (const el of [gs1, gs3]) el.style.left = P.gut + 'px';
+    dotsKey = '';
+  }
+  // the dots: an offset grid like the paving; then each dot grows with how much is at stake nearby
+  function drawDots(m) {
+    const key = m.toFixed(3); if (key === dotsKey) return; dotsKey = key;
+    const g = edots.getContext('2d'), d = edots.width / EB.s;
+    g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#fff'; g.fillRect(0, 0, EB.s, EB.s); g.fillStyle = '#1E4BE2';
+    const pr = gpills.map(el => { const r = el.getBoundingClientRect(); return [r.left - EB.x, r.top - EB.y, r.right - EB.x, r.bottom - EB.y]; });
+    const pitch = Math.max(11, EB.s / 34), r0 = pitch * 0.2;
+    g.beginPath();
+    for (let row = 0, y = pitch / 2; y < EB.s + pitch; row++, y += pitch * 0.866) {
+      for (let x = (row % 2 ? pitch / 2 : 0); x < EB.s + pitch; x += pitch) {
+        let ink = 0;
+        pr.forEach(([x0, y0, x1, y1], i) => {
+          const dx = Math.max(x0 - x, 0, x - x1), dy = Math.max(y0 - y, 0, y - y1), dd = Math.hypot(dx, dy);
+          const sig = pitch * (0.6 + 3.4 * GSTAKE[i]);
+          ink = Math.max(ink, GSTAKE[i] * Math.exp(-(dd * dd) / (2 * sig * sig)));
+        });
+        const r = lerp(r0, pitch * (0.06 + 0.5 * Math.sqrt(ink)), m);
+        if (r < 0.35) continue;
+        g.moveTo(x + r, y); g.arc(x, y, r, 0, 6.2832);
+      }
+    }
+    g.fill();
+  }
+  function frameG(t) {
+    gH.forEach(el => { el.style.maxWidth = mob ? 'none' : '9em'; });
+    fade(gk, R(t, 0.02, 0.2) * (1 - R(t, 2.0, 2.15)));
+    const oh = [R(t, 0.02, 0.2) * (1 - R(t, 2.0, 2.15)), R(t, 2.15, 2.3) * (1 - R(t, 3.3, 3.45)), R(t, 3.45, 3.6) * (1 - R(t, 4.55, 4.7)),
+      R(t, 4.7, 4.85)];
+    gH.forEach((el, i) => { fade(el, oh[i]); });
+    // the photo, then the zoom into the paving, then the dots
+    const ob = R(t, 0.08, 0.3) * (1 - R(t, 4.55, 4.75));
+    show(ebox, ob);
+    const k = R(t, 2.1, 2.75), z = lerp(1, ZOOM, k), S = EB.s;
+    const px = PAVE[0] * S, py = PAVE[1] * S, tx = lerp(px, S / 2, k) - px * z, ty = lerp(py, S / 2, k) - py * z;
+    ezoom.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`;
+    const c = R(t, 2.8, 3.15); edots.style.opacity = c;
+    const go = R(t, 3.4, 3.6) * (1 - R(t, 4.55, 4.75));
+    gpills.forEach((el, i) => { el.style.opacity = go; });
+    grade.style.visibility = go < 0.005 ? 'hidden' : 'visible';
+    grade.style.opacity = go;
+    gpills.forEach((el, i) => { el.style.transform = `translate(${EB.x + GPOS[i][0] * S - el.offsetWidth / 2}px, ${EB.y + GPOS[i][1] * S - el.offsetHeight / 2}px)`; });
+    if (c > 0.005 && ob > 0.005) drawDots(R(t, 3.5, 3.95));
+    show(ecap, ob * (1 - R(t, 2.0, 2.15)));
+    // the three layers, marked on the photo one by one as each is named
+    lays.forEach((el, i) => {
+      const o = R(t, 0.4 + i * 0.45, 0.6 + i * 0.45) * (1 - R(t, 1.95, 2.1));
+      fade(el, o);
+      const [c0, c1] = leadEls[i], x1 = EB.x + SPOT[i][0] * S, y1 = EB.y + SPOT[i][1] * S;
+      for (const cc of [c0, c1]) { cc.setAttribute('cx', x1); cc.setAttribute('cy', y1); cc.setAttribute('r', lerp(26, 15, o)); }
+      c0.style.opacity = o * 0.85; c1.style.opacity = o;
+      const tg = tags[i]; tg.style.transform = `translate(${x1 + 22}px, ${y1 - tg.offsetHeight / 2}px)`;
+      tg.style.opacity = o; tg.style.visibility = o < 0.005 ? 'hidden' : 'visible';
+    });
+    // each line sits just under its headline
+    gs1.style.top = (gH[1].offsetTop + gH[1].offsetHeight + 36) + 'px'; gs3.style.top = (gH[3].offsetTop + gH[3].offsetHeight + 36) + 'px';
+    fade(gs1, R(t, 2.5, 2.7) * (1 - R(t, 3.3, 3.45)));
+    // blue: the three kinds of sign, each in its own colour; blue is the one that tells you what to do
+    const oi = R(t, 4.7, 4.9);
+    place(iso, mob ? W / 2 : W * 0.7, mob ? H * 0.66 : H * 0.56, mob ? 0.9 : 1, oi);
+    isoF.forEach((f, i) => { const o = R(t, 4.75 + i * 0.18, 4.95 + i * 0.18); f.style.opacity = o; f.style.color = i < 2 ? 'var(--fg2)' : 'var(--blue)'; f.style.transform = `translateY(${(1 - o) * 10}px)`; });
+    fade(gs3, R(t, 5.25, 5.45));
+  }
+
+  /* ---------- Mind your hover. Mind your click. Mind your scroll. ---------- */
+  const gestL = [...$('#gest').children], second = $('#second');
+  function frameL(t) {
+    gestL.forEach((el, i) => { const o = R(t, 0.02 + i * 0.4, 0.24 + i * 0.4); el.style.opacity = o; el.style.filter = o > 0.99 ? 'none' : `blur(${(1 - o) * 6}px)`; el.style.transform = `translateY(${(1 - o) * 12}px)`; });
+    $('#gest').style.transform = 'translateY(-50%)';
+    // then the three give way to what they add up to, in the middle
+    const out = R(t, 1.25, 1.4);
+    $('#gest').style.opacity = 1 - out; $('#gest').style.visibility = out > 0.995 ? 'hidden' : 'visible';
+    const o = R(t, 1.45, 1.65); second.style.opacity = o; second.style.visibility = o < 0.005 ? 'hidden' : 'visible';
+    second.style.filter = o > 0.99 ? 'none' : `blur(${(1 - o) * 6}px)`;
+    second.style.transform = `translate(-50%, calc(-50% + ${(1 - o) * 14}px))`;
+  }
+
+  /* ---------- Who decides what matters? ----------
+     Every chapter's first words appear once its stage has pinned (t ≥ 0), the same way everywhere. */
+  const qs = [0, 1].map(i => $('#q' + i));
+  function frameD(t) {
+    fadeMid(qs[0], R(t, 0.02, 0.22)); quiet(qs[0], +qs[0].style.opacity);
+    const el = qs[1], o = R(t, 0.35, 0.6);
+    el.style.left = (mob ? W * 0.06 : W * 0.58) + 'px'; el.style.top = (mob ? H * 0.56 : H * 0.62) + 'px';
+    fade(el, o); quiet(el, o);
+  }
+
+  /* ---------- How: introducing the minding algorithm ----------
+     The formula stays at the top. Stake branches into the three questions, each with its diagram, filled to the answer.
+     Four actions pass through it; then it is yours: name an action and tap the numbers.
+     Then minded: what you have already given by reading or holding takes weight away. */
+  const M = window.Minding;
+  const kick = $('#kick'), fxEl = $('#fx'), fT = { s: $('#fs'), m: $('#fm'), w: $('#fw') };
+  const tree = $('#tree'), branches = [...tree.children], fns = $('#fns'), arow = $('#arow'), nnote = $('#nnote');
+  const actEls = [...$('#acts').children], acts = $('#acts');
+  const hpS = $('#hpS'), hsay = $('#hsay'), mbar = $('#mbar'), lmEl = $('#lm'), lwEl = $('#lw');
+  const ACTS = [[0, 1, 0], [0, 2, 1], [1, 2, 1], [2, 2, 2]];      // Like, Repost, Share location, Train AI (as the prototypes score them)
+  const YOURS = 2.35;                                             // from here on, the action is yours to name
+  let mindedMax = 0, cur = [1, 1, 1], lastKey = '';
+  function show(el, o) { el.style.opacity = o; el.style.visibility = o < 0.005 ? 'hidden' : 'visible'; el.style.filter = o > 0.99 ? 'none' : `blur(${(1 - o) * 6}px)`; }
+  // draw the three factors at their current values (buttons, diagrams, the stake they add up to)
+  function drawFactors(v) {
+    const key = v.map(x => x.toFixed(2)).join(); if (key === lastKey) return; lastKey = key;
+    scRows.forEach((row, q) => {
+      row.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === Math.round(v[q])));
+      row.querySelector('.ico3').innerHTML = icon3(q, v[q] / 2);
+    });
+    const st = (v[0] + v[1] + v[2]) / 6;
+    $('#vnum').textContent = st.toFixed(2); $('#vband').textContent = M.BANDS[M.band(st)];
+  }
+  function frameH(t) {
+    const oi = R(t, 0.02, 0.22);
+    fade(kick, oi); fade(fxEl, oi); quiet(fxEl, oi); quiet(kick, oi);
+    fT.s.classList.toggle('lit', t > 0.4); fT.m.classList.toggle('lit', t > 3.3); fT.w.classList.toggle('lit', t > 4.3);
+    fT.s.style.setProperty('--u', (R(t, 0.4, 0.65) * (1 - R(t, 3.2, 3.3))).toFixed(3));
+    fT.m.style.setProperty('--u', (R(t, 3.3, 3.55) * (1 - R(t, 4.25, 4.35))).toFixed(3));
+    fT.w.style.setProperty('--u', R(t, 4.3, 4.55).toFixed(3));
+
+    // stake branches into its three questions: the formula glides until stake sits over the middle one, so the
+    // bracket is even; it glides back for minded
+    const out = 1 - R(t, 3.05, 3.2);
+    const gx = (fns.offsetLeft + fns.offsetWidth / 2) - (fxEl.offsetLeft + fT.s.offsetLeft + fT.s.offsetWidth / 2);
+    const glide = (gx * R(t, 0.3, 0.55) * (1 - R(t, 3.05, 3.3))).toFixed(1) + 'px 0';
+    fxEl.style.translate = glide; kick.style.translate = glide;
+    const sr = fT.s.getBoundingClientRect(), x0 = sr.left + sr.width / 2, y0 = sr.bottom + 16;
+    const d = R(t, 0.45, 0.8);
+    branches.forEach((br, i) => {
+      // a bracket: down from stake, across, down onto each factor's diagram
+      const ic = scRows[i].querySelector('.ico3').getBoundingClientRect(), x1 = ic.left + ic.width / 2, y1 = ic.top - 4;
+      const yb = y0 + (y1 - y0) * 0.5, dx = x1 - x0, k = Math.min(14, Math.abs(dx) / 2, (y1 - yb) / 2), sg = Math.sign(dx);
+      br.setAttribute('d', Math.abs(dx) < 1 ? `M${x0} ${y0} V${y1}`
+        : `M${x0} ${y0} V${yb - k} Q${x0} ${yb} ${x0 + sg * k} ${yb} H${x1 - sg * k} Q${x1} ${yb} ${x1} ${yb + k} V${y1}`);
+      br.setAttribute('pathLength', 100); br.style.strokeDasharray = `${(d * 100).toFixed(1)} 200`;
+    });
+    tree.style.opacity = out; tree.style.visibility = out < 0.005 ? 'hidden' : 'visible';
+    scRows.forEach((row, i) => fade(row, R(t, 0.62 + i * 0.12, 0.82 + i * 0.12) * out));
+    fade(arow, R(t, 0.95, 1.15) * out);
+    if (+arow.style.opacity > 0.005) { scRows.forEach(row => quiet(row, +row.style.opacity, 10)); quiet(arow, +arow.style.opacity, 10); }
+
+    // four actions pass through it, then it is yours
+    const mine = t >= YOURS;
+    if (!mine) {
+      const raw = clamp((t - 1.05) / 1.1) * 3, base = Math.floor(raw), frac = ease(ease(raw - base)), idx = base + frac;
+      actEls.forEach((el, j) => { const dd = j - idx, o = clamp(1 - Math.abs(dd) * 1.6); el.style.opacity = o; el.style.transform = `translateY(${dd * 0.45}em)`; el.style.filter = o > 0.99 ? 'none' : `blur(${(1 - o) * 5}px)`; });
+      const a0 = ACTS[Math.min(3, base)], a1 = ACTS[Math.min(3, base + 1)];
+      cur = [0, 1, 2].map(q => lerp(a0[q], a1[q], frac));
+    } else cur = [own.u, own.r, own.t];
+    if (+arow.style.opacity > 0.005 || +scRows[0].style.opacity > 0.005) drawFactors(cur);
+    const om = R(t, YOURS, YOURS + 0.15);
+    acts.style.opacity = 1 - om; actIn.style.opacity = om; actIn.style.visibility = om < 0.005 ? 'hidden' : 'visible';
+    fns.style.pointerEvents = actIn.style.pointerEvents = mine && out > 0.5 ? 'auto' : 'none';
+    fade(nnote, R(t, YOURS + 0.1, YOURS + 0.3) * out);
+    if (+nnote.style.opacity > 0.005) nnote.style.top = (arow.offsetTop + arow.offsetHeight + 18) + 'px';
+
+    // minded: stake stays, minded rises, the weight left falls
+    const oS = R(t, 3.2, 3.4); show(hpS, oS);
+    if (t < 3.3) mindedMax = 0;
+    mindedMax = Math.max(mindedMax, clamp((t - 3.45) / 0.85) * 0.85);
+    if (oS > 0.005) {
+      const st = (cur[0] + cur[1] + cur[2]) / 6, w = M.weight(st, mindedMax);
+      // one bar, the whole of it the stake: the weight (solid) draws back to the left as the minded share (dots) fills in from the right
+      const BW = mbar.clientWidth, ww = BW * (1 - mindedMax);
+      $('#mw').style.width = ww + 'px'; $('#mm').style.left = ww + 'px';
+      $('#sv').textContent = st.toFixed(2); $('#wv').textContent = w.toFixed(2);
+      const lwx = Math.max(ww / 2, lwEl.offsetWidth / 2); lwEl.style.left = lwx + 'px';
+      const lmx = Math.max(ww + (BW - ww) / 2, lwx + (lwEl.offsetWidth + lmEl.offsetWidth) / 2 + 24);
+      lmEl.style.left = Math.min(lmx, BW - lmEl.offsetWidth / 2) + 'px'; lmEl.style.opacity = R(mindedMax, 0.04, 0.14);
+      quiet(hsay, oS, 12); quiet(mbar, oS, 18);
+    }
+  }
+
+  /* ---------- Try: one weight, three layers; then all three in a real feed ---------- */
+  const hpW = $('#hpW'), hpF = $('#hpF');
+  function frameT(t) {
+    const oW = R(t, 0.02, 0.22) * (1 - R(t, 1.4, 1.55)); show(hpW, oW);
+    if (oW > 0.005) drawSys(0.06 + 0.94 * clamp((t - 0.25) / 1.0));
+    quiet(hpW.querySelector('.bandrow'), oW, 10);
+    hpW.style.pointerEvents = oW > 0.5 ? 'auto' : 'none';
+    const oF = R(t, 1.55, 1.75); show(hpF, oF);
+    hpF.style.pointerEvents = oF > 0.5 ? 'auto' : 'none';
+    quiet(hpF.querySelector('.say'), oF, 14);
+  }
+
+  /* ---------- the last line ---------- */
+  const endh = $('#endh'), fin = $('#fin');
+  function frameEnd(t) { fade(endh, R(t, 0.02, 0.18)); show(fin, R(t, 0.1, 0.25)); }
+
+  const B = '#1E4BE2';
+  const smooth = (e0, e1, x) => { const k = clamp((x - e0) / (e1 - e0)); return k * k * (3 - 2 * k); };
+  let lastSys = -1;
+  // the three prototypes, drawn small, each at the force w gives (as their own pages draw it)
+  function drawSys(w) {
+    if (Math.abs(w - lastSys) < 0.002) return; lastSys = w;
+    const f = M.force(w);
+    drawHoverCard(f, w);
+    // Mind your click (repost/): pressing repost opens a band under the row that says who will see it; the arc is the hold
+    const g = 18 + 52 * f, hold = 0.25 + 0.7 * f, cx = 120, cy = 30, ICO = [
+      'M12 20.5s-7.5-4.6-9.3-9.2A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 9.3 4.7C19.5 15.9 12 20.5 12 20.5z',
+      'M20.5 11.6a8.4 8.4 0 0 1-12.3 7.5L3.5 20.5l1.4-4.5a8.4 8.4 0 1 1 15.6-4.4z',
+      'M4 11V9.5A2.5 2.5 0 0 1 6.5 7H19M16 4l3 3-3 3M20 13v1.5a2.5 2.5 0 0 1-2.5 2.5H5M8 20l-3-3 3-3',
+      'M21 3 3 10.2l7.2 2.8L13 20.5z M21 3 10.2 13'];
+    let s1 = ICO.map((d, i) => `<g transform="translate(${60 + i * 30 - 7.5} ${cy - 7.5}) scale(.625)"><path d="${d}" fill="none" stroke="${B}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`).join('');
+    const a1 = hold * 2 * Math.PI, R0 = 12.5;
+    s1 += `<path d="M${cx} ${cy - R0} A${R0} ${R0} 0 ${hold > 0.5 ? 1 : 0} 1 ${(cx + R0 * Math.sin(a1)).toFixed(2)} ${(cy - R0 * Math.cos(a1)).toFixed(2)}" fill="none" stroke="${B}" stroke-width="1.4" stroke-linecap="round"/>`;
+    const gy = 50;
+    s1 += `<rect x="-40" y="${gy}" width="280" height="${g.toFixed(1)}" fill="${B}"/>`;
+    if (g > 26) s1 += `<g opacity="${smooth(26, 40, g).toFixed(2)}"><text x="100" y="${(gy + g / 2 - 1).toFixed(1)}" text-anchor="middle" fill="#fff" font-family="Geist, sans-serif" font-weight="${Math.round(500 + 100 * f)}" font-size="${(8 + 3 * f).toFixed(1)}" opacity="${(0.55 + 0.45 * f).toFixed(2)}">Repost nora.w’s photo</text>`
+      + `<text x="100" y="${(gy + g / 2 + 8 + 2 * f).toFixed(1)}" text-anchor="middle" fill="#fff" font-family="Geist Mono, monospace" font-size="4.6" opacity="${(0.45 + 0.5 * f).toFixed(2)}">1,204 followers will see it on your profile</text></g>`;
+    $('#sv1').innerHTML = s1;
+    // Mind your scroll (scroll-v2/): the phrases you skim grow; the one line, edge to edge, thickens by what you skipped
+    $$('#sv2 span').forEach(sp => { const mx = +sp.dataset.max; sp.style.fontSize = (1 + (mx - 1) * (0.12 + 0.88 * f)).toFixed(3) + 'em'; });
+    $('#sv2 i').style.height = (1 + 10 * f).toFixed(2) + 'px';
+  }
+  // Mind your hover (final-hover/): halftone rings, one dot per 5 px cell, around a control; heavier, the rings reach
+  // further and sharper, and the drawn cursor is held further off
+  function drawHoverCard(f, w) {
+    const cv = $('#sv0'), r = cv.getBoundingClientRect(); if (!r.width || !r.height) return;
+    const dpr = Math.min(2, devicePixelRatio || 1), CW = r.width, CH = r.height;
+    if (cv.width !== Math.round(CW * dpr) || cv.height !== Math.round(CH * dpr)) { cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr); }
+    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, CW, CH);
+    const bw = Math.min(176, CW * 0.52), bh = 40, bx = (CW - bw) / 2, by = (CH - bh) / 2 + 8, rad = 8;
+    const C = 5, LAM = 46, THIN = Math.pow(LAM / 24, 2), A = 0.15 + 0.85 * f, ph = 0.35 + w * 1.4;
+    const hx = bw / 2, hy = bh / 2, ox = bx + hx, oy = by + hy;
+    x.fillStyle = B;
+    for (let py = C / 2; py < CH; py += C) for (let px = C / 2; px < CW; px += C) {
+      const qx = Math.abs(px - ox) - hx + rad, qy = Math.abs(py - oy) - hy + rad;
+      const sd = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - rad;
+      if (sd < 2) continue;
+      const k = 0.5 + 0.5 * Math.cos(2 * Math.PI * (sd / LAM - ph));
+      const v = A * Math.pow(k, (11 - 8 * f) * THIN) * Math.exp(-sd / (60 * (0.45 + 0.75 * f))) * smooth(2, 6, sd);
+      const m = smooth(0.03, 1, v); if (m <= 0) continue;
+      x.beginPath(); x.arc(px, py, C * 0.58 * Math.sqrt(m), 0, 6.2832); x.fill();
+    }
+    x.beginPath(); x.roundRect(bx, by, bw, bh, rad); x.fill();
+    x.fillStyle = '#fff'; x.font = `500 ${Math.round(bh * 0.36)}px Geist, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('Allow all cookies', ox, oy + 0.5);
+    // the drawn cursor, held off by the push
+    const cxp = bx + bw * 0.78 + 6 * f, cyp = by - 6 - 30 * f;
+    x.save(); x.translate(cxp, cyp); x.beginPath();
+    [[0, 0], [0, 17], [4.4, 13], [7.4, 19.4], [10, 18.3], [7.1, 12], [12.4, 12]].forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b));
+    x.closePath(); x.fillStyle = '#141414'; x.strokeStyle = '#fff'; x.lineWidth = 1.4; x.lineJoin = 'round'; x.fill(); x.stroke(); x.restore();
+  }
+  addEventListener('resize', () => { lastSys = -1; });
+
+  /* ---------- Name an action: simple rules answer the three questions; tap a number to change it ---------- */
+  const RULES = {
+    u: [[2, /\b(delete|erase|permanent|forever|irrevocabl|train|ai\b|sell|biometric|face ?id|fingerprint|dna|screenshot|sign|contract|waive|pay|send money|transfer|contacts|address book)/i],
+        [0, /\b(like|heart|react|save|bookmark|mute|follow|draft|archive|hide)/i], [1, /./]],
+    r: [[2, /\b(public|everyone|strangers?|compan|ad partners|advertis|brokers?|cookies?|track|ai\b|train|terms|agree|third.part|government|employer|post\b|tweet|publish|repost|contacts|address book)/i],
+        [0, /\b(only me|private note|note to self|save|bookmark|draft|mute|hide)/i], [1, /./]],
+    t: [[2, /\b(forever|permanent|license|train|ai\b|terms|agree|history|biometric|dna|screenshot|record|contract|waive|contacts|address book)/i],
+        [0, /\b(like|react|view|look|story|stories|mute|peek|preview)/i], [1, /./]],
+  };
+  const actIn = $('#act'), own = { u: 1, r: 1, t: 1, set: {} };
+  const scRows = [...$('#fns').children];
+  scRows.forEach(row => { row.querySelector('.seg3').innerHTML = [0, 1, 2].map(v => `<button type="button" data-v="${v}" aria-label="${row.querySelector('h3').textContent} ${v}">${v}</button>`).join(''); });
+  const actText = () => actIn.value.trim();
+  function score() { for (const q of ['u', 'r', 't']) if (!own.set[q]) own[q] = actText() ? RULES[q].find(([, re]) => re.test(actText()))[0] : 1; lastKey = ''; }
+  $('#fns').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const q = b.closest('.fn').dataset.q; own[q] = +b.dataset.v; own.set[q] = true; lastKey = ''; });
+  let typing = 0;
+  actIn.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => { own.set = {}; score(); }, 220); });
+  actIn.addEventListener('keydown', e => e.stopPropagation());            // typing a space must not scroll the page
+  score();
+  $('#top').addEventListener('click', e => { e.preventDefault(); goTo(0); });
+
+  /* ---------- register the scenes after Why ---------- */
+  scene('#evidence', 1.9, frameE);
+  scene('#edge', 6.0, frameG);
+  scene('#layers', 2.5, frameL);
+  scene('#decide', 1.2, frameD);
+  scene('#how', 4.9, frameH);
+  scene('#try', 2.8, frameT);
+  scene('#end', 0.3, frameEnd);
+
+
+  /* ---------- the field: cobalt dots on paper; their size is attention ---------- */
+  const field = (() => {
+    const cv = $('#field');
+    const gl = cv.getContext('webgl', { antialias: false, alpha: false });
+    const none = { draw() {}, word() {} };
+    if (!gl || !window.GLSL_SNOISE) { cv.style.display = 'none'; return none; }
+    // Two passes. Pass 1 works out one value per dot cell (the noise, the glows, the word, the flood) into a small texture:
+    // about one pixel per 7×7 screen pixels, so the noise runs ~100× less often. Pass 2 only draws each dot at its size.
+    const fsCell = `
+    precision highp float;
+    uniform vec2 uGrid; uniform vec2 uSize; uniform float uTime; uniform float uCell; uniform float uFlood; uniform float uWordOn; uniform sampler2D uWord;
+    uniform vec4 uA[8]; uniform vec3 uB[8]; uniform vec4 uQ[10]; uniform float uQa[10];
+    ${window.GLSL_SNOISE}
+    float flow(vec2 c, float t){
+      vec2 q = c / 520.0;
+      vec2 w = vec2(snoise(vec3(q * 1.3, t)), snoise(vec3(q * 1.3 + 7.1, t)));
+      return snoise(vec3(q * 1.1 + w * 0.55, t * 1.4)) * 0.6 + snoise(vec3(q * 2.6 - w * 0.4, t * 1.9 + 3.0)) * 0.4;
+    }
+    void main(){
+      vec2 id = vec2(floor(gl_FragCoord.x), uGrid.y - 1.0 - floor(gl_FragCoord.y));
+      vec2 c = (id + 0.5) * uCell;
+      float v = 0.0;
+      bool any = uFlood > 0.0;
+      for (int i = 0; i < 8; i++) if (uB[i].x > 0.0) any = true;
+      float f = 0.0;
+      if (any) {
+        f = flow(c, uTime * 0.045);
+        // attention: dots gather in a glow around what matters, and the glow breathes with the flow
+        float shimmer = 0.7 + 0.6 * smoothstep(-0.6, 0.8, f);
+        for (int i = 0; i < 8; i++) {
+          vec4 a = uA[i]; vec3 b = uB[i];
+          if (b.x <= 0.0) continue;
+          float e = length((c - a.xy) / a.zw);
+          float g = mix(smoothstep(0.98, 1.08, e), 1.0, b.z) * exp(-pow(max(e - 1.0, 0.0), 2.0) / (2.0 * b.y * b.y));
+          v += b.x * g * shimmer;
+        }
+        // quiet: the dots give way where there is text to read
+        float q = 0.0;
+        for (int i = 0; i < 10; i++) {
+          if (uQa[i] <= 0.0) continue;
+          vec2 dd = max(max(uQ[i].xy - c, c - uQ[i].zw), 0.0);
+          q = max(q, uQa[i] * (1.0 - smoothstep(4.0, 22.0, length(dd))));
+        }
+        v *= 1.0 - q;
+      }
+      // the word, read through a moving current so its edges breathe
+      if (uWordOn > 0.0) {
+        vec2 wv = vec2(snoise(vec3(c / 260.0, uTime * 0.16)), snoise(vec3(c / 260.0 + 5.2, uTime * 0.16 + 2.0)));
+        float word = texture2D(uWord, (c + wv * 8.0) / uSize).r * uWordOn;
+        if (word > 0.0) {
+          vec2 run = c - vec2(uTime * 22.0, uTime * 6.0);
+          float surf = smoothstep(-0.5, 0.6, snoise(vec3(run / 110.0, uTime * 0.22)) * 0.7 + snoise(vec3(c / 380.0, uTime * 0.13 + 11.0)) * 0.35);
+          v = mix(v, max(v, mix(0.18, 0.95, surf)), word);
+        }
+      }
+      // the flood: dots grow until they merge, gathering first where the flow runs high
+      float fl = uFlood * uFlood;
+      v += max(0.0, fl * 3.2 - (0.75 - 0.55 * f) * (1.0 - fl) * 1.6);
+      // 16 bits across two channels
+      float x = clamp(v, 0.0, 2.0) / 2.0 * 255.0;
+      gl_FragColor = vec4(floor(x) / 255.0, fract(x), 0.0, 1.0);
+    }`;
+    const fsDots = `
+    precision highp float;
+    uniform vec2 uSize; uniform float uDpr; uniform float uCell; uniform vec2 uGrid; uniform sampler2D uCells;
+    const vec3 BLUE = vec3(0.118, 0.294, 0.886);
+    const vec3 PAPER = vec3(0.961, 0.969, 1.0);
+    void main(){
+      vec2 p = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
+      vec2 id = floor(p / uCell), c = (id + 0.5) * uCell;
+      vec4 s = texture2D(uCells, vec2(id.x + 0.5, uGrid.y - 1.0 - id.y + 0.5) / uGrid);
+      float v = (s.r + s.g / 255.0) * 2.0;
+      float r = uCell * 0.62 * sqrt(v), aa = 0.7 / uDpr;
+      float cov = v < 0.012 ? 0.0 : 1.0 - smoothstep(r - aa, r + aa, length(p - c));
+      gl_FragColor = vec4(mix(PAPER, BLUE, cov), 1.0);
+    }`;
+    const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
+    const vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
+    const link = fs => { const pr = gl.createProgram(); gl.attachShader(pr, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); return gl.getProgramParameter(pr, gl.LINK_STATUS) ? pr : null; };
+    const pC = link(fsCell), pD = link(fsDots);
+    if (!pC || !pD) { cv.style.display = 'none'; return none; }
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    for (const pr of [pC, pD]) { const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0); }
+    const uc = n => gl.getUniformLocation(pC, n), ud = n => gl.getUniformLocation(pD, n);
+    const C = { grid: uc('uGrid'), size: uc('uSize'), time: uc('uTime'), cell: uc('uCell'), flood: uc('uFlood'), wordOn: uc('uWordOn'), A: uc('uA'), B: uc('uB'), Q: uc('uQ'), Qa: uc('uQa') };
+    const D = { size: ud('uSize'), dpr: ud('uDpr'), cell: ud('uCell'), grid: ud('uGrid') };
+    gl.useProgram(pC); gl.uniform1i(uc('uWord'), 0);
+    gl.useProgram(pD); gl.uniform1i(ud('uCells'), 1);
+    const texParams = filt => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filt); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filt); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); };
+    // the word mask (unit 0)
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); texParams(gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+    // the cell values (unit 1), rendered into by pass 1
+    const cells = gl.createTexture(), fb = gl.createFramebuffer();
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, cells); texParams(gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, cells, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    let dpr = 1, clock = 40, cell = 7, gw = 1, gh = 1, blank = false;
+    const A = new Float32Array(32), B = new Float32Array(24), Q = new Float32Array(40), Qa = new Float32Array(10);
+    function resize() {
+      blank = false; dpr = Math.min(1.25, devicePixelRatio || 1); cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
+      cell = innerWidth < 760 ? 5 : 7; gw = Math.ceil(innerWidth / cell); gh = Math.ceil(innerHeight / cell);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, cells);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gw, gh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    }
+    addEventListener('resize', resize); resize();
+    return {
+      word(mask) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask); },
+      draw(dt) {
+        if (!reduce) clock += dt;
+        if (!spots.length && flood <= 0 && wordOn <= 0) { if (blank) return; blank = true; } else blank = false;
+        A.fill(0); B.fill(0);
+        spots.forEach((sp, i) => { A.set(sp.slice(0, 4), i * 4); B.set(sp.slice(4, 7), i * 3); });
+        Q.fill(0); Qa.fill(0); quiets.forEach((z, i) => { Q.set(z.slice(0, 4), i * 4); Qa[i] = z[4]; });
+        // pass 1: one value per cell
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, gw, gh);
+        gl.useProgram(pC);
+        gl.uniform2f(C.grid, gw, gh); gl.uniform2f(C.size, innerWidth, innerHeight); gl.uniform1f(C.time, clock); gl.uniform1f(C.cell, cell);
+        gl.uniform1f(C.flood, flood); gl.uniform1f(C.wordOn, wordOn);
+        gl.uniform4fv(C.A, A); gl.uniform3fv(C.B, B); gl.uniform4fv(C.Q, Q); gl.uniform1fv(C.Qa, Qa);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        // pass 2: the dots
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
+        gl.useProgram(pD);
+        gl.uniform2f(D.size, innerWidth, innerHeight); gl.uniform1f(D.dpr, dpr); gl.uniform1f(D.cell, cell); gl.uniform2f(D.grid, gw, gh);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, cells);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      },
+    };
+  })();
+
+
+  /* the word "mind", drawn once into a mask the field reads */
+  const mask = document.createElement('canvas');
+  let fontsReady = false;
+  function drawWord() {
+    mask.width = Math.max(1, Math.round(W)); mask.height = Math.max(1, Math.round(H));
+    const g = mask.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    if (fontsReady) {
+      const font = s => `italic 400 ${s}px "Instrument Serif", serif`;
+      g.font = font(100);
+      const want = mob ? W * 0.82 : Math.min(W * 0.5, H * 1.05);
+      const sz = 100 * want / g.measureText('mind').width;
+      g.font = font(sz);
+      g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
+      const wx = P.gut - sz * 0.04, wy = mob ? H * 0.46 : H * 0.58;
+      g.fillText('mind', wx, wy);
+      // like a dictionary entry: mind, v.
+      const fs = sz * 0.3;
+      Object.assign(posEl.style, { fontSize: fs + 'px', left: (wx + g.measureText('mind').width + sz * 0.06) + 'px', top: (wy - fs * 0.8) + 'px' });
+    }
+    field.word(mask);
+  }
+
+  /* ---------- halftone photos, baked once ----------
+     The CSS treatment (contrast, blur, two blend layers) is recomputed by the GPU every frame the photo moves.
+     Here each photo is drawn once as blue dots on white, sized by darkness, the same look as halftone.css. */
+  function bakeHT(ht) {
+    const img = ht.querySelector('img'); if (!img) return;
+    const go = () => {
+      const w = ht.offsetWidth, h = ht.offsetHeight; if (!w || !h || !img.naturalWidth) return;
+      const d = Math.min(3, (devicePixelRatio || 1) * 1.5), C = ht.classList.contains('fine') ? 4 : 5;
+      const cols = Math.ceil(w / C), rows = Math.ceil(h / C);
+      const sm = document.createElement('canvas'); sm.width = cols; sm.height = rows;
+      const sg = sm.getContext('2d', { willReadFrequently: true }); sg.imageSmoothingQuality = 'high';
+      const ir = img.naturalWidth / img.naturalHeight, br = w / h;
+      let sw, sh, sx, sy;
+      if (ir > br) { sh = img.naturalHeight; sw = sh * br; sx = (img.naturalWidth - sw) / 2; sy = 0; }
+      else { sw = img.naturalWidth; sh = sw / br; sx = 0; sy = (img.naturalHeight - sh) / 2; }
+      sg.drawImage(img, sx, sy, sw, sh, 0, 0, cols, rows);
+      let px; try { px = sg.getImageData(0, 0, cols, rows).data; } catch (e) { return; }
+      let cv = ht.querySelector('canvas.htc');
+      if (!cv) { cv = document.createElement('canvas'); cv.className = 'htc'; cv.setAttribute('aria-hidden', 'true'); ht.append(cv); }
+      cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+      const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+      g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#1E4BE2';
+      g.beginPath();
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+        const i = (y * cols + x) * 4, lum = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255;
+        // the CSS chain: grey = contrast(1.45) of brightness(.6); screened with a dot gradient (black centre, white at 1.1 cells), then thresholded at half
+        const grey = clamp((lum * 0.6 - 0.5) * 1.45 + 0.5);
+        if (grey >= 0.49) continue;
+        const r = C * 1.1 * (1 - 0.5 / (1 - grey)), cx = x * C + C / 2, cy = y * C + C / 2;
+        g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, 6.2832);
+      }
+      g.fill();
+      ht.classList.add('baked');
+    };
+    if (img.complete && img.naturalWidth) go(); else img.addEventListener('load', go, { once: true });
+  }
+  const bakeAll = () => document.querySelectorAll('.ht').forEach(bakeHT);
+  let bakeT = 0;
+  addEventListener('resize', () => { clearTimeout(bakeT); bakeT = setTimeout(bakeAll, 250); });
+  bakeAll();
+
+  /* ---------- the loop ---------- */
+  const whyStage = $('#stage');
+  let last = performance.now(), whyDone = false;
+  function tick(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const goal = target();
+    t += (goal - t) * (reduce ? 1 : 1 - Math.exp(-dt / 0.16));      // the story follows the scroll with a little weight
+    if (Math.abs(goal - t) < 0.0005) t = goal;
+    spots.length = 0; quiets.length = 0;
+    const whyPast = goal >= T_END + 0.5 && t === goal;
+    if (!whyPast || !whyDone) frame(t);
+    whyDone = whyPast;
+    whyStage.style.opacity = 1 - R(t, T_END - 0.15, T_END); whyStage.style.pointerEvents = t < T_END ? '' : 'none';
+    for (const sc of SCENES) {
+      const g = sceneTarget(sc);
+      sc.t += (g - sc.t) * (reduce ? 1 : 1 - Math.exp(-dt / 0.16));
+      if (Math.abs(g - sc.t) < 0.0005) sc.t = g;
+      if (sc.t > -1.25 && sc.t < sc.end + 0.45) sc.f(sc.t);
+      // a chapter fades out as it ends (the last one stays), and takes no clicks unless it is the one on screen
+      if (sc !== SCENES[SCENES.length - 1]) sc.stage.style.opacity = 1 - R(sc.t, sc.end - 0.15, sc.end);
+      sc.stage.style.pointerEvents = sc.t > -0.02 && sc.t < sc.end ? '' : 'none';
+    }
+    field.draw(dt);
+    const doc = document.documentElement.scrollHeight - H;
+    $('#prog').style.transform = `scaleX(${doc > 0 ? clamp(scrollY / doc) : 0})`;
+    chapterAt();
+    requestAnimationFrame(tick);
+  }
+
+  addEventListener('resize', size);
+  size();
+  (document.fonts ? Promise.all([document.fonts.load('italic 400 100px "Instrument Serif"'), document.fonts.ready]).catch(() => {}) : Promise.resolve())
+    .then(() => { fontsReady = true; layout(); });
+  // story/#try, #feed or a chapter's id: open there (coming back from a prototype lands where you left)
+  const JUMP = { try: () => $('#try').offsetTop + 0.6 * U, feed: () => $('#try').offsetTop + 1.9 * U };
+  function jump() {
+    const h = location.hash.slice(1), el = h && !JUMP[h] && document.getElementById(h);
+    const y = JUMP[h] ? JUMP[h]() : el && el.matches('section') ? el.offsetTop : null;
+    if (y == null) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    scrollTo({ top: y, behavior: 'instant' }); t = target(); for (const sc of SCENES) sc.t = sceneTarget(sc);
+  }
+  addEventListener('hashchange', jump); jump();
+  t = target(); for (const sc of SCENES) sc.t = sceneTarget(sc);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+<!doctype html>
+<!-- MIND · The minding algorithm (second pass, 11/28). One line of argument, five steps, as few words as possible:
+       weight = stake × (1 − minded)
+       01 Every action has a stake.          the three questions, each a 0–2 scale
+       02 Each system weighs its own.        real frames from the four pieces, Light · Careful · Heavy, one row per piece
+       03 Minding lowers the weight.         one switch: drag minded, the dot slides back, the rings thin (Friction's rule)
+       04 If it can't be seen, it is said.   the same switch with rings, and without them, where the consequence is written
+       05 Name an action.                    rules answer the three questions for anything you type; tap a score to change it
+     Frames in img/ are screenshots of the pieces. Uses ../../shared/minding.js. The first version of this page is in ../../site-1128/algorithm/. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mind · Minding algorithm</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/blue.css">
+<style>
+:root{
+  --paper:#FBFBFD;
+  --t1:var(--blue); --t2:rgba(30,75,226,.72); --t3:rgba(30,75,226,.45); --hair:rgba(30,75,226,.14);
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --settle:cubic-bezier(.22,.9,.24,1);
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--t1);font-family:var(--f-ui);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+.wrap{width:min(1120px, calc(100% - 32px));margin:0 auto;padding:16vh 0 22vh}
+.n{display:block;margin-bottom:14px;font-family:var(--f-mono);font-size:12px;color:var(--t3)}
+
+h1{margin:0;font-family:var(--f-mono);font-weight:400;font-size:clamp(28px,5vw,64px);letter-spacing:-.035em;line-height:1.05;color:var(--t2)}
+h1 b{font-weight:500;color:var(--t1)}
+section{margin-top:clamp(120px,20vh,200px)}
+h2{margin:0;font-size:clamp(30px,4vw,52px);font-weight:600;letter-spacing:-.04em;line-height:1.02;max-width:16ch}
+.stage{margin-top:48px}
+
+/* 01 three scales */
+.qs{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+.q b{display:block;font-size:20px;font-weight:600;letter-spacing:-.02em}
+.scale{display:flex;align-items:center;gap:10px;margin-top:18px}
+.scale i{flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--blue)}
+.scale i:nth-child(3){background:linear-gradient(90deg,var(--blue) 50%,transparent 50%)}
+.scale i:nth-child(5){background:var(--blue)}
+.scale span{flex:1;height:1.5px;background:var(--hair)}
+.ends{display:flex;justify-content:space-between;margin-top:10px;font-size:14px;color:var(--t2)}
+
+/* 02 the grid */
+.grid{display:grid;grid-template-columns:120px repeat(3,1fr);gap:12px 14px;align-items:start}
+.grid .scaleh{grid-column:2 / -1;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid .scaleh span{padding:8px 10px;font-family:var(--f-mono);font-size:12px;color:var(--t1);border-radius:6px}
+.grid .scaleh span:nth-child(1){background:rgba(30,75,226,.04)}
+.grid .scaleh span:nth-child(2){background:rgba(30,75,226,.1)}
+.grid .scaleh span:nth-child(3){background:rgba(30,75,226,.2)}
+.sys{padding-top:4px;font-size:16px;font-weight:600;letter-spacing:-.02em;text-decoration:none}
+.sys:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+figure{margin:0}
+.cell img{display:block;width:100%;aspect-ratio:720/450;object-fit:cover;border-radius:8px;background:#fff;box-shadow:0 0 0 1px var(--hair)}
+.cell figcaption{margin-top:8px;font-size:13px;color:var(--t2)}
+.cell.missing img{visibility:hidden}
+
+/* 03 one switch */
+.bar{position:relative;padding:0 10px}
+.track{position:relative;height:34px}
+.zone{position:absolute;top:0;height:34px;display:flex;align-items:center;padding-left:10px;font-family:var(--f-mono);font-size:12px;color:var(--t3);transition:color .6s ease}
+.zone.on{color:var(--t1)}
+.z0{left:0;width:33.333%;background:rgba(30,75,226,.04)}
+.z1{left:33.333%;width:33.334%;background:rgba(30,75,226,.1)}
+.z2{left:66.667%;width:33.333%;background:rgba(30,75,226,.2)}
+.dot{position:absolute;top:17px;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 4px var(--paper), 0 0 0 5.5px var(--blue);transition:left .9s var(--settle);z-index:2}
+.ghost{position:absolute;top:17px;left:100%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:1.5px dashed var(--blue);opacity:0;transition:opacity .5s ease}
+.tag{position:absolute;bottom:calc(100% + 10px);transform:translateX(-50%);white-space:nowrap;font-size:15px;font-weight:500;transition:left .9s var(--settle)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:40px 64px;margin-top:40px;align-items:center}
+.mind label{display:block;font-family:var(--f-mono);font-size:12px;color:var(--t3)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:6px 0 0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,var(--blue) 0 var(--p,0%),var(--hair) var(--p,0%))}
+input[type=range]::-moz-range-track{height:2px;background:var(--hair)}
+input[type=range]::-moz-range-progress{height:2px;background:var(--blue)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-8px;border-radius:50%;background:var(--paper);border:1.5px solid var(--blue)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--paper);border:1.5px solid var(--blue)}
+.rings svg{display:block;width:100%;height:auto;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--hair)}
+
+/* 04 seen / unseen */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pair img{display:block;width:100%;aspect-ratio:720/450;object-fit:cover;border-radius:8px;box-shadow:0 0 0 1px var(--hair)}
+.pair figcaption{margin-top:10px;font-size:15px;color:var(--t2)}
+
+/* 05 name an action */
+.own input[type=text]{width:100%;max-width:720px;padding:6px 0;border:0;border-bottom:1px solid var(--hair);background:none;font-size:clamp(22px,2.6vw,30px);font-weight:500;letter-spacing:-.02em;outline:none}
+.own input[type=text]:focus{border-bottom-color:var(--blue)}
+.own input::placeholder{color:var(--t3)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 64px}
+.chip{display:inline-flex;align-items:baseline;gap:8px;height:34px;padding:0 14px;border:1px solid var(--hair);border-radius:999px;background:none;font-size:14px;color:var(--t2);line-height:32px;cursor:pointer;transition:border-color .3s ease}
+.chip:hover{border-color:var(--t3)}
+.chip b{font-family:var(--f-mono);font-size:13px;font-weight:500;color:var(--t1)}
+
+@media (max-width: 860px){
+  .qs{grid-template-columns:1fr;gap:28px}
+  .grid{grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .grid .corner{display:none}
+  .grid .scaleh{grid-column:1 / -1;gap:8px}
+  .sys{grid-column:1 / -1;padding-top:16px}
+  .cell figcaption{font-size:12px}
+  .two,.pair{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion: reduce){ *{transition-duration:.01s !important} }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1><b>weight</b> = stake × (1 − minded)</h1>
+
+  <section aria-labelledby="s1">
+    <span class="n">01</span><h2 id="s1">Every action has a stake.</h2>
+    <div class="stage qs">
+      <div class="q"><b>Undo</b><div class="scale"><i></i><span></span><i></i><span></span><i></i></div><div class="ends"><span>one tap</span><span>never</span></div></div>
+      <div class="q"><b>Reach</b><div class="scale"><i></i><span></span><i></i><span></span><i></i></div><div class="ends"><span>only me</span><span>strangers, machines</span></div></div>
+      <div class="q"><b>Time</b><div class="scale"><i></i><span></span><i></i><span></span><i></i></div><div class="ends"><span>a moment</span><span>forever</span></div></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s2">
+    <span class="n">02</span><h2 id="s2">Each system weighs its own.</h2>
+    <div class="stage grid" id="grid">
+      <div class="corner"></div>
+      <div class="scaleh"><span>Light</span><span>Careful</span><span>Heavy</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s3">
+    <span class="n">03</span><h2 id="s3">Minding lowers the weight.</h2>
+    <div class="stage">
+      <div class="bar" style="margin-top:72px">
+        <div class="track" id="track">
+          <div class="zone z0">Light</div><div class="zone z1">Careful</div><div class="zone z2">Heavy</div>
+          <div class="ghost" id="ghost"></div><div class="dot" id="dot"></div>
+          <div class="tag" id="tag">Train AI on my posts</div>
+        </div>
+      </div>
+      <div class="two">
+        <div class="mind">
+          <label for="minded">minded</label>
+          <input type="range" id="minded" min="0" max="1" step="0.01" value="0">
+        </div>
+        <div class="rings"><svg id="rings" viewBox="0 0 460 240" role="img" aria-label="The rings around the switch at this weight"></svg></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s4">
+    <span class="n">04</span><h2 id="s4">If it can’t be seen, it is said.</h2>
+    <div class="stage pair">
+      <figure><img src="img/friction-heavy.png" alt="Rings around the AI training switch, nothing written"><figcaption>Rings: no words.</figcaption></figure>
+      <figure><img src="img/friction-invisible.png" alt="No rings; beside the switch: Opting out later doesn’t undo training."><figcaption>No rings: the consequence.</figcaption></figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="s5" class="own">
+    <span class="n">05</span><h2 id="s5">Name an action.</h2>
+    <div class="stage">
+      <input type="text" id="act" placeholder="Post a photo of my kid" autocomplete="off" spellcheck="false" aria-label="Name an action">
+      <div class="chips" id="ownChips"></div>
+      <div class="bar">
+        <div class="track" id="ownTrack">
+          <div class="zone z0">Light</div><div class="zone z1">Careful</div><div class="zone z2">Heavy</div>
+          <div class="dot" id="ownDot"></div><div class="tag" id="ownTag"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="../../shared/minding.js"></script>
+<script>
+(() => {
+  const M = window.Minding, $ = id => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const placeTag = (tag, track, x) => { const W = track.clientWidth, tw = tag.offsetWidth; tag.style.left = Math.min(W - tw / 2, Math.max(tw / 2, x * W)) + 'px'; };
+
+  /* ---------- 02 real frames, one row per piece ---------- */
+  const ROWS = [
+    ['Friction', 'friction', [['friction-light', 'Like'], ['friction-careful', 'Location · Friends'], ['friction-heavy', 'Train AI on my posts']]],
+    ['Repost', 'repost', [['repost-light', 'A view of mountains'], ['repost-careful', 'Her sister at a picnic'], ['repost-heavy', 'A friend’s new home']]],
+    ['Reading line', 'reading-line', [['line-light', 'A routine clause'], ['line-careful', 'Data clauses, skimmed'], ['line-heavy', 'Accept, unread']]],
+    ['Condense', 'condense', [['condense-light', 'Subscriptions'], ['condense-careful', 'How you use mind'], ['condense-heavy', 'Disputes']]],
+  ];
+  $('grid').insertAdjacentHTML('beforeend', ROWS.map(([name, id, cells]) =>
+    `<a class="sys" href="../index.html#${id}" data-go="${id}" target="_parent">${name}</a>` +
+    cells.map(([img, label]) => `<figure class="cell"><img src="img/${img}.png" alt="${esc(name + ': ' + label)}" loading="lazy" onerror="this.parentElement.classList.add('missing')"><figcaption>${esc(label)}</figcaption></figure>`).join('')).join(''));
+
+  // inside the site, ask it to open the piece (works wherever the site is hosted); on its own, the link opens the site
+  document.addEventListener('click', e => { const l = e.target.closest('[data-go]'); if (!l || window.parent === window) return; e.preventDefault(); window.parent.postMessage({ mind: 'go', id: l.dataset.go }, '*'); });
+
+  /* ---------- 03 one switch: the rings follow the weight (Friction's rule) ---------- */
+  const B = '#1E4BE2';
+  let wNow = 1, wDraw = 1, t0 = performance.now(), raf = 0;
+  function update() {
+    const m = +$('minded').value, w = M.weight(1, m), bd = M.band(w);
+    $('minded').style.setProperty('--p', (m * 100) + '%');
+    $('dot').style.left = (w * 100) + '%';
+    placeTag($('tag'), $('track'), w);
+    $('ghost').style.opacity = m > 0.01 ? 0.5 : 0;
+    $('track').querySelectorAll('.zone').forEach((z, i) => z.classList.toggle('on', i === bd));
+    wNow = w; if (!raf) raf = requestAnimationFrame(draw);
+  }
+  function draw(now) {
+    raf = 0;
+    wDraw += (wNow - wDraw) * (reduce ? 1 : 0.08);
+    const t = (now - t0) / 1000, w = wDraw, cx = 230, cy = 120, bw = 56, bh = 30, LAMBDA = 24;
+    const vis = 0.25 + 0.75 * w, fall = 60 * (0.45 + 0.75 * w), sw = 0.8 + 3.2 * w, off = reduce ? 0 : (t * 26) % LAMBDA;
+    let out = '';
+    for (let i = 0; i < 6; i++) {
+      const d = 8 + i * LAMBDA + off, a = vis * Math.exp(-d / fall) * Math.min(1, (d - 6) / 10);
+      if (a < 0.02) continue;
+      out += `<rect x="${cx - bw / 2 - d}" y="${cy - bh / 2 - d}" width="${bw + 2 * d}" height="${bh + 2 * d}" rx="${bh / 2 + d}" fill="none" stroke="${B}" stroke-width="${sw.toFixed(2)}" stroke-dasharray="${(0.6 + 2 * w).toFixed(1)} ${(4 - 1.5 * w).toFixed(1)}" stroke-linecap="round" opacity="${a.toFixed(3)}"/>`;
+    }
+    out += `<rect x="${cx - bw / 2}" y="${cy - bh / 2}" width="${bw}" height="${bh}" rx="${bh / 2}" fill="#11131A"/><circle cx="${cx + bw / 2 - bh / 2}" cy="${cy}" r="${bh / 2 - 3}" fill="#fff"/>`;
+    $('rings').innerHTML = out;
+    if (!reduce) raf = requestAnimationFrame(draw);
+  }
+  $('minded').addEventListener('input', update);
+  update();
+
+  /* ---------- 05 name an action: rules answer the three questions; tap a score to change it ---------- */
+  const RULES = {
+    u: [[2, /\b(delete|erase|permanent|forever|irrevocabl|train|ai\b|sell|biometric|face ?id|fingerprint|dna|screenshot|sign|contract|waive|pay|send money|transfer)/i],
+        [0, /\b(like|heart|react|save|bookmark|mute|follow|draft|archive|hide)/i], [1, /./]],
+    r: [[2, /\b(public|everyone|strangers?|compan|ad partners|advertis|brokers?|cookies?|track|ai\b|train|terms|agree|third.part|government|employer|post\b|tweet|publish)/i],
+        [0, /\b(only me|private note|note to self|save|bookmark|draft|mute|hide)/i], [1, /./]],
+    t: [[2, /\b(forever|permanent|license|train|ai\b|terms|agree|history|biometric|dna|screenshot|record|contract|waive)/i],
+        [0, /\b(like|react|view|look|story|stories|mute|peek|preview)/i], [1, /./]],
+  };
+  const NAMES = { u: 'Undo', r: 'Reach', t: 'Time' };
+  const own = { u: 1, r: 1, t: 1, set: { u: false, r: false, t: false } };
+  const text = () => $('act').value.trim() || $('act').placeholder;
+  function score() { for (const q of ['u', 'r', 't']) if (!own.set[q]) own[q] = RULES[q].find(([, re]) => re.test(text()))[0]; drawOwn(); }
+  function drawOwn() {
+    const s = (own.u + own.r + own.t) / 6, bd = M.band(s);
+    $('ownChips').innerHTML = ['u', 'r', 't'].map(q => `<button class="chip" data-q="${q}" aria-label="${NAMES[q]} ${own[q]}, tap to change">${NAMES[q]} <b>${own[q]}</b></button>`).join('');
+    $('ownTag').textContent = text().slice(0, 48);
+    $('ownDot').style.left = (s * 100) + '%';
+    placeTag($('ownTag'), $('ownTrack'), s);
+    $('ownTrack').querySelectorAll('.zone').forEach((z, i) => z.classList.toggle('on', i === bd));
+  }
+  $('ownChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; const q = c.dataset.q; own[q] = (own[q] + 1) % 3; own.set[q] = true; drawOwn(); });
+  let typing = 0;
+  $('act').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => { own.set = { u: false, r: false, t: false }; score(); }, 220); });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(score);
+  addEventListener('resize', () => { drawOwn(); update(); });
+})();
+</script>
+</body>
+</html>

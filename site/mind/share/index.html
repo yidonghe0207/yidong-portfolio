@@ -1,0 +1,266 @@
+<!doctype html>
+<!-- Mind your click · Share (test, 12/10). The same gap as repost/, on publishing a post instead of reposting one.
+     Why: a repost is undone with one tap (undo 0), so by the formula it weighs little and is a weak case for the gap.
+     Publishing is not: once seen, it has been seen. So here the click is Share, on your own new post.
+
+     One photo, one caption, and who can see it: Close friends / Followers / Public. The audience is the stake:
+       Close friends   "1 0 1"   9 people                                                  weight 0.33   Light
+       Followers       "1 1 1"   your 1,284 followers                                      weight 0.50   Careful
+       Public          "1 2 2"   anyone, and from 1 January, our AI models                 weight 0.83   Heavy
+     Hold Share. The gap opens under the post, across the whole page, and says who will see it; when the hold is done
+     the post crosses it. Let go early, or slide off, and it closes: nothing was shared. As in repost/, x = weight / heaviest
+     (Public), and from x at the moment of pressing:
+       hold 0.5 + 1.5x s    gap 56 + 144x px    crack 14 + 14x px    words 16 + 10x px, weight 500 + 100x    settle 350 + 450x ms
+     So the same photo holds 1.1 s for nine friends and 2 s for everyone. Looking at it (the photo or the caption hovered
+     or touched) minds it, up to 0.5 over (caption reading time + 2) s, and it holds for less. Being on screen is not
+     looking: here the post is always on screen (unlike repost/'s feed, where a post in view while the page is still counts).
+     After sharing: Delete brings the draft back (deleting is easy; what was seen was seen, hence undo 1).
+     repost/ stays as it is; this is a test beside it. Theme White | Blue as in repost/. Press W for the numbers. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mind · Share</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/blue.css">
+<link rel="stylesheet" href="../shared/halftone.css">
+<style>
+:root{
+  --paper:#F6F7FB; --ink:#11131A; --ink-2:#5E6270; --ink-3:#9296A3; --line:#E4E7F0;
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --f-voice:"Instrument Serif", Georgia, serif;
+  --spring:linear(0, .0245 2%, .0851 4%, .166 6%, .2575 8%, .3518 10%, .4431 12%, .5285 14%, .6063 16%, .6753 18%, .7354 20%, .7872 22%, .8309 24%, .8673 26%, .8973 28%, .9218 30%, .9416 32%, .9714 36%, .9906 40%, 1.0016 45%, 1.0026 56%, 1.0012 70%, 1);
+  --soft:cubic-bezier(.22,.8,.3,1);
+  /* surfaces and accents, per theme: paper (white page, blue and ink content) by default */
+  --surface:#fff; --accent:var(--blue); --av-bg:var(--blue); --av-fg:#fff;
+  --gap-bg:var(--blue); --gap-fg:var(--white); --gap-fg2:rgb(var(--white-rgb));
+  --lift-shadow:0 18px 40px -24px rgba(var(--shade-rgb),.45);
+  color-scheme: light;
+}
+/* cobalt: the page is the field, everything on it is white. Panels sit a shade deeper than the page, edged by a hairline. */
+html[data-theme="cobalt"]{
+  --paper:var(--blue); --ink:var(--white); --ink-2:rgba(var(--white-rgb),.74); --ink-3:rgba(var(--white-rgb),.5); --line:rgba(var(--white-rgb),.17);
+  --surface:var(--blue-surface); --accent:var(--white); --av-bg:var(--white); --av-fg:var(--blue);
+  --gap-bg:var(--white); --gap-fg:var(--blue); --gap-fg2:var(--blue);
+  --lift-shadow:0 18px 40px -22px rgba(var(--night-rgb),.6);
+}
+/* changing theme: colours ease over half a second (only while it happens, so nothing else is slowed) */
+html.theming, html.theming *{transition:color .5s ease, background-color .5s ease, border-color .5s ease, stroke .5s ease, fill .5s ease, box-shadow .5s ease !important}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button{font:inherit;color:inherit}
+img{display:block;max-width:100%}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+/* halftone photos in cobalt: the same dots, inverted, so light in the photo is white on the blue */
+html[data-theme="cobalt"] .ht .th{filter:contrast(40) invert(1)}
+html[data-theme="cobalt"] .ht .th img{filter:grayscale(1) invert(1) contrast(.88) brightness(1.05) blur(1.4px)}
+
+/* the floating switch (standalone only): inverted with the page */
+html[data-theme="cobalt"] body > [role="toolbar"]{background:rgba(var(--white-rgb),.1) !important;box-shadow:0 0 0 1px rgba(var(--white-rgb),.22), 0 6px 18px rgba(var(--night-rgb),.2) !important}
+html[data-theme="cobalt"] body > [role="toolbar"] button{color:rgba(var(--white-rgb),.66) !important}
+html[data-theme="cobalt"] body > [role="toolbar"] button[aria-pressed="true"]{background:var(--white) !important;color:var(--blue) !important}
+@media (max-width:600px){ html .feed{padding-top:36px} }
+
+.feed{width:min(420px, calc(100% - 32px));margin:0 auto;padding:64px 0 40vh;display:grid;grid-template-columns:minmax(0,1fr);gap:34px}
+.post{position:relative;min-width:0}
+.card{position:relative;z-index:2;background:var(--surface);border-radius:24px 24px 0 0;border:1px solid var(--line);border-bottom:0;overflow:hidden;
+  transition:transform .5s var(--soft), box-shadow .5s ease}
+.post.lift .card{transform:translateY(-4px);box-shadow:var(--lift-shadow)}
+.base{position:relative;z-index:2;background:var(--surface);border-radius:0 0 24px 24px;border:1px solid var(--line);border-top:0;padding:2px 18px 20px}
+.who{display:flex;align-items:center;gap:10px;padding:14px 16px}
+.av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--av-bg);color:var(--av-fg);font-family:var(--f-mono);font-size:12px;font-weight:500;text-transform:uppercase}
+.who b{font-weight:500;font-size:14px}
+.who .av{color:var(--av-fg)}
+.who span{color:var(--ink-3);font-size:13px}
+.photo{width:100%;aspect-ratio:5/4}
+.acts{display:flex;align-items:center;gap:2px;padding:6px 8px 4px}
+.icon{position:relative;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;cursor:pointer;border-radius:12px;touch-action:none;-webkit-user-select:none;user-select:none}
+.icon svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .5s var(--spring), stroke .3s}
+.icon.liked svg{fill:var(--ink)}
+.cap{font-size:14px}
+.cap b{font-weight:500}
+.note{height:0;overflow:hidden;font-family:var(--f-mono);font-size:12px;color:var(--accent);transition:height .5s var(--soft)}
+.post.shared .note{height:24px}
+
+/* the gap opens under the post, across the whole page */
+.gap{position:relative;z-index:1;height:0;background:var(--gap-bg);color:var(--gap-fg);overflow:hidden}
+.gap .in{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);width:min(420px, calc(100% - 32px));margin:0 auto;display:grid;gap:6px}
+.gap .say{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.gap .who2{font-family:var(--f-mono);font-size:12px;color:var(--gap-fg2)}
+@media (prefers-reduced-motion: reduce){ .icon svg,.card,.note{transition:none} }
+
+/* the new post: caption, who can see it, Share */
+.page{padding-top:9vh}
+.cap{padding:12px 18px 0;font-size:14px}
+.aud{display:flex;gap:6px;padding:14px 18px 0;flex-wrap:wrap}
+.aud button{height:32px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:none;cursor:pointer;font-size:13px;color:var(--ink-2);transition:background .2s, color .2s, border-color .2s}
+.aud button:hover{color:var(--ink)}
+.aud button[aria-checked="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.aud button:disabled{cursor:default}
+.post.shared .aud button:not([aria-checked="true"]){opacity:.4}
+.row{display:flex;justify-content:flex-end;padding:16px 18px 18px}
+/* Share fills with the accent as you hold it; the filled part shows the same word, inverted */
+.sharebtn{position:relative;height:40px;padding:0 22px;border-radius:999px;border:1.5px solid var(--ink);background:none;cursor:pointer;font-weight:500;font-size:14px;
+  touch-action:none;-webkit-user-select:none;user-select:none;transition:transform .5s var(--spring)}
+.sharebtn.holding{transform:scale(.97)}
+.sharebtn .fill{position:absolute;inset:-1.5px;display:grid;place-items:center;border-radius:inherit;background:var(--accent);color:var(--paper);
+  clip-path:inset(0 calc((1 - var(--p, 0)) * 100%) 0 0);pointer-events:none}
+.base{padding:2px 18px 16px}
+.note{font-family:var(--f-mono);font-size:12px;color:var(--accent)}
+</style>
+</head>
+<body>
+<main class="feed page" id="feed">
+  <article class="post" id="post">
+    <div class="card">
+      <div class="who"><span class="av" aria-hidden="true">y</span><b>yidong.he</b><span>New post</span></div>
+      <div class="ht photo" role="img" aria-label="The sun setting over a lake"><div class="th"><img src="../mind-v5/img/p18.jpg" alt=""></div></div>
+      <div class="cap" id="cap">evening on the lake</div>
+      <div class="aud" role="radiogroup" aria-label="Who can see it" id="aud">
+        <button role="radio" aria-checked="false" data-a="0">Close friends</button><button role="radio" aria-checked="false" data-a="1">Followers</button><button role="radio" aria-checked="true" data-a="2">Public</button>
+      </div>
+      <div class="row"><button class="sharebtn" id="share" aria-label="Share (press and hold)"><span class="lbl">Share</span><span class="fill" aria-hidden="true">Share</span></button></div>
+    </div>
+    <div class="gap" aria-hidden="true"><div class="in"><div class="say">Share your photo</div><div class="who2"></div></div></div>
+    <div class="base"><div class="note"></div></div>
+  </article>
+</main>
+
+<script src="../shared/minding.js"></script>
+<script src="../shared/controls.js"></script>
+<script>
+(() => {
+  const M = window.Minding;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = v => Math.max(0, Math.min(1, v));
+
+  /* who can see it: the stake ("undo reach time"), what the gap says, what the post says after */
+  const AUD = [
+    { stake: '1 0 1', who: '9 close friends will see it', note: 'Shared with 9 close friends' },
+    { stake: '1 1 1', who: 'Your 1,284 followers will see it', note: 'Shared with your followers' },
+    { stake: '1 2 2', who: 'Anyone can see it: your 1,284 followers, anyone who finds it, and from 1 January, our AI models', note: 'Shared publicly' },
+  ];
+  const TOP = Math.max(...AUD.map(a => M.stake(a.stake)));
+  let aud = 2;
+
+  const post = document.getElementById('post'), btn = document.getElementById('share'), lbl = btn.querySelector('.lbl'), fill = btn.querySelector('.fill');
+  const gap = post.querySelector('.gap'), say = post.querySelector('.say'), who2 = post.querySelector('.who2'), note = post.querySelector('.note');
+  const audBtns = [...document.querySelectorAll('#aud button')];
+  const pick = i => { aud = i; audBtns.forEach((b, j) => b.setAttribute('aria-checked', j === i)); who2.textContent = AUD[i].who; };
+  audBtns.forEach((b, i) => b.addEventListener('click', () => { if (state === 'idle') pick(i); }));
+  // arrow keys move the choice, as in any radio group
+  document.getElementById('aud').addEventListener('keydown', e => {
+    if (state !== 'idle' || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    const i = (aud + (e.key === 'ArrowRight' ? 1 : 2)) % 3; pick(i); audBtns[i].focus(); e.preventDefault();
+  });
+  pick(aud);
+
+  // the band meets both edges of the visible page, whatever the scrollbar does
+  const span = () => { const r = post.getBoundingClientRect(); gap.style.width = document.documentElement.clientWidth + 'px'; gap.style.marginLeft = (-r.left) + 'px'; };
+  span(); addEventListener('resize', span);
+
+  let ready = false;
+  MindControls.define([{ id: 'theme', options: [['paper', 'White'], ['cobalt', 'Blue']], value: 'paper' }], (id, v) => {
+    if (id !== 'theme' || !ready) return;
+    const h = document.documentElement;
+    h.classList.add('theming'); clearTimeout(h._themeT);
+    h._themeT = setTimeout(() => h.classList.remove('theming'), 650);
+  });
+  ready = true;
+
+  /* ---------- from weight to form (as repost/) ---------- */
+  function shape(w) {
+    const x = clamp(w / TOP);
+    return { w, x, hold: 0.5 + 1.5 * x, max: 56 + 144 * x, crack: 14 + 14 * x,
+      size: 16 + 10 * x, weight: 500 + 100 * x, alpha: 0.55 + 0.45 * x, alpha2: 0.45 + 0.5 * x, settle: 350 + 450 * x };
+  }
+
+  let state = 'idle', t0 = 0, h = 0, v = 0, target = 0, raf = 0, last = 0, sh = null;
+
+  /* ---------- minded: looking at the post (its photo or caption hovered or touched) ---------- */
+  const LOOK = 0.5;
+  const att = M.attention(M.readTime(document.getElementById('cap').textContent) + 2);
+  let hover = false, touchUntil = 0;
+  for (const el of [post.querySelector('.photo'), document.getElementById('cap')]) {
+    el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') hover = true; });
+    el.addEventListener('pointerleave', () => { hover = false; });
+    el.addEventListener('pointerdown', () => { touchUntil = performance.now() + 1500; });
+  }
+  M.tag(btn, () => ({ s: AUD[aud].stake, m: att.m }));
+  let lastT = performance.now();
+  (function tick(now) {
+    const dt = Math.min(0.1, Math.max(0, now - lastT) / 1000); lastT = now;
+    const looking = !document.hidden && state === 'idle' && (hover || now < touchUntil);
+    if (looking && att.m < LOOK) att.add(Math.min(dt, (LOOK - att.m) * att.need / LOOK), LOOK);
+    requestAnimationFrame(tick);
+  })(lastT);
+
+  /* ---------- mind your click ---------- */
+  function dress(s) {
+    say.style.fontSize = s.size.toFixed(1) + 'px'; say.style.fontWeight = Math.round(s.weight);
+    say.style.opacity = s.alpha.toFixed(2); who2.style.opacity = s.alpha2.toFixed(2);
+  }
+  function loop(now) {
+    const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
+    if (state === 'holding') {
+      const p = Math.min(1, (now - t0) / 1000 / sh.hold);
+      btn.style.setProperty('--p', p.toFixed(3));
+      target = Math.max(sh.crack, sh.max * (1 - Math.pow(1 - p, 3)));
+      if (p >= 1) commit();
+    }
+    const k = 180, c = 2 * Math.sqrt(k);   // critically damped, as in repost/
+    v += (k * (target - h) - c * v) * dt; h += v * dt;
+    if (reduce) { h = target; v = 0; }
+    gap.style.height = Math.max(0, h).toFixed(2) + 'px';
+    if (state !== 'holding' && Math.abs(h - target) < 0.3 && Math.abs(v) < 0.3) { h = target; gap.style.height = target + 'px'; raf = 0; return; }
+    raf = requestAnimationFrame(loop);
+  }
+  const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+  const setWord = w => { lbl.textContent = w; fill.textContent = w; };
+
+  function start(e) {
+    if (state === 'shared') {               // Delete: one tap brings the draft back
+      state = 'idle'; post.classList.remove('shared'); note.textContent = ''; setWord('Share');
+      btn.setAttribute('aria-label', 'Share (press and hold)'); audBtns.forEach(b => b.disabled = false);
+      return;
+    }
+    if ((e && e.button > 0) || state !== 'idle') return;
+    sh = shape(M.weight(AUD[aud].stake, att.m));
+    state = 'holding'; t0 = performance.now(); btn.classList.add('holding'); post.classList.add('lift');
+    say.textContent = 'Share your photo'; who2.textContent = AUD[aud].who; dress(sh);
+    if (e && e.pointerId !== undefined) try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+    run();
+  }
+  function cancel() {
+    if (state !== 'holding') return;
+    state = 'idle'; target = 0; btn.classList.remove('holding'); post.classList.remove('lift'); btn.style.setProperty('--p', 0);
+    run();
+  }
+  function commit() {
+    state = 'shared'; btn.classList.remove('holding'); post.classList.remove('lift'); btn.style.setProperty('--p', 0);
+    post.classList.add('shared'); note.textContent = AUD[aud].note; say.textContent = 'Shared';
+    setWord('Delete'); btn.setAttribute('aria-label', 'Delete'); audBtns.forEach(b => b.disabled = true);
+    setTimeout(() => { target = 0; run(); }, sh.settle);
+  }
+  btn.addEventListener('pointerdown', start);
+  btn.addEventListener('pointerup', cancel);
+  btn.addEventListener('pointercancel', cancel);
+  btn.addEventListener('pointermove', e => {
+    if (state !== 'holding') return;
+    const r = btn.getBoundingClientRect();
+    if (e.clientX < r.left - 12 || e.clientX > r.right + 12 || e.clientY < r.top - 12 || e.clientY > r.bottom + 12) cancel();
+  });
+  btn.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); start(); } });
+  btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') cancel(); });
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+  window.__share = () => ({ state, aud, h: +h.toFixed(1), m: +att.m.toFixed(2), shape: sh });
+})();
+</script>
+</body>
+</html>

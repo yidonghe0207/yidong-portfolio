@@ -1,0 +1,599 @@
+<!doctype html>
+<!-- MIND · the story (exhibition, 12/11). One continuous scroll: nothing snaps; everything moves with the reader.
+     Halftone is used sparingly, only where it carries meaning; everywhere else the paper is clean.
+     It appears three times in Why: dots gather around each tap in proportion to its stake (weight made visible);
+     the word mind surfaces out of dots; and the dots grow until they merge into cobalt when MIND speaks.
+     Why is one long scene on a sticky stage; its time t (0 → T_END) is read from the scroll position and eased.
+     Earlier versions: versions/ (v1 centered, v2 ink, v3 slides).
+     Opened inside the site (iframe) or on its own. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>mind · story</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/blue.css">
+<link rel="stylesheet" href="../../shared/halftone.css">
+<style>
+:root{
+  --paper:var(--white);
+  --fg:var(--blue);
+  --fg2:rgba(30,75,226,.55);
+  --line:rgba(30,75,226,.16);
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --f-voice:"Instrument Serif", Georgia, serif;
+  --gut:max(20px, 6vw);
+  --top:clamp(92px, 15vh, 150px);
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;color:var(--fg);font-family:var(--f-ui);-webkit-font-smoothing:antialiased;background:transparent;overflow-x:hidden}
+a{color:inherit}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+em{font-family:var(--f-voice);font-style:italic;font-weight:400;letter-spacing:0}
+.mono{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.01em;color:var(--fg2)}
+body.flooded{--fg:var(--white);--fg2:var(--on-blue);--line:var(--hair-on-blue)}
+
+/* the field: fixed behind everything */
+#field{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}
+
+/* ---------- frame ---------- */
+.top{position:fixed;z-index:20;left:0;right:0;top:0;display:flex;align-items:center;gap:26px;height:60px;padding:0 var(--gut);color:var(--fg);pointer-events:none}
+.top > *{pointer-events:auto}
+.mark{font-family:var(--f-voice);font-style:italic;font-size:26px;line-height:1;text-decoration:none;color:var(--fg);transition:color .8s ease}
+.chap{display:flex;gap:20px;list-style:none;margin:0;padding:0}
+.chap a{font-family:var(--f-mono);font-size:11.5px;text-decoration:none;color:var(--fg2);transition:color .8s ease}
+.chap a[aria-current="true"]{color:var(--fg)}
+.top .sp{flex:1}
+.skip{font-family:var(--f-mono);font-size:11.5px;text-decoration:none;color:var(--fg2);transition:color .8s ease}
+.skip:hover{color:var(--fg)}
+.prog{position:fixed;z-index:21;left:0;top:0;height:2px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--fg);transition:background-color .8s ease}
+.hint{position:fixed;z-index:20;left:50%;bottom:max(22px, env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;justify-items:center;gap:10px;color:var(--fg2);pointer-events:none}
+.hint i{display:block;width:1px;height:34px;background:currentColor;transform-origin:50% 0;animation:drop 2.6s cubic-bezier(.22,.9,.24,1) infinite}
+@keyframes drop{0%{transform:scaleY(0);opacity:1}70%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+@media (max-width:760px){ .chap li:not(.cur){display:none} .top{gap:16px;height:56px} }
+
+/* ---------- Why: one scene on a sticky stage ---------- */
+#why{position:relative;z-index:1}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.stage > *{position:absolute;will-change:transform, opacity}
+.hl{left:var(--gut);top:var(--top);margin:0;max-width:15em;font-weight:500;font-size:clamp(38px,5.4vw,84px);letter-spacing:-.045em;line-height:1;text-wrap:balance;color:var(--fg)}
+.hl em{letter-spacing:-.01em}
+
+/* today's controls, on white cards (the dots gather around them) */
+.card{left:0;top:0;width:248px;display:grid;gap:12px;padding:14px 16px 16px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px var(--line), 0 12px 30px rgba(30,75,226,.06);color:var(--blue);transform-origin:50% 50%}
+.card .mono{font-size:11px}
+.ctl{font-size:15px;line-height:1.3;color:var(--blue)}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:.5em;height:2.5em;padding:0 1.1em;border-radius:999px;font-weight:550;white-space:nowrap;background:var(--blue);color:#fff;transition:transform .25s ease}
+.pill.ghost{background:transparent;color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.chk{display:inline-flex;align-items:center;gap:.65em;font-weight:500}
+.box{width:1.2em;height:1.2em;border-radius:.3em;box-shadow:inset 0 0 0 1.5px rgba(30,75,226,.45);display:grid;place-items:center;background:#fff;transition:background-color .25s ease, box-shadow .25s ease}
+.box svg{width:.75em;height:.75em;opacity:0;transition:opacity .25s ease}
+.pressed .box{background:var(--blue);box-shadow:none}
+.pressed .box svg{opacity:1}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:1em;font-weight:500}
+.tog{flex:none;width:2.6em;height:1.5em;border-radius:999px;background:var(--blue);position:relative}
+.tog::after{content:"";position:absolute;top:.2em;right:.2em;width:1.1em;height:1.1em;border-radius:50%;background:#fff}
+.row2{display:flex;gap:.5em;align-items:center}
+.amt{font-size:1.9em;font-weight:600;letter-spacing:-.03em;line-height:1}
+.amt small{font-size:.42em;font-weight:500;letter-spacing:0;color:var(--fg2);margin-left:.4em}
+.seg{display:flex;gap:.3em}
+.seg i{font-style:normal;padding:.5em .7em;border-radius:.6em;box-shadow:inset 0 0 0 1px var(--line);color:var(--fg2);font-size:.86em;white-space:nowrap}
+.seg i.sel{box-shadow:inset 0 0 0 1.5px var(--blue);color:var(--blue);font-weight:600}
+.photo{display:block;margin:-2px -4px 0;border-radius:10px;overflow:hidden;height:92px}
+.photo .ht{display:block;height:100%}.photo .th{display:block}
+.icons{display:flex;gap:1em;align-items:center}
+.icons svg,.ico{width:1.35em;height:1.35em;fill:none;stroke:var(--blue);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s ease}
+.t.pressed{transform:scale(.92)}
+svg.t.pressed{stroke-width:2.6}
+.cost{overflow:hidden;max-height:calc(var(--o,0) * 84px);opacity:var(--o,0);margin-top:calc(var(--o,0) * 2px - 12px);
+  font-size:15px;font-weight:450;letter-spacing:-.01em;line-height:1.3;color:var(--blue);border-top:1px solid var(--line);padding-top:calc(var(--o,0) * 10px)}
+.finger{left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:rgba(255,255,255,.3);box-shadow:0 0 0 1.5px var(--blue), 0 0 0 5px rgba(255,255,255,.75), 0 6px 18px rgba(30,75,226,.28);pointer-events:none;z-index:5;opacity:0}
+
+.dim{left:0;top:0;display:grid;gap:6px}
+.dim h3{margin:0;font-weight:500;font-size:clamp(24px,2.4vw,36px);letter-spacing:-.04em;line-height:1}
+.dim em{font-size:clamp(17px,1.5vw,22px);color:var(--fg2)}
+
+.beam{left:0;top:0;height:1.5px;background:var(--blue);transform-origin:50% 50%}
+.fulcrum{left:0;top:0;width:0;height:0;margin-left:-10px;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:18px solid var(--blue)}
+.cap{left:0;top:0;width:min(320px,40vw);margin:0;text-align:center;font-size:clamp(17px,1.5vw,23px);font-weight:450;letter-spacing:-.02em;line-height:1.24;text-wrap:balance}
+
+.ask{left:var(--gut);top:50%;margin:0;font-weight:500;font-size:clamp(36px,5.2vw,92px);letter-spacing:-.05em;line-height:1.06}
+.ask .l1{white-space:nowrap}
+.ask .l2{display:block;margin-top:.5em;white-space:nowrap}
+.mindw{position:relative;color:var(--blue);padding:0 .04em;isolation:isolate}
+.mindw::before{content:"";position:absolute;left:-.06em;right:-.06em;bottom:.1em;height:.44em;z-index:-1;
+  background:radial-gradient(circle, var(--blue) 0 1.6px, transparent 1.9px) 0 0 / 6px 6px;opacity:.38;transform:scaleX(var(--u,0));transform-origin:0 50%}
+.wheel{position:relative;display:inline-block;vertical-align:baseline;height:1.06em}
+.wheel .win{position:absolute;left:0;right:-.3em;top:-.95em;bottom:-.95em;
+  -webkit-mask:linear-gradient(transparent, #000 40%, #000 60%, transparent);mask:linear-gradient(transparent, #000 40%, #000 60%, transparent)}
+.wheel span{position:absolute;left:0;top:.95em;line-height:1.06;white-space:nowrap;color:var(--blue);font-family:var(--f-voice);font-style:italic;font-weight:400;letter-spacing:-.005em;transform-origin:0 50%}
+
+.tl{left:var(--gut);right:var(--gut);top:0;display:grid;grid-template-columns:repeat(6, minmax(0,1fr));list-style:none;margin:0;padding:28px 0 0}
+.tl::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--line)}
+.tl::after{content:"";position:absolute;left:0;top:-.25px;height:1.5px;width:100%;background:var(--blue);transform:scaleX(var(--d,0));transform-origin:0 50%}
+.tl li{position:relative;display:grid;gap:8px;padding-right:16px}
+.tl li::before{content:"";position:absolute;left:0;top:-32px;width:9px;height:9px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.tl li.gap::before{background:var(--blue)}
+.tl .sense{font-size:clamp(16px,1.45vw,21px);font-weight:450;letter-spacing:-.015em;line-height:1.25}
+
+.claim{left:var(--gut);top:50%;margin:0;max-width:15em;font-weight:500;font-size:clamp(36px,5.6vw,92px);letter-spacing:-.05em;line-height:1.02;text-wrap:balance;color:var(--white)}
+.claim em{letter-spacing:-.01em}
+.claim .w{display:inline-block}
+
+/* ---------- the chapters still to build ---------- */
+.ch{position:relative;z-index:1;min-height:100vh;padding:var(--top) var(--gut) 12vh;display:grid;align-content:start;gap:18px}
+.ch .hl{position:static;color:var(--fg2)}
+.ch .h-try a{color:var(--fg)}
+
+@media (max-width:760px){
+  :root{--top:88px}
+  .hl{font-size:clamp(32px,9.4vw,44px)}
+  .card{width:220px}
+  .photo{height:58px}
+  .dim{gap:4px}.dim h3{font-size:22px}.dim em{font-size:15px}
+  .cap{font-size:14px;width:44vw}
+  .ask{font-size:clamp(30px,9vw,42px)}
+  .ask .l1{white-space:normal}
+  .ask .l2{margin-top:.6em}
+  .tl{grid-template-columns:1fr;gap:12px;padding:0 0 0 24px}
+  .tl::before,.tl::after{left:4px;right:auto;top:4px;bottom:4px;width:1px;height:auto}
+  .tl::after{width:1.5px;transform:scaleY(var(--d,0));transform-origin:50% 0}
+  .tl li{grid-template-columns:6.2em 1fr;align-items:baseline;gap:10px}
+  .tl li::before{left:-24px;top:5px}
+  .tl .sense{font-size:16px}
+  .claim{font-size:clamp(32px,9.2vw,44px)}
+}
+</style>
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+<div class="prog" id="prog" aria-hidden="true"></div>
+<header class="top">
+  <a class="mark" id="home" href="../../">mind</a>
+  <ul class="chap" id="chap"></ul>
+  <span class="sp"></span>
+  <a class="skip" href="#try" id="skip">Skip to try →</a>
+</header>
+<div class="hint" id="hint" aria-hidden="true"><span class="mono">scroll</span><i></i></div>
+
+<main>
+<section id="why" data-ch="Why" aria-label="Why">
+  <div class="stage" id="stage">
+
+    <h1 class="hl" id="h0">Every day, we tap.</h1>
+    <h2 class="hl" id="h1">Every tap carries a stake.</h2>
+    <h2 class="hl" id="h2">Interfaces make every action weigh the same.</h2>
+
+    <div class="dim" id="d0"><h3>Undoability</h3><em>Can it be taken back?</em></div>
+    <div class="dim" id="d1"><h3>Reach</h3><em>Who else does it touch?</em></div>
+    <div class="dim" id="d2"><h3>Permanence</h3><em>How long does it last?</em></div>
+
+    <div class="card" data-k="terms"><span class="mono">terms of service</span>
+      <span class="ctl"><span class="chk t"><span class="box"><svg viewBox="0 0 10 10"><path d="M2 5.2l2 2L8 3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>I agree to the Terms</span></span>
+      <div class="cost">Binds you for as long as you stay.</div></div>
+    <div class="card" data-k="cookies"><span class="mono">cookies</span>
+      <span class="ctl row2"><span class="pill ghost">Manage</span><span class="pill t">Accept all</span></span>
+      <div class="cost">Followed across the sites you visit.</div></div>
+    <div class="card" data-k="ai"><span class="mono">generative AI · on by default</span>
+      <span class="ctl setting">Data for Generative AI Improvement <span class="tog t"></span></span>
+      <div class="cost">Opting out does not undo past training.</div></div>
+    <div class="card" data-k="pay"><span class="mono">pay in 4</span>
+      <span class="ctl row2" style="justify-content:space-between"><span class="amt">$25.00<small>today</small></span><span class="pill t">Pay</span></span>
+      <div class="cost">A loan, in one tap.</div></div>
+    <div class="card" data-k="loc"><span class="mono">live location</span>
+      <span class="ctl row2" style="justify-content:space-between"><span class="seg"><i>1 hour</i><i class="sel">8 hours</i></span><span class="pill t">Share</span></span>
+      <div class="cost">Where you are, all evening.</div></div>
+    <div class="card" data-k="repost"><span class="mono">a friend’s post</span>
+      <span class="photo"><span class="ht fine"><span class="th"><img src="../../mind-v5/img/p15.jpg" alt=""></span></span></span>
+      <span class="ctl icons">
+        <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg>
+        <svg viewBox="0 0 24 24" class="t"><path d="M7 7h10l-3-3M17 17H7l3 3M17 7v4M7 17v-4"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>
+      </span>
+      <div class="cost">Every follower sees it.</div></div>
+    <div class="card" data-k="like"><span class="mono">a photo</span>
+      <span class="ctl"><span class="pill ghost"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Like</span></span></div>
+
+    <div class="finger" id="finger" aria-hidden="true"></div>
+
+    <span class="beam" id="beam"></span><span class="fulcrum" id="fulcrum"></span>
+    <p class="cap" id="cl">One tap to like a photo.</p>
+    <p class="cap" id="cr">One tap to grant a worldwide license to everything you post.</p>
+
+    <p class="ask" id="ask"><span class="l1">How do we <span class="mindw" id="mindw"><em>mind</em></span> the consequences</span>
+      <span class="l2">before we <span class="wheel" id="wheel"><span class="win"></span></span>?</span></p>
+
+    <ol class="tl" id="tl">
+      <li><span class="mono">Old English</span><span class="sense"><em>gemynd</em>, memory</span></li>
+      <li><span class="mono">1550s</span><span class="sense">to heed</span></li>
+      <li><span class="mono">c. 1600</span><span class="sense">to object: “do you mind?”</span></li>
+      <li><span class="mono">1690s</span><span class="sense">to look after</span></li>
+      <li><span class="mono">1737</span><span class="sense">“mind the step”</span></li>
+      <li class="gap"><span class="mono">late 1960s</span><span class="sense">“Mind the Gap”</span></li>
+    </ol>
+
+    <p class="claim" id="claim">To <em>mind</em> is to give each action <em>weight</em> in proportion to what is at <em>stake</em>.</p>
+  </div>
+</section>
+
+<!-- chapters still to build -->
+<section class="ch" data-ch="Evidence"><span class="mono">Evidence</span><h2 class="hl">High stakes, one tap.</h2></section>
+<section class="ch" data-ch="Principles"><span class="mono">Principles</span><h2 class="hl">Careful, not scary.</h2></section>
+<section class="ch" data-ch="Principles"><span class="mono">Principles</span><h2 class="hl">Who decides what matters?</h2></section>
+<section class="ch" data-ch="How"><span class="mono">How</span><h2 class="hl">weight = stake × (1 − minded)</h2></section>
+<section class="ch" data-ch="How"><span class="mono">How</span><h2 class="hl">The more you mind, the lighter it gets.</h2></section>
+<section class="ch" data-ch="Try" id="try"><span class="mono">Try</span>
+  <h2 class="hl h-try"><a data-go="friction" href="../../#friction">Friction</a> · <a data-go="repost" href="../../#repost">Repost</a> · <a data-go="reading-line" href="../../#reading-line">Reading line</a> · <a data-go="condense" href="../../#condense">Condense</a></h2></section>
+<section class="ch" data-ch="Try"><span class="mono">Try</span><h2 class="hl">Name an action.</h2></section>
+</main>
+
+<script src="../../shared/noise.glsl.js"></script>
+<script>
+(() => {
+  const inFrame = window.parent !== window;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const ease = x => x * x * (3 - 2 * x);
+  const R = (t, a, b) => ease(clamp((t - a) / (b - a)));     // 0 → 1 between a and b
+  const lerp = (a, b, x) => a + (b - a) * x;
+  const T_END = 7.7;
+
+  /* ---------- scroll → time ---------- */
+  const why = $('#why');
+  let W = innerWidth, H = innerHeight, mob = W < 760, U = 1;
+  function size() {
+    W = innerWidth; H = innerHeight; mob = W < 760;
+    U = Math.max(520, H) * 0.95;                                 // one unit of story time per ~one screen of scroll
+    why.style.height = (T_END * U + H) + 'px';
+    layout();
+  }
+  const target = () => clamp((scrollY - why.offsetTop) / U, 0, T_END + 0.5);
+  let t = 0;
+  window.__mind = { at: v => { t = v; scrollTo(0, why.offsetTop + v * U); }, get t() { return t; } };
+
+  /* ---------- chapters, progress, links ---------- */
+  const CH = ['Why', 'Evidence', 'Principles', 'How', 'Try'];
+  const chap = $('#chap');
+  chap.innerHTML = CH.map(c => `<li><a href="#" data-c="${c}">${c}</a></li>`).join('');
+  const chTop = c => { const s = $(`[data-ch="${c}"]`); return s ? s.offsetTop : 0; };
+  const goTo = y => scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+  chap.addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); goTo(chTop(a.dataset.c)); });
+  $('#skip').addEventListener('click', e => { e.preventDefault(); goTo($('#try').offsetTop); });
+  function key(k) {
+    if (['ArrowDown', 'PageDown', ' '].includes(k)) { scrollBy({ top: H * 0.85, behavior: 'smooth' }); return true; }
+    if (['ArrowUp', 'PageUp'].includes(k)) { scrollBy({ top: -H * 0.85, behavior: 'smooth' }); return true; }
+    return false;
+  }
+  addEventListener('keydown', e => { if (key(e.key)) e.preventDefault(); });
+  addEventListener('message', e => { if (e.source === window.parent && e.data && e.data.mind === 'key') key(e.data.key); });
+  document.addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (!a || !inFrame) return; e.preventDefault(); window.parent.postMessage({ mind: 'go', id: a.dataset.go }, '*'); });
+  $('#home').addEventListener('click', e => { if (inFrame) { e.preventDefault(); window.parent.postMessage({ mind: 'go', id: 'home' }, '*'); } });
+  let curCh = '';
+  function chapterAt() {
+    const y = scrollY + H * 0.5; let c = 'Why';
+    for (const s of $$('[data-ch]')) if (s.offsetTop <= y) c = s.dataset.ch;
+    if (c === curCh) return; curCh = c;
+    for (const li of chap.children) { const on = li.firstChild.dataset.c === c; li.classList.toggle('cur', on); li.firstChild.setAttribute('aria-current', on); }
+  }
+
+  /* ---------- the cast ---------- */
+  const cards = Object.fromEntries($$('.card').map(el => [el.dataset.k, el]));
+  // stake (0–1): how much the dots gather; dim: which ruler; row: place in its column
+  const CAST = [
+    { k: 'terms',   stake: .72, dim: 2, row: 0 },
+    { k: 'cookies', stake: .55, dim: 1, row: 1 },
+    { k: 'ai',      stake: .95, dim: 0, row: 0, skip: true },
+    { k: 'pay',     stake: .8,  dim: 0, row: 1 },
+    { k: 'loc',     stake: .62, dim: 2, row: 1 },
+    { k: 'repost',  stake: .5,  dim: 1, row: 0 },
+  ];
+  CAST.forEach((c, i) => { c.el = cards[c.k]; c.i = i; c.tap = 0.16 + i * 0.12; c.target = c.el.querySelector('.t'); c.cost = c.el.querySelector('.cost'); });
+  const like = cards.like, finger = $('#finger');
+  const h = [$('#h0'), $('#h1'), $('#h2')], dims = [$('#d0'), $('#d1'), $('#d2')];
+  const beam = $('#beam'), fulcrum = $('#fulcrum'), capL = $('#cl'), capR = $('#cr');
+  const ask = $('#ask'), mindw = $('#mindw'), tl = $('#tl'), tlItems = [...tl.children], claim = $('#claim');
+
+  /* claim: words that arrive with the scroll */
+  (() => {
+    let i = 0;
+    for (const n of [...claim.childNodes]) {
+      if (n.nodeType === 3) {
+        const f = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach(s => { if (!s) return; if (/^\s+$/.test(s)) f.append(' '); else { const w = document.createElement('span'); w.className = 'w'; w.dataset.i = i++; w.textContent = s; f.append(w); } });
+        n.replaceWith(f);
+      } else { n.classList.add('w'); n.dataset.i = i++; }
+    }
+  })();
+  const claimW = [...claim.querySelectorAll('.w')];
+
+  /* the wheel: before we … turns with the scroll */
+  const WORDS = ['scroll', 'tap', 'accept', 'allow', 'pay', 'share', 'repost', 'agree', 'send'];
+  const wheel = $('#wheel'), win = wheel.firstElementChild;
+  win.innerHTML = WORDS.map(w => `<span>${w}</span>`).join('');
+  const wItems = [...win.children];
+
+  /* ---------- layout: where everything sits in each phase ---------- */
+  let P = {};
+  function layout() {
+    const gut = Math.max(20, W * 0.06), cw = W - 2 * gut;
+    const s = mob ? 0.62 : Math.min(1, W / 1300);
+    const mRow = d => H * 0.42 + d * H * 0.185 - 20;      // phone: top of each ruler's row
+    const cols = mob ? [gut + cw * 0.25, gut + cw * 0.75] : [gut + cw / 6, gut + cw / 2, gut + cw * 5 / 6];
+    const rowsA = mob ? [H * 0.42, H * 0.61, H * 0.8] : [H * 0.53, H * 0.78];
+    P = { gut, s,
+      grid: i => mob ? [cols[i % 2], rowsA[Math.floor(i / 2)]] : [cols[i % 3], rowsA[Math.floor(i / 3)]],
+      col: (d, r) => mob ? [r ? cols[1] : cols[0], mRow(d) + 98] : [cols[d], H * (r ? 0.78 : 0.56)],
+      dim: d => mob ? [gut, mRow(d)] : [cols[d] - 124 * s, H * 0.33],
+      beamY: H * (mob ? 0.6 : 0.64), panL: W * (mob ? 0.28 : 0.3), panR: W * (mob ? 0.72 : 0.7),
+      beamX: [W * (mob ? 0.06 : 0.17), W * (mob ? 0.94 : 0.83)],
+    };
+    for (const it of wItems) it._w = it.offsetWidth;
+    drawWord();
+  }
+
+  /* ---------- the field ---------- */
+  const spots = [];   // up to 8: [x, y, rx, ry, strength, spread, fill]
+  const quiets = [];  // up to 6: [x0, y0, x1, y1, amount] where the dots give way to text
+  let flood = 0, wordOn = 0;
+
+  /* ---------- one frame of the story ---------- */
+  function place(el, x, y, sc, o) {
+    el.style.transform = `translate(${x - el.offsetWidth / 2}px, ${y - el.offsetHeight / 2}px) scale(${sc})`;
+    el.style.opacity = o; el.style.visibility = o < 0.005 ? 'hidden' : 'visible';
+  }
+  function fade(el, o, dy = 0) {
+    el.style.opacity = o; el.style.visibility = o < 0.005 ? 'hidden' : 'visible';
+    el.style.transform = `translateY(${(1 - o) * 14 + dy}px)`; el.style.filter = o > 0.99 ? 'none' : `blur(${(1 - o) * 6}px)`;
+  }
+  function ring(el, s, spread, pad = 1.12, fill = 0) {
+    if (s < 0.004 || spots.length >= 8) return;
+    const r = el.getBoundingClientRect(); if (!r.width) return;
+    spots.push([r.left + r.width / 2, r.top + r.height / 2, r.width / 2 * pad + 6, r.height / 2 * (pad + 0.08) + 6, s, spread, fill]);
+  }
+  // a soft glow under a word: small dots, so the word stays readable
+  function quiet(el, a, pad = 10) {
+    if (a < 0.01 || quiets.length >= 6) return;
+    const r = el.getBoundingClientRect(); if (!r.width) return;
+    quiets.push([r.left - pad, r.top - pad, r.right + pad, r.bottom + pad, a]);
+  }
+  const glow = (el, s, spread = 0.7) => ring(el, s, spread, 1.0, 1);
+
+  function frame(t) {
+    spots.length = 0; quiets.length = 0;
+    const { s } = P;
+
+    /* headlines */
+    fade(h[0], 1 - R(t, 0.92, 1.04));
+    fade(h[1], R(t, 1.04, 1.18) * (1 - R(t, 1.96, 2.08)));
+    fade(h[2], R(t, 2.72, 2.92) * (1 - R(t, 3.22, 3.38)));
+    h.forEach(el => quiet(el, +el.style.opacity));
+
+    /* the six taps → three rulers → the balance */
+    let fx = 0, fy = 0, fo = 0;
+    for (const c of CAST) {
+      const [ax, ay] = P.grid(c.i), [bx, by] = P.col(c.dim, c.row);
+      const m = R(t, 1.02 + c.i * 0.03, 1.36 + c.i * 0.03);
+      let x = lerp(ax, bx, m), y = lerp(ay, by, m), o = 1;
+      const open = R(t, 1.38 + c.dim * 0.12, 1.6 + c.dim * 0.12) * (1 - R(t, 2.0, 2.14));
+      c.cost.style.setProperty('--o', (mob ? 0 : open).toFixed(3));
+      if (c.k === 'terms') {
+        const k = R(t, 2.2, 2.56);
+        const landY = P.beamY - c.el.offsetHeight / 2 * s - 2;
+        x = lerp(x, P.panR, k); y = lerp(y, landY, k);
+        o = 1 - R(t, 3.22, 3.4);
+      } else o = 1 - R(t, 2.08 + c.i * 0.02, 2.28 + c.i * 0.02);
+      place(c.el, x, y, s, o);
+      const pressed = t > c.tap + 0.05 && !c.skip;
+      c.target.classList.toggle('pressed', pressed);
+      // the dots: only when the rulers appear, gathered in proportion to each tap's stake
+      const stake = R(t, 1.42 + c.dim * 0.12, 1.72 + c.dim * 0.12) * (1 - R(t, 2.0, 2.24));
+      ring(c.el, stake * c.stake * 0.42 * o, 0.08 + stake * c.stake * 0.3, 1.04);
+      // the finger moves through the taps
+      if (t > c.tap - 0.12 && t < c.tap + 0.12 && c.target) {
+        const r = c.target.getBoundingClientRect();
+        fx = r.left + r.width / 2; fy = r.top + r.height / 2; fo = 1;
+      }
+    }
+    const fOn = R(t, 0.02, 0.08) * (1 - R(t, 0.86, 0.96));
+    if (fo) { fingerPos[0] = lerp(fingerPos[0] || fx, fx, 0.2); fingerPos[1] = lerp(fingerPos[1] || fy, fy, 0.2); }
+    finger.style.opacity = fOn;
+    finger.style.transform = `translate(${fingerPos[0]}px, ${fingerPos[1]}px)`;
+
+    dims.forEach((d, i) => { const [x, y] = P.dim(i); const o = R(t, 1.14 + i * 0.06, 1.32 + i * 0.06) * (1 - R(t, 1.96, 2.08)); d.style.left = x + 'px'; d.style.top = y + 'px'; fade(d, o); quiet(d, o); });
+
+    // the balance: two taps, one weight
+    const bOn = R(t, 2.12, 2.4) * (1 - R(t, 3.22, 3.4));
+    const bw = P.beamX[1] - P.beamX[0];
+    beam.style.width = bw + 'px';
+    beam.style.transform = `translate(${P.beamX[0]}px, ${P.beamY}px) scaleX(${R(t, 2.12, 2.44)})`; beam.style.opacity = bOn;
+    fulcrum.style.transform = `translate(${W / 2}px, ${P.beamY + 1}px)`; fulcrum.style.opacity = bOn;
+    const lk = R(t, 2.26, 2.58), likeY = P.beamY - like.offsetHeight / 2 * s - 2;
+    const lo = lk * (1 - R(t, 3.22, 3.4));
+    place(like, P.panL, lerp(likeY - 90, likeY, lk), s, lo);
+    const cy = P.beamY + 34;
+    for (const [el, x, a] of [[capL, P.panL, 2.58], [capR, P.panR, 2.66]]) {
+      const o = R(t, a, a + 0.2) * (1 - R(t, 3.22, 3.38));
+      el.style.opacity = o; el.style.visibility = o < 0.005 ? 'hidden' : 'visible';
+      el.style.transform = `translate(${x - el.offsetWidth / 2}px, ${cy + (1 - o) * 12}px)`;
+      quiet(el, o);
+    }
+
+    /* how do we mind … before we [wheel]? */
+    const ao = R(t, 3.42, 3.62) * (1 - R(t, 4.56, 4.72));
+    ask.style.opacity = ao; ask.style.visibility = ao < 0.005 ? 'hidden' : 'visible';
+    ask.style.transform = `translateY(calc(-50% + ${(1 - ao) * 16}px))`;
+    mindw.style.setProperty('--u', R(t, 3.6, 3.85).toFixed(3));
+    const raw = clamp((t - 3.7) / 0.8) * (WORDS.length - 1), base = Math.floor(raw), frac = ease(ease(raw - base));
+    const idx = base + frac, n = wItems.length;
+    wItems.forEach((el, i) => {
+      const d = i - idx, a = Math.abs(d);
+      el.style.transform = `translateY(${d * 0.82}em) scale(${1 - Math.min(a, 1) * 0.38})`;
+      el.style.opacity = a > 1.4 ? 0 : 1 - Math.min(a, 1) * 0.8;
+    });
+    const i0 = Math.min(n - 1, base), i1 = Math.min(n - 1, base + 1);
+    wheel.style.width = lerp(wItems[i0]._w, wItems[i1]._w, frac) + 'px';
+    for (const l of ask.children) quiet(l, ao, 6);
+
+    /* the word, made of the field, and its senses over time */
+    wordOn = R(t, 4.66, 5.05);
+    const tlo = 1 - R(t, 5.7, 5.86);
+    tl.style.top = (mob ? H * 0.58 : H * 0.76) + 'px';
+    tl.style.setProperty('--d', (R(t, 4.9, 5.55) * tlo).toFixed(3));
+    tlItems.forEach((li, k) => { const o = R(t, 4.95 + k * 0.1, 5.1 + k * 0.1) * tlo; li.style.opacity = o; li.style.transform = `translateY(${(1 - o) * 8}px)`; });
+    tl.style.visibility = R(t, 4.9, 4.95) * tlo < 0.005 ? 'hidden' : 'visible';
+    tlItems.forEach(li => quiet(li, clamp(+li.style.opacity * 2), 8));
+
+    /* the claim: the dots grow until they merge, and MIND speaks */
+    flood = R(t, 5.8, 6.3) * (1 - R(t, 7.3, 7.7));
+    document.body.classList.toggle('flooded', flood > 0.85);
+    claimW.forEach(w => { const j = +w.dataset.i; const o = R(t, 6.18 + j * 0.035, 6.34 + j * 0.035) * (1 - R(t, 7.18, 7.32)); w.style.opacity = o; w.style.filter = o > 0.99 ? 'none' : `blur(${(1 - o) * 8}px)`; w.style.transform = `translateY(${(1 - o) * 0.14}em)`; });
+    claim.style.visibility = t > 6.1 && t < 7.4 ? 'visible' : 'hidden';
+    claim.style.transform = 'translateY(-50%)';
+
+    $('#hint').style.opacity = 1 - R(t, 0.02, 0.12);
+  }
+  const fingerPos = [0, 0];
+
+  /* ---------- the field: cobalt dots on paper; their size is attention ---------- */
+  const field = (() => {
+    const cv = $('#field');
+    const gl = cv.getContext('webgl', { antialias: false, alpha: false });
+    const none = { draw() {}, word() {} };
+    if (!gl || !window.GLSL_SNOISE) { cv.style.display = 'none'; return none; }
+    const fs = `
+    precision highp float;
+    uniform vec2 uSize; uniform float uDpr; uniform float uTime; uniform float uCell; uniform float uFlood; uniform float uWordOn; uniform sampler2D uWord;
+    uniform vec4 uA[8]; uniform vec3 uB[8]; uniform vec4 uQ[6]; uniform float uQa[6];
+    ${window.GLSL_SNOISE}
+    const vec3 BLUE = vec3(0.118, 0.294, 0.886);
+    const vec3 PAPER = vec3(0.961, 0.969, 1.0);
+    float flow(vec2 c, float t){
+      vec2 q = c / 520.0;
+      vec2 w = vec2(snoise(vec3(q * 1.3, t)), snoise(vec3(q * 1.3 + 7.1, t)));
+      return snoise(vec3(q * 1.1 + w * 0.55, t * 1.4)) * 0.6 + snoise(vec3(q * 2.6 - w * 0.4, t * 1.9 + 3.0)) * 0.4;
+    }
+    void main(){
+      vec2 p = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
+      float C = uCell;
+      vec2 id = floor(p / C), c = (id + 0.5) * C;
+      float f = flow(c, uTime * 0.045);
+      // at rest the paper is clean
+      float v = 0.0;
+      // attention: dots gather in a glow around what matters, and the glow breathes with the flow
+      float shimmer = 0.7 + 0.6 * smoothstep(-0.6, 0.8, f);
+      for (int i = 0; i < 8; i++) {
+        vec4 a = uA[i]; vec3 b = uB[i];
+        if (b.x <= 0.0) continue;
+        float e = length((c - a.xy) / a.zw);
+        float g = mix(smoothstep(0.98, 1.08, e), 1.0, b.z) * exp(-pow(max(e - 1.0, 0.0), 2.0) / (2.0 * b.y * b.y));
+        v += b.x * g * shimmer;
+      }
+      // quiet: the dots give way where there is text to read
+      float q = 0.0;
+      for (int i = 0; i < 6; i++) {
+        if (uQa[i] <= 0.0) continue;
+        vec2 dd = max(max(uQ[i].xy - c, c - uQ[i].zw), 0.0);
+        q = max(q, uQa[i] * (1.0 - smoothstep(4.0, 22.0, length(dd))));
+      }
+      v *= 1.0 - q;
+      // the word, read through a moving current so its edges breathe
+      vec2 wv = vec2(snoise(vec3(c / 260.0, uTime * 0.16)), snoise(vec3(c / 260.0 + 5.2, uTime * 0.16 + 2.0)));
+      float word = texture2D(uWord, (c + wv * 8.0) / uSize).r * uWordOn;
+      vec2 run = c - vec2(uTime * 22.0, uTime * 6.0);
+      float surf = smoothstep(-0.5, 0.6, snoise(vec3(run / 110.0, uTime * 0.22)) * 0.7 + snoise(vec3(c / 380.0, uTime * 0.13 + 11.0)) * 0.35);
+      v = mix(v, max(v, mix(0.18, 0.95, surf)), word);
+      // the flood: dots grow until they merge, gathering first where the flow runs high
+      float fl = uFlood * uFlood;
+      v += max(0.0, fl * 3.2 - (0.75 - 0.55 * f) * (1.0 - fl) * 1.6);
+      float r = C * 0.62 * sqrt(clamp(v, 0.0, 2.0)), aa = 0.7 / uDpr;
+      float cov = v < 0.012 ? 0.0 : 1.0 - smoothstep(r - aa, r + aa, length(p - c));
+      gl_FragColor = vec4(mix(PAPER, BLUE, cov), 1.0);
+    }`;
+    const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, mk(gl.VERTEX_SHADER, 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }'));
+    gl.attachShader(prog, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { cv.style.display = 'none'; return none; }
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const u = n => gl.getUniformLocation(prog, n);
+    const uS = u('uSize'), uD = u('uDpr'), uT = u('uTime'), uF = u('uFlood'), uWo = u('uWordOn'), uA = u('uA'), uB = u('uB'), uQ = u('uQ'), uQa = u('uQa'), uC = u('uCell');
+    gl.uniform1i(u('uWord'), 0);
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+    let dpr = 1, clock = 40;
+    const A = new Float32Array(32), B = new Float32Array(24), Q = new Float32Array(24), Qa = new Float32Array(6);
+    function resize() { dpr = Math.min(1.5, devicePixelRatio || 1); cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); gl.viewport(0, 0, cv.width, cv.height); }
+    addEventListener('resize', resize); resize();
+    return {
+      word(mask) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask); },
+      draw(dt) {
+        if (!reduce) clock += dt;
+        A.fill(0); B.fill(0);
+        spots.forEach((sp, i) => { A.set(sp.slice(0, 4), i * 4); B.set(sp.slice(4, 7), i * 3); });
+        Q.fill(0); Qa.fill(0); quiets.forEach((z, i) => { Q.set(z.slice(0, 4), i * 4); Qa[i] = z[4]; });
+        gl.uniform2f(uS, innerWidth, innerHeight); gl.uniform1f(uD, dpr); gl.uniform1f(uT, clock); gl.uniform1f(uC, innerWidth < 760 ? 5.0 : 7.0);
+        gl.uniform1f(uF, flood); gl.uniform1f(uWo, wordOn);
+        gl.uniform4fv(uA, A); gl.uniform3fv(uB, B); gl.uniform4fv(uQ, Q); gl.uniform1fv(uQa, Qa);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      },
+    };
+  })();
+
+  /* the word "mind", drawn once into a mask the field reads */
+  const mask = document.createElement('canvas');
+  let fontsReady = false;
+  function drawWord() {
+    mask.width = Math.max(1, Math.round(W)); mask.height = Math.max(1, Math.round(H));
+    const g = mask.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    if (fontsReady) {
+      const font = s => `italic 400 ${s}px "Instrument Serif", serif`;
+      g.font = font(100);
+      const want = mob ? W * 0.82 : Math.min(W * 0.5, H * 1.05);
+      const sz = 100 * want / g.measureText('mind').width;
+      g.font = font(sz);
+      g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
+      g.fillText('mind', P.gut - sz * 0.04, mob ? H * 0.46 : H * 0.58);
+    }
+    field.word(mask);
+  }
+
+  /* ---------- the loop ---------- */
+  let last = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const goal = target();
+    t += (goal - t) * (reduce ? 1 : 1 - Math.exp(-dt / 0.16));      // the story follows the scroll with a little weight
+    if (Math.abs(goal - t) < 0.0005) t = goal;
+    frame(t);
+    field.draw(dt);
+    const doc = document.documentElement.scrollHeight - H;
+    $('#prog').style.transform = `scaleX(${doc > 0 ? clamp(scrollY / doc) : 0})`;
+    chapterAt();
+    requestAnimationFrame(tick);
+  }
+
+  addEventListener('resize', size);
+  size();
+  (document.fonts ? Promise.all([document.fonts.load('italic 400 100px "Instrument Serif"'), document.fonts.ready]).catch(() => {}) : Promise.resolve())
+    .then(() => { fontsReady = true; layout(); });
+  t = target();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

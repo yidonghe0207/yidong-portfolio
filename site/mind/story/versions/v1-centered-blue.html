@@ -1,0 +1,481 @@
+<!doctype html>
+<!-- MIND · the story (exhibition, 12/11). One argument per screen, told with motion and diagrams.
+     Five chapters: Why · Evidence · Principles · How · Try. Each screen snaps; arrows, space, wheel or swipe move between them.
+     A screen's animation plays each time it is entered (class .on), so the story can loop at the table.
+     Today's interfaces are drawn in neutral grey; blue appears only where something is minded.
+     Opened inside the site (iframe) or on its own. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>mind · story</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/blue.css">
+<link rel="stylesheet" href="../../shared/halftone.css">
+<style>
+:root{
+  --paper:#FBFBFD;
+  --ink:#16181F;           /* today's interfaces: neutral */
+  --grey:#8A8D97;
+  --line:rgba(22,24,31,.12);
+  --fg:var(--blue);
+  --fg2:rgba(30,75,226,.5);
+  --hair:rgba(30,75,226,.16);
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --f-voice:"Instrument Serif", Georgia, serif;
+  --settle:cubic-bezier(.22,.9,.24,1);
+  --gut:max(20px, 6vw);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--paper)}
+body{color:var(--fg);font-family:var(--f-ui);-webkit-font-smoothing:antialiased;overflow:hidden}
+a{color:inherit}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+em,.v{font-family:var(--f-voice);font-style:italic;font-weight:400;letter-spacing:0}
+
+/* ---------- the deck ---------- */
+#deck{height:100%;height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+#deck::-webkit-scrollbar{display:none}
+.s{position:relative;height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;
+  display:grid;align-content:center;justify-items:center;gap:clamp(24px,5vh,56px);
+  padding:76px var(--gut) 64px;background:var(--paper);color:var(--fg)}
+.s[data-tone="cobalt"]{background:var(--blue);color:var(--white);--fg:var(--white);--fg2:var(--on-blue);--hair:var(--hair-on-blue)}
+.h{margin:0;font-weight:600;font-size:clamp(30px,4.6vw,66px);letter-spacing:-.045em;line-height:1.02;text-align:center;text-wrap:balance}
+.h em{letter-spacing:-.01em}
+
+/* words that arrive one by one: guided reading */
+.w{display:inline-block;opacity:0;filter:blur(8px);transform:translateY(.14em);
+  transition:opacity .8s var(--settle), filter .8s var(--settle), transform .8s var(--settle)}
+.on .w{opacity:1;filter:none;transform:none;transition-delay:calc(var(--d,0s) + var(--i) * var(--step,.11s))}
+/* things that arrive after the words */
+.later{opacity:0;transform:translateY(10px);transition:opacity .9s var(--settle), transform .9s var(--settle)}
+.on .later{opacity:1;transform:none;transition-delay:var(--d,0s)}
+
+/* ---------- the frame: chapters, progress, skip ---------- */
+.top{position:fixed;z-index:10;left:0;right:0;top:0;display:flex;align-items:center;gap:22px;height:56px;padding:0 var(--gut);
+  color:var(--fg);transition:color .6s ease;pointer-events:none}
+.top > *{pointer-events:auto}
+body[data-tone="cobalt"] .top{--fg:var(--white);--fg2:var(--on-blue)}
+.mark{font-family:var(--f-voice);font-style:italic;font-size:26px;line-height:1;text-decoration:none;color:var(--fg)}
+.chap{display:flex;gap:18px;list-style:none;margin:0;padding:0}
+.chap a{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.02em;text-decoration:none;color:var(--fg2);transition:color .5s ease}
+.chap a[aria-current="true"]{color:var(--fg)}
+.top .sp{flex:1}
+.skip{font-family:var(--f-mono);font-size:11.5px;text-decoration:none;color:var(--fg2);transition:color .3s ease}
+.skip:hover{color:var(--fg)}
+.prog{position:fixed;z-index:11;left:0;top:0;height:2px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:currentColor;color:var(--blue);transition:transform .8s var(--settle), color .6s ease}
+body[data-tone="cobalt"] .prog{color:var(--white)}
+.next{position:fixed;z-index:10;left:50%;bottom:max(18px, env(safe-area-inset-bottom));transform:translateX(-50%);width:44px;height:44px;border:0;background:none;cursor:pointer;color:var(--fg2);
+  display:grid;place-items:center;transition:opacity .6s ease, color .6s ease}
+body[data-tone="cobalt"] .next{color:var(--on-blue)}
+.next svg{animation:breathe 2.8s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:translateY(0);opacity:.55}50%{transform:translateY(5px);opacity:1}}
+body.at-end .next{opacity:0;pointer-events:none}
+@media (max-width:700px){
+  .chap li:not(.cur){display:none}
+  .top{gap:14px;height:52px}
+}
+
+/* ---------- 01 · We tap ---------- */
+.taps{position:relative;display:grid;grid-template-columns:repeat(3, minmax(0, 250px));gap:28px clamp(16px,2.4vw,32px)}
+.tap{display:grid;gap:12px;justify-items:center}
+.verb{font-family:var(--f-voice);font-style:italic;font-size:clamp(22px,2.2vw,30px);line-height:1;color:var(--fg);opacity:0;transform:translateY(6px);transition:opacity .5s var(--settle), transform .5s var(--settle)}
+.tap.done .verb{opacity:1;transform:none}
+.verb small{font-size:.62em;color:var(--fg2)}
+/* a stand-in for today's interface: neutral, small, frictionless */
+.ui{width:100%;height:152px;padding:14px 15px;border-radius:16px;background:#fff;color:var(--ink);font-size:12.5px;line-height:1.35;
+  box-shadow:0 0 0 1px var(--line), 0 10px 26px rgba(22,24,31,.06);display:flex;flex-direction:column;gap:9px;overflow:hidden;position:relative}
+.ui b{font-weight:600;font-size:13px}
+.ui .txt{display:grid;gap:5px}
+.ui .txt i{display:block;height:5px;border-radius:3px;background:#E7E8EC}
+.ui .txt i.sh{width:62%}
+.ui .row{display:flex;gap:8px;margin-top:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 13px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;
+  background:var(--ink);color:#fff;transition:transform .18s ease, background-color .25s ease}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.wide{width:100%;margin-top:auto}
+.chk{display:flex;align-items:center;gap:8px;margin-top:auto;font-weight:500}
+.box{width:16px;height:16px;border-radius:4px;box-shadow:inset 0 0 0 1.5px #B9BBC3;display:grid;place-items:center;transition:background-color .2s ease, box-shadow .2s ease}
+.box svg{opacity:0;transition:opacity .2s ease}
+.pressed .box{background:var(--ink);box-shadow:none}
+.pressed .box svg{opacity:1}
+.tog{width:38px;height:22px;border-radius:999px;background:var(--ink);position:relative;margin-top:auto;align-self:flex-start}
+.tog::after{content:"";position:absolute;top:3px;left:19px;width:16px;height:16px;border-radius:50%;background:#fff}
+.opts{display:flex;gap:6px}
+.opts span{flex:1;text-align:center;padding:6px 0;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);font-size:11.5px;color:var(--grey)}
+.opts span.sel{box-shadow:inset 0 0 0 1.5px var(--ink);color:var(--ink);font-weight:600}
+.amt{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.ui.post{padding:0;gap:0}
+.ui.post .ht{--blue:#2B2D35;flex:1}
+.ui.post .icons{display:flex;gap:14px;padding:9px 12px;align-items:center}
+.ui.post svg{width:19px;height:19px;fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ui.post .rp{transition:stroke .2s ease}
+.pressed.rp{stroke:#16181F;stroke-width:2.6}
+.t.pressed{transform:scale(.94)}
+.finger{position:absolute;left:0;top:0;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;pointer-events:none;
+  background:rgba(22,24,31,.16);box-shadow:0 0 0 1.5px rgba(22,24,31,.3);opacity:0;
+  transition:transform .55s var(--settle), opacity .4s ease}
+.finger.down{animation:press .32s ease}
+@keyframes press{50%{scale:.72}}
+
+/* ---------- 02 · every tap carries a stake ---------- */
+.stakes{display:grid;grid-template-columns:repeat(3, minmax(0, 300px));gap:clamp(20px,3vw,48px);width:100%;justify-content:center}
+.col{display:grid;align-content:start;gap:18px;padding-top:18px;border-top:1.5px solid var(--fg)}
+.col h3{margin:0;display:grid;gap:4px;font-weight:600;font-size:clamp(20px,1.9vw,26px);letter-spacing:-.03em}
+.col h3 em{font-size:.86em;color:var(--fg2)}
+.item{display:grid;gap:8px}
+.chip{justify-self:start;display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;color:var(--ink);background:#fff;box-shadow:0 0 0 1px var(--line)}
+.chip .dot{width:7px;height:7px;border-radius:50%;background:var(--ink)}
+.cost{font-size:clamp(16px,1.35vw,19px);line-height:1.3;letter-spacing:-.01em;font-weight:500;color:var(--fg);text-wrap:balance}
+.s.on .col:nth-child(2){--d:.5s}.s.on .col:nth-child(3){--d:1s}
+.col .later.c2{transition-delay:calc(var(--d,0s) + .35s)}
+.col .later.c3{transition-delay:calc(var(--d,0s) + .7s)}
+
+/* ---------- 03 · weigh the same ---------- */
+.scale{position:relative;width:min(420px, 78vw);height:96px}
+.beam{position:absolute;left:0;right:0;bottom:22px;height:1.5px;background:var(--fg)}
+.fulcrum{position:absolute;left:50%;bottom:0;width:0;height:0;margin-left:-11px;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:21px solid var(--fg)}
+.pan{position:absolute;bottom:24px;display:grid;place-items:center;height:46px;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--fg);color:var(--fg);
+  opacity:0;transform:translateY(-34px);transition:opacity .7s var(--settle), transform 1.1s var(--settle)}
+.pan.l{left:8%;width:46px}.pan.r{right:8%;padding:0 18px;font-size:14px;font-weight:600}
+.pan svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.on .pan{opacity:1;transform:none}.on .pan.r{transition-delay:.25s}
+.lines{display:grid;gap:clamp(10px,1.6vh,18px);justify-items:center;max-width:1100px}
+.lines p{margin:0;font-weight:600;font-size:clamp(26px,3.6vw,52px);letter-spacing:-.04em;line-height:1.08;text-align:center;text-wrap:balance}
+.lines p.last{margin-top:clamp(10px,2vh,24px)}
+
+/* ---------- 04 · how do we mind ---------- */
+.ask{margin:0;font-weight:600;font-size:clamp(28px,4.2vw,60px);letter-spacing:-.045em;line-height:1.08;text-align:center}
+.ask .mindw{position:relative;font-family:var(--f-voice);font-style:italic;font-weight:400;letter-spacing:0;padding:0 .06em}
+.ask .mindw::before{content:"";position:absolute;left:-.08em;right:-.08em;bottom:.08em;height:.42em;z-index:-1;
+  background:radial-gradient(circle, var(--blue) 0 1.7px, transparent 2px) 0 0 / 6px 6px;opacity:.42;
+  transform:scaleX(0);transform-origin:0 50%;transition:transform 1.4s var(--settle)}
+.on .ask .mindw::before{transform:scaleX(1);transition-delay:.9s}
+.ask .l2{display:flex;justify-content:center;align-items:center;gap:.26em;margin-top:.9em}
+/* the picker: one word in the slot, its neighbours small and faint above and below, like an alarm-clock wheel */
+.wheel{position:relative;height:2.7em;width:var(--ww,3em);margin:-.8em 0;transition:width .9s var(--settle), opacity .9s var(--settle), transform .9s var(--settle);
+  -webkit-mask:linear-gradient(transparent, #000 32%, #000 68%, transparent);mask:linear-gradient(transparent, #000 32%, #000 68%, transparent)}
+.wheel span{position:absolute;left:0;top:.8em;height:1.1em;line-height:1.1em;white-space:nowrap;color:var(--fg);transform-origin:0 50%;
+  font-family:var(--f-voice);font-style:italic;font-weight:400;letter-spacing:0;
+  transition:transform .9s var(--settle), opacity .9s var(--settle)}
+.ask .q{margin-left:-.12em}
+.ety{display:grid;gap:18px;justify-items:center;width:min(1100px,100%)}
+.ety .def{margin:0;font-size:clamp(17px,1.5vw,21px);color:var(--fg2);text-align:center}
+.ety .def em{font-size:1.4em;color:var(--fg);margin-right:.25em}
+.tl{position:relative;display:grid;grid-template-columns:repeat(6, 1fr);width:100%;list-style:none;margin:0;padding:22px 0 0}
+.tl::before{content:"";position:absolute;left:0;right:0;top:0;height:1.5px;background:var(--hair);}
+.tl::after{content:"";position:absolute;left:0;top:0;height:1.5px;width:100%;background:var(--fg);transform:scaleX(0);transform-origin:0 50%;transition:transform 2.6s var(--settle)}
+.on .tl::after{transform:scaleX(1);transition-delay:2.6s}
+.tl li{position:relative;display:grid;gap:5px;padding-right:12px}
+.tl li::before{content:"";position:absolute;left:0;top:-26px;width:9px;height:9px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--fg)}
+.tl li.gap::before{background:var(--fg)}
+.tl .yr{font-family:var(--f-mono);font-size:11px;color:var(--fg2)}
+.tl .sense{font-size:clamp(14px,1.25vw,17px);font-weight:500;letter-spacing:-.01em;line-height:1.25}
+.tl .sense em{font-size:1.12em}
+.tl li{opacity:0;transform:translateY(8px);transition:opacity .8s var(--settle), transform .8s var(--settle)}
+.on .tl li{opacity:1;transform:none;transition-delay:calc(2.6s + var(--k) * .42s)}
+
+/* ---------- 05 · the claim ---------- */
+.claim{margin:0;max-width:1080px;font-weight:600;font-size:clamp(32px,5vw,74px);letter-spacing:-.045em;line-height:1.04;text-align:center;text-wrap:balance}
+.claim em{letter-spacing:-.005em}
+.claim{--step:.16s}
+
+/* ---------- placeholders for the chapters still to build ---------- */
+.todo{display:grid;gap:14px;justify-items:center;text-align:center}
+.todo .k{font-family:var(--f-mono);font-size:11.5px;color:var(--fg2)}
+.todo .h{opacity:.32}
+
+@media (max-width:700px){
+  .s{padding:64px 18px 64px;gap:22px}
+  .taps{grid-template-columns:repeat(2, minmax(0, 1fr));gap:16px 12px;width:100%}
+  .ui{height:112px;padding:10px 11px;gap:6px;font-size:10.5px;border-radius:13px}
+  .ui b{font-size:11px}
+  .ui .txt i{height:4px}
+  .btn{height:24px;padding:0 9px;font-size:10.5px}
+  .opts span{padding:4px 0;font-size:10px}
+  .amt{font-size:17px}
+  .ui.post .icons{gap:10px;padding:6px 9px}
+  .ui.post svg{width:15px;height:15px}
+  .verb{font-size:20px}
+  .tap{gap:6px}
+  .stakes{grid-template-columns:1fr;gap:18px}
+  .col{gap:10px;padding-top:10px}
+  .col h3{grid-auto-flow:column;justify-content:start;align-items:baseline;gap:10px;font-size:19px}
+  .item{grid-template-columns:auto 1fr;align-items:center;gap:10px}
+  .cost{font-size:14px}
+  .chip{height:24px;font-size:10.5px;padding:0 9px}
+  .tl{grid-template-columns:1fr;gap:12px;padding:0 0 0 22px;width:auto}
+  .tl::before,.tl::after{left:4px;right:auto;top:4px;bottom:4px;width:1.5px;height:auto}
+  .tl::after{transform:scaleY(0);transform-origin:50% 0}
+  .on .tl::after{transform:scaleY(1)}
+  .tl li{grid-auto-flow:column;justify-content:start;align-items:baseline;gap:10px}
+  .tl li::before{left:-22px;top:4px}
+}
+@media (prefers-reduced-motion: reduce){
+  *{transition-duration:.01s !important;transition-delay:0s !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+<div class="prog" id="prog" aria-hidden="true"></div>
+<header class="top">
+  <a class="mark" id="home" href="../../">mind</a>
+  <ul class="chap" id="chap"></ul>
+  <span class="sp"></span>
+  <a class="skip" href="#try" id="skip">Skip to try →</a>
+</header>
+
+<main id="deck">
+
+  <!-- Why · 01 · we tap -->
+  <section class="s" data-ch="Why" id="tap" aria-label="Every day, we tap">
+    <h1 class="h">Every day, we tap.</h1>
+    <div class="taps" id="taps">
+      <div class="tap"><div class="ui">
+          <div class="txt"><i></i><i></i><i></i><i class="sh"></i></div>
+          <span class="chk t" data-t="1"><span class="box"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5.2l2 2L8 3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>I agree to the Terms</span>
+        </div><span class="verb">agree</span></div>
+      <div class="tap"><div class="ui">
+          <b>We value your privacy</b>
+          <div class="txt"><i></i><i class="sh"></i></div>
+          <div class="row"><span class="btn ghost">Manage</span><span class="btn t" data-t="1">Accept all</span></div>
+        </div><span class="verb">accept</span></div>
+      <div class="tap" data-skip="1"><div class="ui">
+          <b>Data for generative AI improvement</b>
+          <div class="txt"><i></i><i class="sh"></i></div>
+          <span class="tog t"></span>
+        </div><span class="verb">allow <small>— it was already on</small></span></div>
+      <div class="tap"><div class="ui">
+          <b>Pay in 4</b>
+          <span class="amt">$25.00 today</span>
+          <span class="btn wide t" data-t="1">Pay</span>
+        </div><span class="verb">pay</span></div>
+      <div class="tap"><div class="ui">
+          <b>Share live location</b>
+          <div class="opts"><span>15 min</span><span>1 hour</span><span class="sel">8 hours</span></div>
+          <span class="btn wide t" data-t="1">Share</span>
+        </div><span class="verb">share</span></div>
+      <div class="tap"><div class="ui post">
+          <div class="ht fine"><div class="th"><img src="../../mind-v5/img/p15.jpg" alt=""></div></div>
+          <div class="icons">
+            <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg>
+            <svg viewBox="0 0 24 24" class="rp t" data-t="1"><path d="M7 7h10l-3-3M17 17H7l3 3M17 7v4M7 17v-4"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>
+          </div>
+        </div><span class="verb">repost</span></div>
+      <div class="finger" id="finger" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <!-- Why · 02 · each tap carries a stake -->
+  <section class="s" data-ch="Why" aria-label="Every tap carries a stake">
+    <h1 class="h">Every tap carries a stake.</h1>
+    <div class="stakes">
+      <div class="col">
+        <h3 class="later">Undoability <em>Can it be taken back?</em></h3>
+        <div class="item"><span class="chip later c2"><span class="dot"></span>AI training · on</span><span class="cost later c3">Opting out does not undo past training.</span></div>
+        <div class="item"><span class="chip later c2"><span class="dot"></span>Pay in 4</span><span class="cost later c3">A loan, in one tap.</span></div>
+      </div>
+      <div class="col">
+        <h3 class="later">Reach <em>Who else does it touch?</em></h3>
+        <div class="item"><span class="chip later c2"><span class="dot"></span>Repost</span><span class="cost later c3">Every follower sees it.</span></div>
+        <div class="item"><span class="chip later c2"><span class="dot"></span>Accept all</span><span class="cost later c3">Followed across the sites you visit.</span></div>
+      </div>
+      <div class="col">
+        <h3 class="later">Permanence <em>How long does it last?</em></h3>
+        <div class="item"><span class="chip later c2"><span class="dot"></span>I agree</span><span class="cost later c3">Binds you for as long as you stay.</span></div>
+        <div class="item"><span class="chip later c2"><span class="dot"></span>Share · 8 hours</span><span class="cost later c3">Where you are, all evening.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Why · 03 · they weigh the same -->
+  <section class="s" data-ch="Why" data-tone="cobalt" aria-label="Interfaces make every action weigh the same">
+    <div class="scale" aria-hidden="true">
+      <span class="pan l"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>
+      <span class="pan r">Accept</span>
+      <span class="beam"></span><span class="fulcrum"></span>
+    </div>
+    <div class="lines">
+      <p data-words style="--d:.9s">One tap to like a photo.</p>
+      <p data-words style="--d:1.8s">One tap to grant a worldwide license to everything you post.</p>
+      <p data-words class="last" style="--d:3.6s">Interfaces make every action weigh the same.</p>
+    </div>
+  </section>
+
+  <!-- Why · 04 · how do we mind -->
+  <section class="s" data-ch="Why" aria-label="How do we mind the consequences">
+    <p class="ask">
+      <span data-words>How do we</span> <span class="w mindw" style="--i:3">mind</span> <span data-words style="--d:.44s">the consequences</span>
+      <span class="l2"><span data-words style="--d:.75s">before we</span><span class="wheel later" id="wheel" style="--d:1.1s" aria-label="scroll, tap, accept, allow, pay, share, repost"></span><span class="later q" style="--d:1.1s">?</span></span>
+    </p>
+    <div class="ety">
+      <p class="def later" style="--d:2.1s"><em>mind</em> (v.) to remember · to heed · to object · to look after · to be careful</p>
+      <ol class="tl">
+        <li style="--k:0"><span class="yr">Old English</span><span class="sense"><em>gemynd</em>, memory</span></li>
+        <li style="--k:1"><span class="yr">1550s</span><span class="sense">to heed, pay attention</span></li>
+        <li style="--k:2"><span class="yr">c. 1600</span><span class="sense">to object: “do you mind?”</span></li>
+        <li style="--k:3"><span class="yr">1690s</span><span class="sense">to take care of</span></li>
+        <li style="--k:4"><span class="yr">1737</span><span class="sense">“mind the step”</span></li>
+        <li style="--k:5" class="gap"><span class="yr">late 1960s</span><span class="sense">“Mind the Gap”</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Why · 05 · the claim -->
+  <section class="s" data-ch="Why" data-tone="cobalt" aria-label="To mind is to give each action weight in proportion to what is at stake">
+    <p class="claim" data-words>To <em>mind</em> is to give each action <em>weight</em> in proportion to what is at <em>stake</em>.</p>
+  </section>
+
+  <!-- chapters still to build -->
+  <section class="s" data-ch="Evidence" aria-label="High stakes, one tap"><div class="todo"><span class="k">Evidence</span><h2 class="h">High stakes, one tap.</h2></div></section>
+  <section class="s" data-ch="Principles" aria-label="Careful, not scary"><div class="todo"><span class="k">Principles</span><h2 class="h">Careful, not scary.</h2></div></section>
+  <section class="s" data-ch="Principles" aria-label="Who decides what matters?"><div class="todo"><span class="k">Principles</span><h2 class="h">Who decides what matters?</h2></div></section>
+  <section class="s" data-ch="How" aria-label="The minding algorithm"><div class="todo"><span class="k">How</span><h2 class="h">weight = stake × (1 − minded)</h2></div></section>
+  <section class="s" data-ch="How" aria-label="Stake"><div class="todo"><span class="k">How</span><h2 class="h">Stake</h2></div></section>
+  <section class="s" data-ch="How" aria-label="Minded"><div class="todo"><span class="k">How</span><h2 class="h">The more you mind, the lighter it gets.</h2></div></section>
+  <section class="s" data-ch="How" aria-label="Each system weighs its own"><div class="todo"><span class="k">How</span><h2 class="h">Each system weighs its own.</h2></div></section>
+  <section class="s" data-ch="Try" id="try" aria-label="Try"><div class="todo"><span class="k">Try</span>
+    <h2 class="h"><a data-go="friction" href="../../#friction">Friction</a> · <a data-go="repost" href="../../#repost">Repost</a> · <a data-go="reading-line" href="../../#reading-line">Reading line</a> · <a data-go="condense" href="../../#condense">Condense</a></h2></div></section>
+  <section class="s" data-ch="Try" aria-label="Name an action"><div class="todo"><span class="k">Try</span><h2 class="h">Name an action.</h2></div></section>
+</main>
+
+<button class="next" id="next" aria-label="Next"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l5 5 5-5"/></svg></button>
+
+<script>
+(() => {
+  const inFrame = window.parent !== window;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const deck = document.getElementById('deck');
+  const slides = [...deck.querySelectorAll('.s')];
+  const CHAPTERS = ['Why', 'Evidence', 'Principles', 'How', 'Try'];
+
+  /* words that arrive one by one */
+  for (const el of document.querySelectorAll('[data-words]')) {
+    let i = 0; const out = [];
+    const walk = node => {
+      for (const n of [...node.childNodes]) {
+        if (n.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          n.textContent.split(/(\s+)/).forEach(t => {
+            if (!t) return;
+            if (/^\s+$/.test(t)) frag.append(' ');
+            else { const s = document.createElement('span'); s.className = 'w'; s.style.setProperty('--i', i++); s.textContent = t; frag.append(s); }
+          });
+          n.replaceWith(frag);
+        } else if (n.nodeType === 1 && n.tagName === 'EM') { n.classList.add('w'); n.style.setProperty('--i', i++); }
+        else if (n.nodeType === 1) walk(n);
+      }
+    };
+    walk(el);
+  }
+
+  /* chapters */
+  const chap = document.getElementById('chap');
+  chap.innerHTML = CHAPTERS.map(c => `<li><a href="#" data-c="${c}">${c}</a></li>`).join('');
+  chap.addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); go(slides.findIndex(s => s.dataset.ch === a.dataset.c)); });
+
+  /* which screen is on */
+  let cur = -1;
+  const players = new Map();      // slide → { start, stop }
+  function setCurrent(i) {
+    if (i === cur || i < 0) return;
+    const prev = slides[cur]; cur = i; const s = slides[i];
+    if (prev) { prev.classList.remove('on'); players.get(prev)?.stop(); }
+    s.classList.add('on'); players.get(s)?.start();
+    document.body.dataset.tone = s.dataset.tone || 'paper';
+    document.body.classList.toggle('at-end', i === slides.length - 1);
+    document.getElementById('prog').style.transform = `scaleX(${(i + 1) / slides.length})`;
+    for (const li of chap.children) {
+      const on = li.firstChild.dataset.c === s.dataset.ch;
+      li.classList.toggle('cur', on); li.firstChild.setAttribute('aria-current', on);
+    }
+  }
+  const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting && e.intersectionRatio > 0.55) setCurrent(slides.indexOf(e.target)); }, { root: deck, threshold: [0.56] });
+  slides.forEach(s => io.observe(s));
+  function go(i) { i = Math.max(0, Math.min(slides.length - 1, i)); deck.scrollTo({ top: slides[i].offsetTop, behavior: reduce ? 'auto' : 'smooth' }); }
+  document.getElementById('next').addEventListener('click', () => go(cur + 1));
+  document.getElementById('skip').addEventListener('click', e => { e.preventDefault(); go(slides.findIndex(s => s.id === 'try')); });
+  function key(k) { if (['ArrowDown', 'PageDown', ' '].includes(k)) { go(cur + 1); return true; } if (['ArrowUp', 'PageUp'].includes(k)) { go(cur - 1); return true; } return false; }
+  addEventListener('keydown', e => { if (key(e.key)) e.preventDefault(); });
+  addEventListener('message', e => { if (e.source === window.parent && e.data && e.data.mind === 'key') key(e.data.key); });
+  /* links into the pieces: inside the site, ask it; on its own, just follow the link */
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-go]'); if (!a || !inFrame) return;
+    e.preventDefault(); window.parent.postMessage({ mind: 'go', id: a.dataset.go }, '*');
+  });
+  document.getElementById('home').addEventListener('click', e => {
+    if (inFrame) { e.preventDefault(); window.parent.postMessage({ mind: 'go', id: 'home' }, '*'); }
+  });
+
+  /* ---------- 01 · the taps: a finger moves through today's interfaces, quick and effortless ---------- */
+  (() => {
+    const slide = document.getElementById('tap'), stage = document.getElementById('taps'), finger = document.getElementById('finger');
+    const taps = [...stage.querySelectorAll('.tap')];
+    let timer = 0, k = 0, alive = false;
+    const wait = ms => new Promise(r => { timer = setTimeout(r, ms); });
+    function at(el) { const a = el.getBoundingClientRect(), b = stage.getBoundingClientRect(); return [a.left - b.left + a.width / 2, a.top - b.top + a.height / 2]; }
+    function reset() { taps.forEach(t => { t.classList.remove('done'); t.querySelectorAll('.t').forEach(x => x.classList.remove('pressed')); }); finger.style.opacity = 0; }
+    async function run() {
+      const me = ++k;
+      reset(); await wait(900);
+      while (alive && me === k) {
+        for (const t of taps) {
+          if (!alive || me !== k) return;
+          const target = t.querySelector('.t');
+          const [x, y] = at(target);
+          finger.style.opacity = 1; finger.style.transform = `translate(${x}px, ${y}px)`;
+          await wait(560);
+          if (!alive || me !== k) return;
+          if (!t.dataset.skip) { finger.classList.remove('down'); void finger.offsetWidth; finger.classList.add('down'); target.classList.add('pressed'); }
+          t.classList.add('done');
+          await wait(t.dataset.skip ? 520 : 360);
+        }
+        finger.style.opacity = 0;
+        await wait(3200);
+        if (!alive || me !== k) return;
+        reset(); await wait(900);
+      }
+    }
+    players.set(slide, {
+      start() { alive = true; if (reduce) { taps.forEach(t => { t.classList.add('done'); t.querySelectorAll('.t').forEach(x => x.classList.add('pressed')); }); return; } run(); },
+      stop() { alive = false; k++; clearTimeout(timer); reset(); },
+    });
+  })();
+
+  /* ---------- 04 · the wheel: before we … (an iOS-style picker that never stops) ---------- */
+  (() => {
+    const wheel = document.getElementById('wheel'), slide = wheel.closest('.s');
+    const WORDS = ['scroll', 'tap', 'accept', 'allow', 'pay', 'share', 'repost', 'agree', 'swipe', 'send'];
+    wheel.innerHTML = WORDS.map(w => `<span>${w}</span>`).join('');
+    const items = [...wheel.children];
+    let pos = 0, timer = 0;
+    let place = function () {
+      items.forEach((el, i) => {
+        let d = i - pos; const n = items.length;
+        d = ((d % n) + n) % n; if (d > n / 2) d -= n;           // nearest way round
+        const off = Math.abs(d) > 2;
+        el.style.transform = `translateY(${d * 0.8}em) scale(${d === 0 ? 1 : 0.58})`;
+        el.style.opacity = off ? 0 : (d === 0 ? 1 : 0.24);
+        el.style.transitionDuration = off ? '0s' : '';
+      });
+    };
+    function fit() { const fs = parseFloat(getComputedStyle(wheel).fontSize) || 1; wheel.style.setProperty('--ww', (items[pos].offsetWidth / fs + 0.08).toFixed(3) + 'em'); }
+    const place0 = place; place = () => { place0(); fit(); };
+    place(); document.fonts && document.fonts.ready.then(fit); addEventListener('resize', fit);
+    players.set(slide, {
+      start() { clearInterval(timer); if (reduce) return; timer = setInterval(() => { pos = (pos + 1) % items.length; place(); }, 1500); },
+      stop() { clearInterval(timer); },
+    });
+  })();
+
+  setCurrent(0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!doctype html>
+<!-- MIND · archive (was the lab). Every earlier version and test, to switch between. The final site is index.html.
+     The list on the left is grouped by system; the page on the right is the prototype itself, live.
+     The choice is kept in the address (#id), so a link opens the same version.
+     Keys: [ and ] step through the list, \ hides the list. Serve this folder (e.g. http://localhost:5173/). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mind · Archive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/blue.css">
+<style>
+:root{
+  --paper:#FBFBFD; --t1:var(--blue); --t2:rgba(30,75,226,.74); --t3:rgba(30,75,226,.46); --hair:rgba(30,75,226,.14);
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --f-voice:"Instrument Serif", Georgia, serif;
+  --side:268px;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--t1);font-family:var(--f-ui);-webkit-font-smoothing:antialiased;overflow:hidden}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.app{display:grid;grid-template-columns:var(--side) 1fr;height:100vh;height:100dvh;transition:grid-template-columns .5s cubic-bezier(.22,.9,.24,1)}
+.app.wide{grid-template-columns:0 1fr}
+aside{overflow:auto;border-right:1px solid var(--hair);padding:22px 0 40px;min-width:0}
+.app.wide aside{visibility:hidden}
+.brand{display:flex;align-items:baseline;gap:10px;padding:0 22px 22px}
+.brand b{font-family:var(--f-voice);font-style:italic;font-weight:400;font-size:30px;line-height:1}
+.brand span{font-family:var(--f-mono);font-size:12px;color:var(--t3)}
+a.brand{color:inherit;text-decoration:none}
+.brand .back{margin-left:auto;transition:color .3s ease}
+a.brand:hover .back{color:var(--t1)}
+.group{padding:14px 0 6px;border-top:1px solid var(--hair)}
+.group h3{margin:0 22px 6px;font-family:var(--f-mono);font-size:11px;font-weight:400;color:var(--t3);letter-spacing:.02em;text-transform:lowercase}
+.item{position:relative;display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%;padding:7px 22px;border:0;background:none;cursor:pointer;text-align:left;color:var(--t2);transition:color .3s ease}
+.item b{font-size:14px;font-weight:500;letter-spacing:-.01em}
+.item i{font-style:normal;font-family:var(--f-mono);font-size:11px;color:var(--t3);white-space:nowrap}
+.item:hover{color:var(--t1)}
+.item[aria-current="true"]{color:var(--t1)}
+.item[aria-current="true"]::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;background:var(--blue)}
+
+main{position:relative;display:grid;grid-template-rows:44px 1fr;min-width:0}
+.bar{display:flex;align-items:center;gap:16px;padding:0 16px;border-bottom:1px solid var(--hair);min-width:0}
+.bar .tog{width:28px;height:28px;display:grid;place-items:center;border:0;background:none;cursor:pointer;color:var(--t2);border-radius:8px}
+.bar .tog:hover{color:var(--t1);background:rgba(30,75,226,.06)}
+.bar .tog svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.bar .now{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;white-space:nowrap;overflow:hidden}
+.bar .now b{font-size:14px;font-weight:600;letter-spacing:-.01em}
+.bar .now span{font-size:13px;color:var(--t2);overflow:hidden;text-overflow:ellipsis}
+.bar a,.bar .k{font-family:var(--f-mono);font-size:11px;color:var(--t3);text-decoration:none;white-space:nowrap}
+.bar a:hover{color:var(--t1)}
+.bar select{display:none}
+iframe{width:100%;height:100%;border:0;display:block;background:#fff}
+
+@media (max-width: 760px){
+  .app,.app.wide{grid-template-columns:0 1fr}
+  aside{visibility:hidden}
+  .bar .tog,.bar .k,.bar .now span{display:none}
+  .bar select{display:block;flex:1;min-width:0;height:30px;border:1px solid var(--hair);border-radius:8px;background:var(--paper);padding:0 8px;font-size:13px}
+  .bar .now{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside id="side" aria-label="Prototypes"></aside>
+  <main>
+    <div class="bar">
+      <button class="tog" id="tog" aria-label="Hide the list"><svg viewBox="0 0 16 16"><path d="M2.5 3.5h11M2.5 8h11M2.5 12.5h11"/></svg></button>
+      <div class="now"><b id="nowName"></b><span id="nowNote"></span></div>
+      <select id="pick" aria-label="Prototype"></select>
+      <span class="k" id="hint"></span>
+      <a id="open" href="#" target="_blank" rel="noopener">open ↗</a>
+    </div>
+    <iframe id="view" title="Prototype" allow="fullscreen"></iframe>
+  </main>
+</div>
+
+<script>
+const GROUPS = [
+  { name: 'site versions', items: [
+    { id: 'site-1206', name: 'Site', tag: '12/06', url: 'site-1206/', note: 'second pass: flowing word on the landing, one bar, White / Blue for every piece' },
+    { id: 'site-1128', name: 'Site', tag: '11/28', url: 'site-1128/', note: 'first version of the site, saved before the second pass' },
+  ]},
+  { name: 'push back · friction', items: [
+    { id: 'friction-v2', name: 'Friction', tag: 'v2', url: 'idea1-friction-v2/', note: 'every control ripples; weight sets how thick, how visible, how hard it pushes', w: true },
+    { id: 'friction-hidden', name: 'Invisible ripples', tag: 'test', url: 'idea1-friction-lab/?ripple=hidden', note: 'only the push, no rings', w: true },
+    { id: 'friction-v1', name: 'Friction', tag: 'v1', url: 'idea1-friction/', note: 'first version' },
+  ]},
+  { name: 'colour · on friction', items: [
+    { id: 'color-light-cobalt', name: 'Light blue → cobalt', tag: 'test', url: 'idea1-friction-lab/?color=light-to-cobalt', note: 'pale at rest, cobalt as you near', w: true },
+    { id: 'color-cobalt-light', name: 'Cobalt → light blue', tag: 'test', url: 'idea1-friction-lab/?color=cobalt-to-light', note: 'the reverse', w: true },
+    { id: 'color-cobalt-orange', name: 'Cobalt → orange', tag: 'test', url: 'idea1-friction-lab/?color=cobalt-to-orange', note: 'cobalt at rest, its opposite as you near', w: true },
+  ]},
+  { name: 'repost', items: [
+    { id: 'repost-v2', name: 'Repost', tag: 'v2', url: 'idea1-repost-v2/', note: 'four posts, four weights', w: true },
+    { id: 'repost-v1', name: 'Repost', tag: 'v1', url: 'idea1-repost/', note: 'first version' },
+  ]},
+  { name: 'condense · grain', items: [
+    { id: 'condense-v2', name: 'Condense', tag: 'v2', url: 'idea2-particles-v2/', note: 'heavy clauses gather slower', w: true },
+    { id: 'condense-v1', name: 'Condense', tag: 'v1', url: 'idea2-particles/', note: 'first version' },
+  ]},
+  { name: 'reading line', items: [
+    { id: 'line-light-v2', name: 'Reading line · light', tag: 'v2', url: 'idea3-line-light-v2/', note: 'the line only grows, by what each clause still weighs as it passes', w: true },
+    { id: 'line-blue-v2', name: 'Reading line · blue', tag: 'v2', url: 'idea3-line-v2/', note: 'the line only grows, by what each clause still weighs as it passes', w: true },
+    { id: 'line-fall', name: 'Into the gap', tag: 'test', url: 'idea3-line-fall/', note: 'when the gap opens wide, the big words fall into it and are gone', w: true },
+    { id: 'line-light-v1', name: 'Reading line · light', tag: 'v1', url: 'idea3-line-light/', note: 'first version' },
+    { id: 'line-blue-v1', name: 'Reading line · blue', tag: 'v1', url: 'idea3-line/', note: 'first version' },
+  ]},
+  { name: 'grain + line', items: [
+    { id: 'merge', name: 'Read into words', tag: 'test', url: 'idea4-merge/', note: 'the line draws the dust in; words come out behind it', w: true },
+  ]},
+  { name: 'the minding algorithm', items: [
+    { id: 'algo-v3', name: 'Algorithm page', tag: 'v3', url: 'minding-algorithm-v3/', note: 'each system weighs its own' },
+    { id: 'algo-v1', name: 'Algorithm page', tag: 'v1', url: 'minding-algorithm/', note: 'all actions on one bar (superseded)' },
+    { id: 'algo-v2', name: 'Algorithm page', tag: 'v2', url: 'minding-algorithm-v2/', note: 'all actions on one bar (superseded)' },
+  ]},
+  { name: 'earlier', items: [
+    { id: 'friction-lens', name: 'Cursor lens', tag: 'test', url: 'idea1-friction-lab/?ripple=cursor', note: 'set aside 11/26: not strong enough' },
+    { id: 'color-lens-orange', name: 'Lens + cobalt → orange', tag: 'test', url: 'idea1-friction-lab/?ripple=cursor&color=cobalt-to-orange', note: 'set aside with the lens' },
+    { id: 'field', name: 'Adaptive field', tag: 'study', url: 'idea1-field/', note: 'set aside' },
+    { id: 'browser-v5', name: 'MIND browser', tag: 'v5', url: 'mind-v5/', note: 'before 11/19' },
+    { id: 'terms-ref', name: 'Mind the Terms', tag: 'ref', url: 'terms-reference/', note: 'Claude’s reference' },
+  ]},
+];
+const ALL = GROUPS.flatMap(g => g.items);
+const $ = id => document.getElementById(id);
+
+$('side').innerHTML = '<a class="brand" href="./"><b>mind</b><span>archive</span><span class="back">← back</span></a>' + GROUPS.map(g =>
+  `<div class="group"><h3>${g.name}</h3>` + g.items.map(it =>
+    `<button class="item" data-id="${it.id}"><b>${it.name}</b><i>${it.tag}</i></button>`).join('') + '</div>').join('');
+$('pick').innerHTML = GROUPS.map(g => `<optgroup label="${g.name}">` + g.items.map(it => `<option value="${it.id}">${it.name} · ${it.tag}</option>`).join('') + '</optgroup>').join('');
+
+function show(id, push){
+  const it = ALL.find(x => x.id === id) || ALL[0];
+  document.querySelectorAll('.item').forEach(b => b.setAttribute('aria-current', String(b.dataset.id === it.id)));
+  $('nowName').textContent = `${it.name} · ${it.tag}`;
+  $('nowNote').textContent = it.note || '';
+  $('hint').textContent = it.w ? 'click inside, then W shows weights' : '';
+  $('open').href = it.url;
+  $('pick').value = it.id;
+  if ($('view').getAttribute('src') !== it.url) $('view').setAttribute('src', it.url);
+  if (push !== false && location.hash.slice(1) !== it.id) history.replaceState(null, '', '#' + it.id);
+  try { localStorage.setItem('mind-archive', it.id); } catch (e) {}
+  const btn = document.querySelector(`.item[data-id="${it.id}"]`);
+  if (btn) btn.scrollIntoView({ block: 'nearest' });
+}
+document.querySelectorAll('.item').forEach(b => b.addEventListener('click', () => show(b.dataset.id)));
+$('pick').addEventListener('change', e => show(e.target.value));
+$('view').addEventListener('load', () => { try { $('view').contentWindow.focus(); } catch (e) {} });
+
+const toggle = () => { $('app').classList.toggle('wide'); $('tog').setAttribute('aria-label', $('app').classList.contains('wide') ? 'Show the list' : 'Hide the list'); };
+$('tog').addEventListener('click', toggle);
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT') return;
+  const i = ALL.findIndex(x => x.id === (location.hash.slice(1) || ALL[0].id));
+  if (e.key === ']') show(ALL[(i + 1) % ALL.length].id);
+  else if (e.key === '[') show(ALL[(i - 1 + ALL.length) % ALL.length].id);
+  else if (e.key === '\\') toggle();
+});
+addEventListener('hashchange', () => show(location.hash.slice(1), false));
+
+let start = location.hash.slice(1);
+if (!start) { try { start = localStorage.getItem('mind-archive') || ''; } catch (e) {} }
+show(start || 'friction-v2');
+</script>
+</body>
+</html>

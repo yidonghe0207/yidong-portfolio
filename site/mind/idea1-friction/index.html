@@ -1,0 +1,363 @@
+<!doctype html>
+<!-- Idea 1 · Friction: ripples that push back.
+     An ordinary browsing page. When the cursor nears a word or control that carries consequence, the control sends out
+     ripples, drawn in halftone (or ASCII), and the ripples push the cursor away, harder the higher the stake;
+     each passing ring gives it a nudge. Keep pressing in and the water settles: the push fades and you reach it.
+     Clicks land where the cursor is, not where your hand is.
+     Open in a browser with a mouse or trackpad (internet needed for Google Fonts). Images come from ../mind-v5/img/. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mind · Friction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/blue.css">
+<link rel="stylesheet" href="../shared/halftone.css">
+<style>
+:root{
+  --paper:#F6F7FB; --ink:#11131A; --ink-2:#5E6270; --ink-3:#9296A3; --line:#E4E7F0;
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --f-voice:"Instrument Serif", Georgia, serif;
+  --spring:linear(0, .0245 2%, .0851 4%, .166 6%, .2575 8%, .3518 10%, .4431 12%, .5285 14%, .6063 16%, .6753 18%, .7354 20%, .7872 22%, .8309 24%, .8673 26%, .8973 28%, .9218 30%, .9416 32%, .9714 36%, .9906 40%, 1.0016 45%, 1.0026 56%, 1.0012 70%, 1);
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+img{display:block;max-width:100%}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+
+/* the cursor is ours, wherever there is a mouse */
+@media (pointer:fine){ html.heavy, html.heavy *{cursor:none !important} }
+.cur{position:fixed;left:0;top:0;z-index:50;pointer-events:none;will-change:transform;display:none}
+html.heavy .cur{display:block}
+.cur .tip{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1.5px #fff;transition:background .2s}
+.cur.pushed .tip{background:var(--blue)}
+#rip{position:fixed;inset:0;width:100vw;height:100vh;z-index:6;pointer-events:none;mix-blend-mode:multiply}
+
+.top{position:sticky;top:0;z-index:7;display:flex;align-items:center;justify-content:space-between;gap:16px;height:60px;
+  padding-left:max(20px, env(safe-area-inset-left,0px));padding-right:max(20px, env(safe-area-inset-right,0px));
+  background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.mark{font-family:var(--f-voice);font-style:italic;font-size:28px;line-height:1;color:var(--blue)}
+.nav{display:flex;gap:22px;font-size:14px;color:var(--ink-2)}
+.nav b{font-weight:500;color:var(--ink)}
+.seg{display:flex;padding:3px;border-radius:999px;background:#EDF0F8}
+.seg button{height:28px;padding:0 12px;border-radius:999px;border:0;background:transparent;font-family:var(--f-mono);font-size:12px;color:var(--ink-2);transition:background .2s,color .2s}
+.seg button[aria-pressed="true"]{background:var(--blue);color:#fff}
+
+.col{position:relative;z-index:1;width:min(420px, calc(100% - 32px));margin:0 auto;padding:44px 0 50vh;display:grid;grid-template-columns:minmax(0,1fr);gap:30px}
+.card{background:#fff;border-radius:24px;overflow:hidden;border:1px solid var(--line);box-shadow:0 24px 60px -40px rgba(20,40,120,.3)}
+.pad{padding:20px 22px 22px}
+h2{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.sub{margin:6px 0 0;color:var(--ink-2);font-size:14px}
+.k{color:var(--ink);font-weight:500}
+.who{display:flex;align-items:center;gap:10px;padding:14px 16px}
+.av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;font-family:var(--f-mono);font-size:12px;font-weight:500;text-transform:uppercase}
+.who b{font-weight:500;font-size:14px}
+.who span{color:var(--ink-3);font-size:13px}
+.photo{width:100%;aspect-ratio:5/4}
+.acts{display:flex;align-items:center;gap:2px;padding:6px 8px 0}
+.icon{width:42px;height:42px;display:grid;place-items:center;border:0;background:none;border-radius:12px;transition:background .2s}
+.icon.vh{background:#F1F3F9}
+.icon svg{width:23px;height:23px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.icon.on svg{stroke:var(--blue);stroke-width:2.2}
+.icon.liked svg{fill:var(--ink)}
+.cap{padding:4px 18px 20px;font-size:14px}
+.cap b{font-weight:500}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.pill{height:38px;padding:0 16px;border-radius:999px;border:1px solid #D9DCE7;background:#fff;font-size:14px;transition:background .25s,color .25s,border-color .25s}
+.pill.vh{border-color:var(--ink)}
+.pill[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.line{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.switch{position:relative;flex:none;width:46px;height:28px;border-radius:999px;border:0;background:#DADDE7;padding:0;transition:background .3s}
+.switch i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform .55s var(--spring)}
+.switch[aria-checked="true"]{background:var(--ink)}
+.switch[aria-checked="true"] i{transform:translateX(18px)}
+.tos{height:240px;overflow:auto;margin-top:14px;padding:2px 4px 2px 0;font-size:13px;line-height:1.7;color:var(--ink-2);
+  -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%);mask-image:linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%)}
+.tos h4{margin:16px 0 4px;font-size:13px;font-weight:600;color:var(--ink)}
+.tos p{margin:0}
+.agree{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:14px;color:var(--ink-2)}
+.agree input{width:17px;height:17px;accent-color:#11131A;margin:0}
+.go{width:100%;height:48px;margin-top:14px;border-radius:999px;border:0;background:var(--ink);color:#fff;font-size:15px;font-weight:500;transition:opacity .25s, background .25s}
+.go:disabled{opacity:.22}
+.cookie{position:fixed;z-index:5;left:50%;bottom:max(18px, env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(420px, calc(100% - 32px));
+  background:#fff;border:1px solid var(--line);border-radius:22px;padding:16px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;box-shadow:0 24px 60px -30px rgba(20,40,120,.4);
+  transition:opacity .45s ease, transform .6s var(--spring), filter .45s}
+.cookie p{margin:0;flex:1 1 200px;font-size:13.5px;color:var(--ink-2)}
+.cookie .row{margin:0}
+.cookie.gone{opacity:0;filter:blur(4px);transform:translate(-50%, 16px);pointer-events:none}
+@media (max-width:720px){ .nav{display:none} }
+@media (prefers-reduced-motion: reduce){ .switch i,.cookie{transition:none} }
+</style>
+</head>
+<body>
+<canvas id="rip" aria-hidden="true"></canvas>
+<div class="cur" id="cur" aria-hidden="true"><div class="tip"></div></div>
+
+<header class="top">
+  <div class="mark">mind</div>
+  <nav class="nav" aria-label="Main"><b>Home</b><span>Explore</span><span>Messages</span></nav>
+  <div class="seg" role="group" aria-label="Ripple style">
+    <button data-mode="0" aria-pressed="true">Halftone</button>
+    <button data-mode="1" aria-pressed="false">ASCII</button>
+  </div>
+</header>
+
+<main class="col">
+  <article class="card">
+    <div class="who"><span class="av" aria-hidden="true">n</span><b>nora.w</b><span>2h</span></div>
+    <div class="ht photo" role="img" aria-label="White orchids against a dark sky"><div class="th"><img src="../mind-v5/img/p15.jpg" alt=""></div></div>
+    <div class="acts">
+      <button class="icon" data-act="like" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+      <button class="icon" aria-label="Comment"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3.2-6.4A8 8 0 0 1 20 12z"/><path d="M20 20l-2.6-2.6"/></svg></button>
+      <button class="icon" data-stake="0.45" data-act="toggle" aria-label="Repost"><svg viewBox="0 0 24 24"><path d="M7 7h10l-2.5-2.5M17 17H7l2.5 2.5"/><path d="M17 7v5M7 17v-5"/></svg></button>
+      <button class="icon" data-stake="0.3" aria-label="Share"><svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg></button>
+    </div>
+    <div class="cap"><b>nora.w</b> the orchids finally opened</div>
+  </article>
+
+  <section class="card pad">
+    <div class="line">
+      <h2>Data for generative AI</h2>
+      <button class="switch" role="switch" aria-checked="true" aria-label="Use my posts to train AI" data-stake="0.85" data-act="switch"><i></i></button>
+    </div>
+    <p class="sub">Use my posts, photos and profile to <span class="k" data-stake="0.85">train</span> models.</p>
+  </section>
+
+  <section class="card pad">
+    <h2>Share your location</h2>
+    <p class="sub">People you choose see your <span class="k" data-stake="0.55">last active location</span> on the map.</p>
+    <div class="row">
+      <button class="pill" aria-pressed="true" data-act="pick">No one</button>
+      <button class="pill" aria-pressed="false" data-stake="0.45" data-act="pick">Close friends</button>
+      <button class="pill" aria-pressed="false" data-stake="0.7" data-act="pick">Friends</button>
+    </div>
+  </section>
+
+  <article class="card">
+    <div class="who"><span class="av" aria-hidden="true">t</span><b>tomas_r</b><span>5h</span></div>
+    <div class="ht photo" role="img" aria-label="Layers of mountains in haze"><div class="th"><img src="../mind-v5/img/p08.jpg" alt=""></div></div>
+    <div class="acts">
+      <button class="icon" data-act="like" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+      <button class="icon" aria-label="Comment"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3.2-6.4A8 8 0 0 1 20 12z"/><path d="M20 20l-2.6-2.6"/></svg></button>
+      <button class="icon" data-stake="0.45" data-act="toggle" aria-label="Repost"><svg viewBox="0 0 24 24"><path d="M7 7h10l-2.5-2.5M17 17H7l2.5 2.5"/><path d="M17 7v5M7 17v-5"/></svg></button>
+      <button class="icon" data-stake="0.3" aria-label="Share"><svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg></button>
+    </div>
+    <div class="cap"><b>tomas_r</b> morning above the valley</div>
+  </article>
+
+  <section class="card pad">
+    <h2>We’ve updated our Terms</h2>
+    <div class="tos" id="tos" tabindex="0" aria-label="Terms of Service"></div>
+    <label class="agree"><input type="checkbox" id="chk"> I have read and agree to the Terms</label>
+    <button class="go" id="go" data-stake="1" disabled>Agree</button>
+  </section>
+</main>
+
+<aside class="cookie" id="cookie" aria-label="Cookies">
+  <p>We and our partners use cookies to personalise content and for <span class="k" data-stake="0.6">tracking across sites</span>.</p>
+  <div class="row">
+    <button class="pill" data-stake="0.65" data-act="cookie">Accept all</button>
+    <button class="pill" data-act="cookie">Reject all</button>
+  </div>
+</aside>
+
+<script src="../shared/terms.js"></script>
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- page ---------- */
+  const KW = { 1: 0.4, 2: 0.65, 3: 0.95 };
+  const tos = document.getElementById('tos');
+  tos.innerHTML = MIND_TERMS.map(c => `<h4>${c.t}</h4><p>${mindMarkup(c.text)}</p>`).join('');
+  tos.querySelectorAll('.k').forEach(s => { s.dataset.stake = KW[s.dataset.lv]; });
+  const chk = document.getElementById('chk'), go = document.getElementById('go');
+  chk.addEventListener('change', () => { go.disabled = !chk.checked; });
+  go.addEventListener('click', () => { if (!go.disabled) go.textContent = 'Agreed'; });
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    const a = el.dataset.act;
+    if (a === 'toggle') el.classList.toggle('on');
+    if (a === 'like') el.classList.toggle('liked');
+    if (a === 'switch') el.setAttribute('aria-checked', String(el.getAttribute('aria-checked') !== 'true'));
+    if (a === 'pick') el.parentElement.querySelectorAll('.pill').forEach(x => x.setAttribute('aria-pressed', String(x === el)));
+    if (a === 'cookie') document.getElementById('cookie').classList.add('gone');
+  });
+  let mode = 0;
+  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+    mode = +b.dataset.mode;
+    document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+
+  if (!matchMedia('(pointer:fine)').matches) return;     // on touch screens there is no cursor to push
+  document.documentElement.classList.add('heavy');
+
+  /* ---------- ripples and push ----------
+     Each control with a stake wakes as the hand comes near. Awake, it sends out rings (speed SPEED, spacing LAMBDA).
+     The rings push the cursor away from it: harder for higher stakes, with a nudge as each ring passes.
+     Pressing in settles the water: after a while that grows with the stake, the push fades and the cursor reaches it. */
+  const SPEED = 70, LAMBDA = 24, FALL = 60, REACH = 150, MAXR = 6;
+  const targets = [...document.querySelectorAll('[data-stake]')].filter(el => parseFloat(el.dataset.stake) > 0.05)
+    .map((el, i) => ({ el, stake: parseFloat(el.dataset.stake), a: 0, insist: 0, phase: i * 7.3, r: null, rad: 0 }));
+  function rectDist(r, x, y) {
+    const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
+    return { d: Math.hypot(dx, dy), nx: dx ? Math.sign(x - (r.left + r.right) / 2) : 0, ny: dy ? Math.sign(y - (r.top + r.bottom) / 2) : 0, dx, dy };
+  }
+  function visible(el, r) {
+    if (el.closest('.gone') || r.width === 0 || r.bottom < 0 || r.top > innerHeight) return false;
+    const box = el.closest('.tos');
+    if (!box) return true;
+    const b = box.getBoundingClientRect();
+    return r.bottom > b.top + 6 && r.top < b.bottom - 6;
+  }
+
+  const cur = document.getElementById('cur');
+  let hx = innerWidth / 2, hy = innerHeight / 2, seen = false;   // the hand
+  let vx = hx, vy = hy, ux = 0, uy = 0;                           // the cursor
+  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return; hx = e.clientX; hy = e.clientY; if (!seen) { vx = hx; vy = hy; seen = true; } }, { passive: true });
+  document.addEventListener('click', e => {
+    if (!e.isTrusted || !seen) return;
+    e.preventDefault(); e.stopPropagation();
+    const el = document.elementFromPoint(vx, vy);
+    const hit = el && el.closest('button, a, label, input, [data-act]');
+    if (hit) hit.click();
+  }, true);
+
+  /* ---------- drawing the rings ---------- */
+  const cv = document.getElementById('rip');
+  const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false, alpha: true });
+  const fs = `
+  precision highp float;
+  uniform vec2 uSize; uniform float uDpr; uniform float uTime; uniform float uMode;
+  uniform vec4 uR[${MAXR}];    // rect x, y, w, h
+  uniform vec4 uA[${MAXR}];    // strength, corner radius, phase, -
+  const vec3 BLUE = vec3(0.118, 0.294, 0.886);
+  float rbox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+  float box(vec2 d, float s){ vec2 q = abs(d) - s; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
+  float wave(vec2 c){
+    float m = 0.0;
+    for (int i = 0; i < ${MAXR}; i++){
+      vec4 R = uR[i], A = uA[i];
+      if (A.x <= 0.002) continue;
+      vec2 hb = R.zw * 0.5;
+      float sd = rbox(c - (R.xy + hb), hb, A.y);
+      if (sd < 2.0) continue;
+      float k = 0.5 + 0.5 * cos(6.2831853 * (sd - uTime * ${SPEED.toFixed(1)} + A.z) / ${LAMBDA.toFixed(1)});
+      m = max(m, A.x * pow(k, 5.0) * exp(-sd / ${FALL.toFixed(1)}) * smoothstep(2.0, 6.0, sd));
+    }
+    return smoothstep(0.03, 1.0, m);      // far from any control there is nothing at all
+  }
+  void main(){
+    vec2 p = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
+    float aa = 0.7 / uDpr, cov;
+    if (uMode < 0.5){
+      float C = 5.0; vec2 id = floor(p / C), c = (id + 0.5) * C;
+      float w = wave(c);
+      float r = C * 0.62 * sqrt(w);
+      cov = w <= 0.0 ? 0.0 : 1.0 - smoothstep(r - aa, r + aa, length(p - c));
+    } else {
+      float C = 10.0; vec2 id = floor(p / C), c = (id + 0.5) * C, d = p - c;
+      float lvl = floor(clamp(wave(c), 0.0, 0.999) * 7.0), sdf = 1e3;
+      if (lvl == 1.0) sdf = length(d) - 0.9;
+      else if (lvl == 2.0) sdf = max(min(abs(d.x - d.y), abs(d.x + d.y)) * 0.7071 - 0.55, box(d, 2.2));
+      else if (lvl == 3.0) sdf = abs(box(d, 2.6)) - 0.55;
+      else if (lvl == 4.0) sdf = min(abs(box(d, 3.3)) - 0.55, length(d) - 0.9);
+      else if (lvl == 5.0) sdf = min(abs(box(d, 3.6)) - 0.55, max(min(abs(d.x - d.y), abs(d.x + d.y)) * 0.7071 - 0.55, box(d, 3.6)));
+      else if (lvl == 6.0) sdf = box(d, 3.4);
+      cov = 1.0 - smoothstep(-aa, aa, sdf);
+    }
+    gl_FragColor = vec4(BLUE, cov);
+  }`;
+  let U = null;
+  if (gl) {
+    const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, mk(gl.VERTEX_SHADER, `attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`));
+    gl.attachShader(prog, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog); gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const l = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
+    U = n => gl.getUniformLocation(prog, n);
+    U = { size: U('uSize'), dpr: U('uDpr'), time: U('uTime'), mode: U('uMode'), r: U('uR'), a: U('uA') };
+  }
+  let W = 0, H = 0, dpr = 1;
+  function resize() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); if (gl) gl.viewport(0, 0, cv.width, cv.height); }
+  addEventListener('resize', resize); resize();
+
+  const R = new Float32Array(MAXR * 4), A = new Float32Array(MAXR * 4);
+  let hovered = null, last = performance.now(), t = 0;
+  function frame(now) {
+    const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
+    if (!reduce) t += dt;
+
+    // wake, insist, push
+    let px = 0, py = 0, heavy = 0;
+    for (const g of targets) {
+      const r = g.el.getBoundingClientRect(); g.r = r;
+      if (!g.rad) g.rad = g.el.matches('.icon') ? Math.min(r.width, r.height) / 2 : g.el.classList.contains('k') ? 3 : Math.min(r.height / 2, parseFloat(getComputedStyle(g.el).borderTopLeftRadius) || 8);
+      let wake = 0, q = null;
+      if (seen && visible(g.el, r)) {
+        q = rectDist(r, hx, hy);
+        const k = Math.max(0, 1 - q.d / REACH);
+        wake = g.stake * k * k * (3 - 2 * k);
+        if (q.d < 40) g.insist += dt; else g.insist = Math.max(0, g.insist - dt * 0.7);
+      } else g.insist = Math.max(0, g.insist - dt);
+      const settle = 0.8 + 2.6 * g.stake;                                  // seconds of pressing in before the water calms
+      const resist = 1 - Math.min(1, g.insist / settle);
+      const target = wake * (0.25 + 0.75 * resist);
+      g.a += (target - g.a) * (1 - Math.exp(-dt / (target > g.a ? 0.25 : 0.6)));
+      if (q && resist > 0) {
+        // push away from the control, with a kick when a ring is passing the cursor
+        const cxr = (r.left + r.right) / 2, cyr = (r.top + r.bottom) / 2;
+        let nx = hx - cxr, ny = hy - cyr; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+        if (q.d > 0) { nx = (q.dx ? Math.sign(hx - cxr) * q.dx : 0) / q.d; ny = (q.dy ? Math.sign(hy - cyr) * q.dy : 0) / q.d; }
+        const near = Math.max(0, 1 - q.d / 110);
+        const crest = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * (q.d - t * SPEED + g.phase) / LAMBDA), 5);   // a ring passing the cursor
+        const mag = g.stake * 78 * near * resist * (0.7 + 0.9 * crest);
+        px += nx * mag; py += ny * mag;
+        heavy = Math.max(heavy, g.stake * near * resist);
+      }
+    }
+    // the cursor follows the hand plus the push, on a spring that is heavier near what matters
+    const tx = hx + px, ty = hy + py;
+    const k = reduce ? 4000 : 900 * Math.pow(1 - heavy, 2) + 40;
+    const c = 2 * Math.sqrt(k);
+    const n = Math.ceil(dt / (1 / 480)), hs = dt / n;
+    for (let i = 0; i < n; i++) {
+      const ax = k * (tx - vx) - c * ux, ay = k * (ty - vy) - c * uy;
+      ux += ax * hs; uy += ay * hs; vx += ux * hs; vy += uy * hs;
+    }
+    cur.style.transform = `translate3d(${vx.toFixed(1)}px, ${vy.toFixed(1)}px, 0)`;
+    cur.classList.toggle('pushed', heavy > 0.08);
+
+    // hover follows the cursor
+    const el = document.elementFromPoint(vx, vy);
+    const hv = el && el.closest('.icon, .pill, .go, .switch');
+    if (hv !== hovered) { if (hovered) hovered.classList.remove('vh'); if (hv) hv.classList.add('vh'); hovered = hv; }
+
+    // draw the rings of the most awake controls
+    if (gl) {
+      R.fill(0); A.fill(0);
+      targets.filter(g => g.a > 0.005).sort((a, b) => b.a - a.a).slice(0, MAXR).forEach((g, i) => {
+        R.set([g.r.left, g.r.top, g.r.width, g.r.height], i * 4);
+        A.set([Math.min(1, g.a * 1.25), g.rad, g.phase, 0], i * 4);
+      });
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(U.size, W, H); gl.uniform1f(U.dpr, dpr); gl.uniform1f(U.time, t); gl.uniform1f(U.mode, mode);
+      gl.uniform4fv(U.r, R); gl.uniform4fv(U.a, A);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

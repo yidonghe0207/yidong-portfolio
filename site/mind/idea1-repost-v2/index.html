@@ -1,0 +1,313 @@
+<!doctype html>
+<!-- Idea 1 v2 · Mind your step: reposting, weighed post by post.
+     Each post carries its own stake (undo, reach, time), and weight = stake × (1 − minded). The repost follows that live weight:
+     light posts repost on a tap or a short hold with a crack; careful and heavy ones ask a longer hold, open a wider gap, and say why.
+     Looking at a post first (in view, page still, or hovering the photo) lowers its weight, so its hold shortens and its gap narrows.
+     Undo is one tap. Press W to see each post's numbers. Images come from ../mind-v5/img/; the chat is drawn in HTML. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mind · Repost v2</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/blue.css">
+<link rel="stylesheet" href="../shared/halftone.css">
+<style>
+:root{
+  --paper:#F6F7FB; --ink:#11131A; --ink-2:#5E6270; --ink-3:#9296A3; --line:#E4E7F0;
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --f-voice:"Instrument Serif", Georgia, serif;
+  --spring:linear(0, .0245 2%, .0851 4%, .166 6%, .2575 8%, .3518 10%, .4431 12%, .5285 14%, .6063 16%, .6753 18%, .7354 20%, .7872 22%, .8309 24%, .8673 26%, .8973 28%, .9218 30%, .9416 32%, .9714 36%, .9906 40%, 1.0016 45%, 1.0026 56%, 1.0012 70%, 1);
+  --soft:cubic-bezier(.22,.8,.3,1);
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button{font:inherit;color:inherit}
+img{display:block;max-width:100%}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+
+.top{position:sticky;top:0;z-index:7;display:flex;align-items:center;justify-content:space-between;gap:16px;height:60px;
+  padding-left:max(20px, env(safe-area-inset-left,0px));padding-right:max(20px, env(safe-area-inset-right,0px));
+  background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.mark{font-family:var(--f-voice);font-style:italic;font-size:28px;line-height:1;color:var(--blue)}
+.nav{display:flex;gap:22px;font-size:14px;color:var(--ink-2)}
+.nav b{font-weight:500;color:var(--ink)}
+
+.feed{width:min(420px, calc(100% - 32px));margin:0 auto;padding:36px 0 40vh;display:grid;grid-template-columns:minmax(0,1fr);gap:34px}
+.post{position:relative;min-width:0}
+.card{position:relative;z-index:2;background:#fff;border-radius:24px 24px 0 0;border:1px solid var(--line);border-bottom:0;overflow:hidden;
+  transition:transform .5s var(--spring), box-shadow .5s ease}
+.post.lift .card{transform:translateY(-4px);box-shadow:0 18px 40px -24px rgba(20,40,120,.45)}
+.base{position:relative;z-index:2;background:#fff;border-radius:0 0 24px 24px;border:1px solid var(--line);border-top:0;padding:2px 18px 20px}
+.who{display:flex;align-items:center;gap:10px;padding:14px 16px}
+.av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;font-family:var(--f-mono);font-size:12px;font-weight:500;text-transform:uppercase}
+.who b{font-weight:500;font-size:14px}
+.who span{color:var(--ink-3);font-size:13px}
+.photo{width:100%;aspect-ratio:5/4}
+
+/* a screenshot of a group chat, drawn rather than photographed */
+.shot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:7px;overflow:hidden;background:#ECEEF4;padding:0 14px 14px;font-size:13.5px;line-height:1.35}
+.shot .bar{position:absolute;z-index:1;top:0;left:14px;right:14px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:9px 0 10px;background:#ECEEF4;border-bottom:1px solid #DDE0EA;font-size:12px;color:var(--ink-2)}
+.shot .bar .t{font-family:var(--f-mono);font-size:11px;color:var(--ink-3)}
+.shot .bar b{font-weight:600;color:var(--ink);text-align:center}
+.shot .bar b small{display:block;font-weight:400;font-size:11px;color:var(--ink-3)}
+.msg{max-width:78%;align-self:flex-start}
+.msg i{display:block;font-style:normal;font-size:11px;color:var(--ink-3);margin:0 0 2px 11px}
+.msg p{margin:0;background:#fff;border-radius:17px 17px 17px 5px;padding:6px 12px}
+.msg.me{align-self:flex-end}
+.msg.me p{background:var(--blue);color:#fff;border-radius:17px 17px 5px 17px}
+
+.acts{display:flex;align-items:center;gap:2px;padding:6px 8px 4px}
+.icon{position:relative;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;cursor:pointer;border-radius:12px;touch-action:none;-webkit-user-select:none;user-select:none}
+.icon svg{position:relative;width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .5s var(--spring), stroke .3s}
+.icon.liked svg{fill:var(--ink)}
+.repost.holding svg{transform:scale(.86)}
+.repost.on svg{stroke:var(--blue);stroke-width:2.2}
+/* the track under the ring is as thick as what is left of the weight; it thins as the post is looked at */
+.repost .track,.repost .ring{position:absolute;inset:5px;border-radius:50%;pointer-events:none}
+.repost .track{--tw:0;background:rgba(30,75,226,.2);opacity:min(1, calc(var(--tw) * 4));
+  -webkit-mask:radial-gradient(circle closest-side, transparent calc(100% - var(--tw) * 1px - .6px), #000 calc(100% - var(--tw) * 1px));
+          mask:radial-gradient(circle closest-side, transparent calc(100% - var(--tw) * 1px - .6px), #000 calc(100% - var(--tw) * 1px))}
+.repost.on .track{opacity:0;transition:opacity .4s}
+.repost .ring{--rw:1.5;background:conic-gradient(var(--blue) calc(var(--p,0) * 1turn), transparent 0);
+  -webkit-mask:radial-gradient(circle closest-side, transparent calc(100% - var(--rw) * 1px - .6px), #000 calc(100% - var(--rw) * 1px));
+          mask:radial-gradient(circle closest-side, transparent calc(100% - var(--rw) * 1px - .6px), #000 calc(100% - var(--rw) * 1px));
+  opacity:0;transition:opacity .2s}
+.repost.holding .ring{opacity:1}
+.cap{font-size:14px}
+.cap b{font-weight:500}
+.note{height:0;overflow:hidden;font-family:var(--f-mono);font-size:12px;color:var(--blue);transition:height .5s var(--soft)}
+.post.reposted .note{height:22px}
+
+/* the gap opens under the post, across the whole page */
+.gap{position:relative;z-index:1;height:0;background:var(--blue);color:var(--white);overflow:hidden}
+.gap .in{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);width:min(420px, calc(100% - 32px));margin:0 auto;display:grid;gap:5px}
+.gap .say{font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.gap .why{font-size:16px;font-weight:500;letter-spacing:-.01em;line-height:1.25;color:rgba(245,247,255,.9)}
+.gap .who2{font-family:var(--f-mono);font-size:12px;color:var(--on-blue)}
+@media (max-width:640px){ .nav{display:none} }
+@media (prefers-reduced-motion: reduce){ .icon svg,.card,.note{transition:none} }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="mark">mind</div>
+  <nav class="nav" aria-label="Main"><b>Home</b><span>Explore</span><span>Messages</span></nav>
+</header>
+
+<main class="feed" id="feed"></main>
+
+<script src="../shared/minding.js"></script>
+<script>
+(() => {
+  const M = window.Minding;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = v => Math.max(0, Math.min(1, v));
+
+  /* stake = "undo reach time", each 0–2. The words say why, and only show when the weight is high enough. */
+  const POSTS = [
+    { who: 'tomas_r', when: '5h', stake: '0 1 0', photo: 'p08', alt: 'Layers of mountains in haze',
+      cap: 'morning above the valley' },
+    { who: 'nora.w', when: '2h', stake: '0 1 1', photo: 'p15', alt: 'White orchids against a dark sky',
+      cap: 'the orchids finally opened' },
+    { who: 'ines.m', when: '6h', stake: '0 2 1', photo: 'p01', alt: 'Someone’s hands cutting a lattice tart on a picnic blanket',
+      cap: 'my sister cutting the tart she baked',
+      seen: '1,204 followers will see her sister' },
+    { who: 'kai.d', when: '1d', stake: '1 2 2', chat: true, alt: 'Screenshot of a five-person group chat called flat 4B',
+      cap: 'flat chat at 2am, no context',
+      say: 'Repost a private chat', why: 'Screenshots outlive an undo.', seen: 'Written for 5 people. 1,204 will see it.' },
+  ];
+  const CHAT = [
+    ['Jess', 'please don’t tell anyone about the deposit yet'],
+    ['Sam', 'my lips are sealed'],
+    ['Ade', 'mum still thinks i’m moving in march'],
+    ['', 'this stays here ok'],
+    ['Jess', 'obviously'],
+  ];
+  const chatHTML = `<div class="bar"><span class="t">02:14</span><b>flat 4B<small>5 people</small></b><span></span></div>` +
+    CHAT.map(([n, t]) => `<div class="msg${n ? '' : ' me'}">${n ? `<i>${n}</i>` : ''}<p>${t}</p></div>`).join('');
+
+  const icon = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
+  document.getElementById('feed').innerHTML = POSTS.map((p, i) => `
+    <article class="post" data-i="${i}">
+      <div class="card">
+        <div class="who"><span class="av" aria-hidden="true">${p.who[0]}</span><b>${p.who}</b><span>${p.when}</span></div>
+        ${p.chat
+          ? `<div class="photo shot" role="img" aria-label="${p.alt}">${chatHTML}</div>`
+          : `<div class="ht photo" role="img" aria-label="${p.alt}"><div class="th"><img src="../mind-v5/img/${p.photo}.jpg" alt=""></div></div>`}
+        <div class="acts">
+          <button class="icon like" aria-label="Like">${icon('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>')}</button>
+          <button class="icon" aria-label="Comment">${icon('<path d="M20 12a8 8 0 1 1-3.2-6.4A8 8 0 0 1 20 12z"/><path d="M20 20l-2.6-2.6"/>')}</button>
+          <button class="icon repost" aria-label="Repost" aria-pressed="false"><i class="track"></i><i class="ring"></i>${icon('<path d="M7 7h10l-2.5-2.5M17 17H7l2.5 2.5"/><path d="M17 7v5M7 17v-5"/>')}</button>
+          <button class="icon" aria-label="Share">${icon('<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>')}</button>
+        </div>
+      </div>
+      <div class="gap" aria-hidden="true"><div class="in"></div></div>
+      <div class="base">
+        <div class="note">You reposted this</div>
+        <div class="cap"><b>${p.who}</b> ${p.cap}</div>
+      </div>
+    </article>`).join('');
+
+  // the band meets both edges of the visible page, whatever the scrollbar does
+  const span = () => document.querySelectorAll('.gap').forEach(g => {
+    const r = g.parentElement.getBoundingClientRect();
+    g.style.width = document.documentElement.clientWidth + 'px'; g.style.marginLeft = (-r.left) + 'px';
+  });
+  span(); addEventListener('resize', span);
+
+  document.querySelectorAll('.like').forEach(b => b.addEventListener('click', () => b.classList.toggle('liked')));
+
+  /* ---------- from weight to form ----------
+     Light (w ≤ 1/3): force is 0. Below TAP it is a plain tap; up to 1/3 a short hold (≤ SLIP s) catches a slip and opens a crack, no words.
+     Careful / Heavy: hold rises with force to HOLD at the heaviest repost (w = 5/6); the gap opens in proportion to w;
+     a careful weight names who will see it, a heavy one also says what it is and why it lasts. */
+  const TAP = 0.2, SLIP = 0.35, HOLD = 1.4, CRACK = 12, PX = 180, TOP_FORCE = M.force(5 / 6);
+  function shape(w) {
+    const f = M.force(w);
+    if (f === 0) {
+      const slip = clamp((w - TAP) / (M.LIGHT - TAP)), hold = SLIP * slip;
+      return { w, f, hold: hold < 0.08 ? 0 : hold, crack: CRACK * slip, max: CRACK * slip, track: 0, words: 0, size: 0 };
+    }
+    const k = Math.pow(Math.min(1, f / TOP_FORCE), 0.6);
+    const crack = CRACK * (1 + f);
+    return { w, f, hold: SLIP + (HOLD - SLIP) * k, crack, max: crack + (PX * w - crack) * Math.min(1, f / 0.25),
+             track: 0.75 + 2.6 * f, words: M.band(w), size: 16 + 12 * f };
+  }
+
+  /* ---------- minded: what looking has already done ----------
+     A post that is mostly in view while the page is still (or whose photo or caption is hovered or touched) gathers attention.
+     Looking can lower a weight but not erase it: it brings minded up to LOOK at most, over `need` seconds. */
+  const LOOK = 0.5, VIS = 0.6, SLOW = 260;
+
+  const items = [...document.querySelectorAll('.post')].map(post => {
+    const P = POSTS[+post.dataset.i];
+    const it = { post, P, att: M.attention(M.readTime(P.cap) + 2), hover: false, touchUntil: 0, sh: null, tw: -1, mode: '' };
+    it.minded = () => it.att.m;
+    it.shape = () => shape(M.weight(P.stake, it.att.m));
+    post.querySelectorAll('.photo, .cap').forEach(el => {
+      el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') it.hover = true; });
+      el.addEventListener('pointerleave', () => { it.hover = false; });
+      el.addEventListener('pointerdown', () => { it.touchUntil = performance.now() + 1500; });
+    });
+    return it;
+  });
+
+  let lastY = scrollY, lastT = performance.now(), speed = 0;
+  const visible = el => {
+    const r = el.getBoundingClientRect(), top = 60;
+    return r.height ? Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, top)) / r.height : 0;
+  };
+  function tick(now) {
+    const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+    const dy = Math.abs(scrollY - lastY); lastY = scrollY;
+    if (dt > 0) speed += (dy / dt - speed) * Math.min(1, dt * 8);
+    const still = speed < SLOW;
+    for (const it of items) {
+      const looking = !document.hidden && ((still && visible(it.post) >= VIS) || it.hover || now < it.touchUntil);
+      const a = it.att;
+      if (looking && a.m < LOOK) a.add(Math.min(dt, (LOOK - a.m) * a.need / LOOK), LOOK);
+      const sh = it.shape();
+      if (Math.abs(sh.track - it.tw) > 0.01) {                 // a quiet hint of what weight is left
+        it.tw = sh.track; it.track.style.setProperty('--tw', sh.track.toFixed(2));
+      }
+      const mode = sh.hold ? 'hold' : 'tap';
+      if (mode !== it.mode) { it.mode = mode; it.btn.setAttribute('aria-label', mode === 'hold' ? 'Repost (press and hold)' : 'Repost'); }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------- mind your step ---------- */
+  items.forEach(it => {
+    const { post, P } = it;
+    const btn = post.querySelector('.repost'), gap = post.querySelector('.gap'), inner = gap.querySelector('.in');
+    it.btn = btn; it.track = btn.querySelector('.track');
+    let state = 'idle', t0 = 0, h = 0, v = 0, target = 0, raf = 0, last = 0, sh = null, swallow = false;
+
+    M.tag(btn, () => ({ s: P.stake, m: it.att.m }));
+
+    function words(sh) {
+      inner.textContent = '';
+      const line = (cls, text, size) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; if (size) d.style.fontSize = size.toFixed(1) + 'px'; inner.appendChild(d); };
+      if (sh.words === 2) { line('say', P.say || `Repost ${P.who}’s post`, sh.size); if (P.why) line('why', P.why); line('who2', P.seen || '1,204 followers will see it'); }
+      else if (sh.words === 1) line('say', P.seen || '1,204 followers will see it', sh.size);
+    }
+
+    function loop(now) {
+      const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
+      if (state === 'holding') {
+        const p = Math.min(1, (now - t0) / 1000 / sh.hold);
+        btn.style.setProperty('--p', p.toFixed(3));
+        target = Math.max(sh.crack, sh.max * (1 - Math.pow(1 - p, 3)));
+        if (p >= 1) commit();
+      }
+      // the gap follows its target, critically damped: it settles without overshoot
+      const k = 180, c = 2 * Math.sqrt(k);
+      v += (k * (target - h) - c * v) * dt; h += v * dt;
+      if (reduce) { h = target; v = 0; }
+      gap.style.height = Math.max(0, h).toFixed(2) + 'px';
+      if (state !== 'holding' && Math.abs(h - target) < 0.3 && Math.abs(v) < 0.3) { h = target; gap.style.height = target + 'px'; raf = 0; return; }
+      raf = requestAnimationFrame(loop);
+    }
+    const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+
+    function press(e) {
+      if (e && e.button > 0) return;
+      if (state === 'done') {                 // undoing is easy: one tap
+        state = 'idle'; swallow = true; post.classList.remove('reposted'); btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false');
+        return;
+      }
+      if (state !== 'idle') return;
+      sh = it.shape();                        // the weight at the moment of pressing sets this press
+      if (e && e.pointerId !== undefined) btn.setPointerCapture(e.pointerId);
+      if (!sh.hold) { state = 'pressing'; return; }   // light enough: a plain tap
+      state = 'holding'; t0 = performance.now(); post.classList.add('lift'); btn.classList.add('holding');
+      btn.style.setProperty('--rw', Math.max(1.5, sh.track).toFixed(2));
+      words(sh);
+      run();
+    }
+    function release() {
+      if (swallow) { swallow = false; return; }
+      if (state === 'pressing') commit();
+      else cancel();
+    }
+    function cancel() {
+      if (state === 'pressing') { state = 'idle'; return; }
+      if (state !== 'holding') return;
+      state = 'idle'; target = 0; post.classList.remove('lift'); btn.classList.remove('holding'); btn.style.setProperty('--p', 0);
+      run();
+    }
+    function commit() {
+      const held = state === 'holding';
+      state = 'done'; post.classList.remove('lift'); btn.classList.remove('holding'); btn.style.setProperty('--p', 0);
+      btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); post.classList.add('reposted');
+      if (!held) return;
+      if (sh.words) { inner.textContent = ''; const d = document.createElement('div'); d.className = 'say'; d.style.fontSize = sh.size.toFixed(1) + 'px'; d.textContent = 'Reposted'; inner.appendChild(d); }
+      setTimeout(() => { target = 0; run(); }, sh.words ? 650 : 120);
+    }
+
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', () => { swallow = false; cancel(); });
+    // sliding off the button lets go
+    btn.addEventListener('pointermove', e => {
+      if (state !== 'holding' && state !== 'pressing') return;
+      const r = btn.getBoundingClientRect();
+      if (e.clientX < r.left - 12 || e.clientX > r.right + 12 || e.clientY < r.top - 12 || e.clientY > r.bottom + 12) cancel();
+    });
+    btn.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) press(); } });
+    btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); release(); } });
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+  });
+
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

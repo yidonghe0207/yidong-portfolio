@@ -1,0 +1,296 @@
+<!doctype html>
+<!-- Idea 3 · test · The reading line, and the words that fall into the gap. Built on idea3-line-v2.
+     When the gap opens past 40% of the screen, the largest phrases the line passed (lv3) in clauses still unread
+     come loose one by one, nearest first, and fall from above into the gap: white over the field, cobalt inside the gap,
+     until deep in it they blur, shrink and are gone. Where they were, the terms keep
+     an empty space. Read carefully and the gap stays narrow, so nothing falls.
+     Everything below is as in v2:
+     Each clause weighs stake × (1 − minded); minded grows only with time spent at the line, at reading pace or still.
+     The line starts as a hairline and only grows: each clause it passes adds what that clause still weighs
+     (stake × (1 − minded)) at the moment it is passed, so heavy clauses taken quickly thicken it most and careful
+     reading keeps it thin. Scrolling back never thins it.
+     Phrases it passes stay marked, a step smaller once their clause is read. Before the button it opens a gap
+     as wide as the heaviest clause still unread; accepting closes it. Uses ../shared/minding.js (W shows weights). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mind · Into the gap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/blue.css">
+<style>
+:root{
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  /* spring with a whisper of overshoot */
+  --spring:linear(0, .0065 1%, .0243 2%, .0511 3%, .0848 4%, .1236 5%, .1662 6%, .2113 7%, .2577 8%, .3048 9%, .3518 10%, .443 12%, .5286 14%, .6063 16%, .6753 18%, .7355 20%, .7872 22%, .8309 24%, .8673 26%, .8973 28%, .9218 30%, .9414 32%, .957 34%, .9692 36%, .9786 38%, .9858 40%, .9911 42%, .9951 44%, .9979 46%, .9999 48%, 1.0012 50%, 1.0022 52%, 1.0026 56%, 1.0024 60%, 1.0019 64%, 1.0012 70%, 1.0006 76%, 1.0002 84%, 1);
+  --settle:cubic-bezier(.22,.9,.24,1);   /* no overshoot for anything that moves the layout */
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background-color:var(--blue);color:var(--white);font-family:var(--f-ui);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(10,25,110,.45) 100%)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--white);outline-offset:3px}
+
+.col{position:relative;z-index:1;width:min(640px, calc(100% - 40px));margin:0 auto;padding:22vh 0 0}   /* promoted only once accepting starts: the fixed text fill needs it unpromoted while reading */
+.eyebrow{font-family:var(--f-mono);font-size:12px;color:var(--on-blue-2);letter-spacing:.01em}
+h1{margin:16px 0 72px;font-size:clamp(44px,7.4vw,84px);font-weight:600;letter-spacing:-.045em;line-height:1}
+.sec{padding:28px 0 34px;border-top:1px solid var(--hair-on-blue)}
+.sec h4{display:flex;gap:14px;align-items:baseline;margin:0 0 12px;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.sec h4 .n{font-family:var(--f-mono);font-size:12px;font-weight:400}
+.sec p{margin:0;font-size:16.5px;line-height:1.75}
+
+/* text under the line turns to cobalt, exactly at the line's edges (--rt/--rb: the line's top and bottom on screen) */
+@property --c{syntax:'<color>';inherits:false;initial-value:transparent}
+@property --ci{syntax:'<color>';inherits:false;initial-value:transparent}
+:root{--rt:-2px;--rb:-1px}
+.sec h4 span, .sec p, .k{
+  background:linear-gradient(to bottom, var(--c) 0 var(--rt), var(--ci) var(--rt) var(--rb), var(--c) var(--rb)) fixed;
+  -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent}
+.sec h4 .n{--c:var(--on-blue-2);--ci:var(--blue)}
+.sec h4 .tt{--c:var(--white);--ci:var(--blue)}
+.sec p{--c:var(--on-blue);--ci:var(--blue)}
+
+/* proportionality: once the line has passed a phrase, it stays marked, larger the more it costs.
+   An unmarked phrase shows its paragraph's fill; a marked one paints its own on top */
+.k{--c:transparent;--ci:transparent;font-weight:400;font-size:1em;line-height:1.2;
+  transition:font-size .9s var(--settle), font-weight .9s var(--settle), --c .6s ease, --ci .6s ease, letter-spacing .9s var(--settle)}
+.k.swept{--c:var(--white);--ci:var(--blue);animation:clear .7s ease both}
+.k.swept[data-lv="1"]{font-size:1.2em;font-weight:550}
+.k.swept[data-lv="2"]{font-size:1.6em;font-weight:620;letter-spacing:-.015em}
+.k.swept[data-lv="3"]{font-size:2.3em;font-weight:700;letter-spacing:-.03em}
+/* a clause that carried weight and was read: its phrases stay marked, a step quieter */
+.sec.read .k.swept[data-lv="1"]{font-size:1.08em;font-weight:500}
+.sec.read .k.swept[data-lv="2"]{font-size:1.2em;font-weight:550;letter-spacing:0}
+.sec.read .k.swept[data-lv="3"]{font-size:1.6em;font-weight:620;letter-spacing:-.015em}
+@keyframes clear{from{filter:blur(3px)}to{filter:blur(0)}}
+
+/* the gap the line opens into, between the terms and the button; its height follows the heaviest unread clause */
+.gap{height:78vh}
+.end{position:relative;z-index:6;width:min(640px, calc(100% - 40px));margin:0 auto;padding:48px 0 26vh}
+.accept{display:inline-flex;align-items:center;gap:14px;height:60px;padding:0 10px 0 26px;border-radius:999px;border:0;background:var(--white);color:var(--blue);cursor:pointer;font-size:17px;font-weight:600;letter-spacing:-.01em;
+  transition:transform .5s var(--spring), opacity .3s}
+.accept i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--blue);color:var(--white);font-style:normal;transition:transform .5s var(--spring)}
+.accept:hover i{transform:translateX(3px)}
+.accept:active{transform:scale(.97)}
+.accept.done{cursor:default}
+.accept.done i{opacity:0;transform:none;transition:opacity .6s ease}
+
+/* the line itself: the full width of the page */
+.rule{position:fixed;left:0;right:0;top:0;z-index:0;pointer-events:none;background:var(--white);will-change:transform,height;transform-origin:0 0}
+/* a phrase that fell keeps its place in the terms, empty */
+.k.fell{visibility:hidden}
+/* a falling word: white over the field, cobalt inside the gap. --lt/--lb: the gap's edges in the word's own box, set each frame
+   (a fixed fill would not follow a transformed element) */
+.drop{position:fixed;left:0;top:0;z-index:2;pointer-events:none;white-space:nowrap;will-change:transform,opacity,filter;transform-origin:50% 50%;--c:var(--white);--ci:var(--blue);--lt:-9999px;--lb:-9998px;
+  background:linear-gradient(to bottom, var(--c) 0 var(--lt), var(--ci) var(--lt) var(--lb), var(--c) var(--lb));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+@media (prefers-reduced-motion: reduce){ .k{transition:none} .k.swept{animation:none} }
+</style>
+</head>
+<body>
+<div class="rule" id="rule" aria-hidden="true"></div>
+<main class="col">
+  <div class="eyebrow">mind · Terms of Service · effective 1 December 2026</div>
+  <h1>Terms of Service</h1>
+  <div id="terms"></div>
+</main>
+<div class="gap" id="gap" aria-hidden="true"></div>
+<div class="end">
+  <button class="accept" id="accept"><span id="acceptTx">Accept Terms and Conditions</span> <i aria-hidden="true">→</i></button>
+</div>
+
+<script src="../shared/terms.js"></script>
+<script src="../shared/minding.js"></script>
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  document.getElementById('terms').innerHTML = MIND_TERMS.map((c, i) =>
+    `<section class="sec"><h4><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="tt">${esc(c.t)}</span></h4><p>${mindMarkup(c.text)}</p></section>`).join('');
+
+  // film grain on the field
+  (() => {
+    const n = document.createElement('canvas'); n.width = n.height = 180;
+    const g = n.getContext('2d'), img = g.createImageData(180, 180);
+    for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 20; }
+    g.putImageData(img, 0, 0);
+    document.body.style.backgroundImage = `url(${n.toDataURL()})`;
+  })();
+
+  const accept = document.getElementById('accept'), acceptTx = document.getElementById('acceptTx');
+  const rule = document.getElementById('rule'), gap = document.getElementById('gap');
+  let accepted = false, closing = null;
+  const col = document.querySelector('.col');
+  const ease = p => p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+  accept.addEventListener('click', () => {
+    if (accepted) return;
+    accepted = true;
+    accept.classList.add('done'); acceptTx.textContent = 'Accepted';
+    col.style.willChange = 'transform';
+    document.documentElement.style.overflowAnchor = 'none';   // the page manages its own scroll while the gap closes
+    closing = { t0: performance.now(), G: gap.offsetHeight };   // the terms come down to the button; the button stays where it is
+  });
+
+  // the agreement is the system: each clause weighs stake × (1 − minded), compared only with the other clauses
+  const M = window.Minding;
+  const clauses = [...document.querySelectorAll('.sec')].map((el, i) => {
+    const c = MIND_TERMS[i], plain = c.text.replace(/\[\[\d:([^\]]+)\]\]/g, '$1');
+    return { el, s: c.stake / 3, att: M.attention(M.readTime(plain)), read: false };
+  });
+  const W = c => M.weight(c.s, c.att.m);
+  const STAKES = clauses.reduce((a, c) => a + c.s, 0) * 0.6;   // skimming all the terms carries 60% of their stakes or more: full thickness
+  let carriedMax = 0;
+  const heaviest = () => clauses.reduce((a, c) => (W(c) > W(a) ? c : a), clauses[0]);
+  clauses.forEach(c => M.tag(c.el, () => ({ s: c.s, m: c.att.m })));
+  M.tag(accept, () => { const c = heaviest(); return { s: c.s, m: c.att.m }; });   // you agree to the heaviest clause still unread
+
+  const keys = [...document.querySelectorAll('.k')], root = document.documentElement;
+
+  // springs keep the line's motion soft without letting it fall behind
+  const spring = (k, d) => ({ x: 0, v: 0, k, d, step(target, dt) { const a = -this.k * (this.x - target) - this.d * this.v; this.v += a * dt; this.x += this.v * dt; return this.x; } });
+  const topS = spring(320, 36), botS = spring(320, 36);
+  const gapS = spring(5, 2 * Math.sqrt(5)); gapS.x = 0.78;   // critically damped: the gap eases to its size, never past it
+  const TOP = 64, THIN = 1, THICK = 36;
+  const GAP_MAX = 0.78, GAP_MIN = 0.06;
+  let first = true, last = performance.now();
+  // the fall: the big phrases of clauses still unread, once the gap is wide open
+  const OPEN = 0.4, G = 700, VMAX = 520, STAGGER = 0.3;   // gap height that sets it off (share of screen), gravity px/s², top speed px/s, delay between words
+  const drops = []; let fell = false;
+  function startFall(vh) {
+    fell = true;
+    const big = keys.filter(k => k.dataset.lv === '3' && k.classList.contains('swept'))
+      .filter(k => { const c = clauses.find(c => c.el.contains(k)); return c && M.band(W(c)) > 0; })
+      .reverse();                                   // nearest the gap first
+    big.forEach((k, i) => {
+      const r = k.getBoundingClientRect(), cs = getComputedStyle(k);
+      const el = document.createElement('span');
+      el.className = 'drop'; el.textContent = k.textContent; el.setAttribute('aria-hidden', 'true');
+      el.style.font = cs.font; el.style.letterSpacing = cs.letterSpacing;
+      document.body.appendChild(el);
+      const w = el.offsetWidth;
+      const x = Math.max(12, Math.min(innerWidth - w - 12, r.left));
+      const y0 = r.top > -r.height ? r.top : -r.height - 24 - i * 16;     // off screen: just above the top edge
+      drops.push({ el, k, x, y0, y: y0, v: 0, t: -i * STAGGER, spin: (i % 2 ? 1 : -1) * (2 + (i * 7) % 5), fade: 0, gone: false });
+    });
+  }
+  function stepFall(dt, ruleTop, ruleBot) {
+    for (const d of drops) {
+      if (d.gone) continue;
+      d.t += dt;
+      if (d.t < 0) { d.el.style.transform = `translate3d(${d.x}px, ${d.y0}px, 0)`; continue; }
+      if (!d.k.classList.contains('fell')) d.k.classList.add('fell');
+      d.v = Math.min(VMAX, d.v + G * dt); d.y += d.v * dt;
+      const h = d.el.offsetHeight;
+      // through the gap, cobalt on white; past its middle the word blurs and shrinks, gone before the far edge
+      const gh = Math.max(1, ruleBot - ruleTop), depth = (d.y + h * 0.5 - ruleTop) / gh;
+      d.fade = Math.max(d.fade, Math.min(1, (depth - 0.45) / 0.4));
+      d.el.style.setProperty('--lt', (ruleTop - d.y).toFixed(1) + 'px'); d.el.style.setProperty('--lb', (ruleBot - d.y).toFixed(1) + 'px');
+      const rot = d.spin * Math.min(1, d.t / 1.2);
+      d.el.style.transform = `translate3d(${d.x}px, ${d.y.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${(1 - 0.35 * d.fade).toFixed(3)})`;
+      d.el.style.opacity = (1 - d.fade).toFixed(3);
+      d.el.style.filter = d.fade > 0 ? `blur(${(d.fade * 4).toFixed(2)}px)` : '';
+      if (d.fade >= 1 || d.y > innerHeight + 40) { d.gone = true; d.el.remove(); }
+    }
+  }
+  let th = THIN, pace = 0, lastSy = scrollY, reached = false, gapGoal = GAP_MAX, gapSet = GAP_MAX;
+
+  function frame(now) {
+    const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
+    const vh = innerHeight, sy = scrollY;
+    const END = vh * 0.6;                                   // where the line docks, on screen
+    const gr = gap.getBoundingClientRect();
+    const gapTop = gr.top + sy, gapH = gr.height;           // end of the terms, in the page
+
+    // reading pace: still or slow scrolling counts as attention, skimming does not
+    pace += (Math.abs(sy - lastSy) / Math.max(dt, 1 / 240) - pace) * (1 - Math.exp(-dt / 0.35)); lastSy = sy;
+    const rate = Math.max(0, Math.min(1, 1 - (pace - 40) / 200));
+
+    let top, bottom, direct = false, lineY = null;
+    if (closing) {
+      // compositor-only: slide the terms down over the gap, then settle the layout in one frame
+      const p = reduce ? 1 : Math.min(1, (now - closing.t0) / 1500), e = ease(p), off = closing.G * e;
+      const a = acceptTx.getBoundingClientRect(), mid = a.top + a.height * 0.55;
+      top = gr.top + off + (mid - gr.bottom) * e;
+      bottom = gr.bottom + (mid - gr.bottom) * e;
+      direct = true;
+      if (p < 1) col.style.transform = `translate3d(0, ${off.toFixed(2)}px, 0)`;
+      else {
+        const keep = acceptTx.getBoundingClientRect().top;
+        gap.style.height = '0px'; col.style.transform = '';
+        scrollBy(0, acceptTx.getBoundingClientRect().top - keep);   // whatever the browser did, put the button back where it was
+        document.documentElement.style.overflowAnchor = '';
+        closing = null; top = bottom = acceptTx.getBoundingClientRect().top + a.height * 0.55;
+      }
+    } else if (accepted) {
+      // the gap folds away behind the button that accepted it
+      const a = acceptTx.getBoundingClientRect(), mid = a.top + a.height * 0.55;
+      top = mid; bottom = mid;
+      if (gapH > 1) { top = Math.min(gr.top, mid); bottom = Math.max(gr.bottom, mid); }
+    } else {
+      const dock = Math.max(1, gapTop - END);               // scroll position at which the line reaches the end of the terms
+      if (sy <= dock) {
+        // reading: the line travels down the screen
+        const p = Math.max(0, sy / dock);
+        lineY = TOP + p * (END - TOP);
+        top = lineY; bottom = lineY + th;
+      } else {
+        // the gap: its top stays with the end of the terms, its bottom stays where you read; it opens as you scroll
+        top = gapTop - sy;
+        bottom = Math.max(top + th, Math.min(top + gapH, END + th));
+      }
+    }
+
+    // attention: a clause gathers minded while it is under or near the line
+    let carried = 0;
+    if (!accepted) {
+      const band = vh * 0.06, y = lineY == null ? top : lineY;
+      for (const c of clauses) {
+        const r = c.el.getBoundingClientRect();
+        if (r.bottom > y - band && r.top < y + th + band) c.att.add(dt, rate);
+        // what the line carries: the share of each clause it has passed, at that clause's weight now
+        if (lineY != null) carried += W(c) * Math.max(0, Math.min(1, (lineY - r.top) / Math.max(1, r.height)));
+        if (!c.read && c.s > M.LIGHT + 1e-6 && M.band(W(c)) === 0) { c.read = true; c.el.classList.add('read'); }
+      }
+      if (!reached && clauses[clauses.length - 1].el.getBoundingClientRect().top < y) reached = true;
+    }
+    // the line never thins: it keeps the most it has carried
+    if (!accepted && lineY != null) carriedMax = Math.max(carriedMax, carried / STAKES);
+    const thGoal = THIN + (THICK - THIN) * Math.min(1, carriedMax);
+    th += (thGoal - th) * (reduce ? 1 : 1 - Math.exp(-dt / 0.8));
+    if (lineY != null) bottom = lineY + th;
+
+    if (first || reduce || direct) { topS.x = top; botS.x = bottom; topS.v = botS.v = 0; first = false; }
+    const t = topS.step(top, dt), b = Math.max(t, botS.step(bottom, dt));
+    const h = b - t;
+    rule.style.transform = `translate3d(0, ${t.toFixed(2)}px, 0)`;
+    rule.style.height = (accepted && h < 0.6 ? 0 : Math.max(accepted ? 0 : THIN, h)).toFixed(2) + 'px';
+    const rt = accepted ? -2 : t, rb = accepted ? -1 : t + parseFloat(rule.style.height);   // once accepted, the line no longer crosses the terms
+    root.style.setProperty('--rt', rt.toFixed(2) + 'px'); root.style.setProperty('--rb', rb.toFixed(2) + 'px');
+
+    // the fall, once the gap stands wide open below the terms
+    if (!fell && !accepted && lineY == null && h > vh * OPEN) startFall(vh);
+    if (drops.length) stepFall(reduce ? 10 : dt, t, b);
+
+    for (const k of keys) {
+      if (k.classList.contains('swept')) continue;
+      const r = k.getBoundingClientRect();
+      if (r.top + r.height / 2 < t) k.classList.add('swept');
+    }
+
+    // the gap: once the last clause reaches the line, it takes the size of the heaviest clause still unread
+    if (!accepted) {
+      if (reached) gapGoal = Math.max(GAP_MIN, GAP_MAX * Math.max(...clauses.map(W)));
+      const g = reduce ? (gapS.x = gapGoal) : gapS.step(gapGoal, dt);
+      if (Math.abs(g - gapSet) > 0.00005) { gapSet = g; gap.style.height = (g * 100).toFixed(3) + 'vh'; }
+    }
+    requestAnimationFrame(frame);
+  }
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(frame));
+})();
+</script>
+</body>
+</html>

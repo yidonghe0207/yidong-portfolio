@@ -1,0 +1,309 @@
+<!doctype html>
+<!-- MIND · The minding algorithm (final page, after v1–v3 in the archive).
+     Read top to bottom, one idea per section:
+       01 One rule, four systems: a grid of real frames from the four pieces, Light · Careful · Heavy. Each row is scaled only within itself.
+       02 Attention lowers the weight: one bar, one control, one slider; the rings are drawn by the same rule as Friction.
+       03 Say why when the form can't: Friction with rings (no words) beside Friction without rings (the consequence is said).
+       04 Stake: the three questions, and Name an action (rules score any action; tap a score to change it).
+     Frames in img/ are screenshots of the pieces (friction, repost, reading-line, condense). Uses ../../shared/minding.js. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mind · Minding algorithm</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/blue.css">
+<style>
+:root{
+  --paper:#FBFBFD;
+  --t1:var(--blue); --t2:rgba(30,75,226,.74); --t3:rgba(30,75,226,.46); --hair:rgba(30,75,226,.14);
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --f-voice:"Instrument Serif", Georgia, serif;
+  --settle:cubic-bezier(.22,.9,.24,1);
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--t1);font-family:var(--f-ui);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+.wrap{width:min(1180px, calc(100% - 32px));margin:0 auto;padding:11vh 0 18vh}
+.mono{font-family:var(--f-mono);font-size:12px;color:var(--t3);letter-spacing:.01em}
+
+/* the rule */
+.hero h1{margin:18px 0 0;font-family:var(--f-mono);font-weight:400;font-size:clamp(26px,4.6vw,58px);letter-spacing:-.03em;line-height:1.1;color:var(--t2)}
+.hero h1 b{font-weight:500;color:var(--t1)}
+.rules{list-style:none;counter-reset:r;margin:48px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
+.rules li{counter-increment:r;padding-top:14px;border-top:1px solid var(--hair);font-size:16px;line-height:1.4;letter-spacing:-.01em}
+.rules li::before{content:"0" counter(r);display:block;margin-bottom:8px;font-family:var(--f-mono);font-size:11px;color:var(--t3)}
+
+section{margin-top:clamp(96px,14vh,150px)}
+h2{margin:0 0 8px;font-size:clamp(28px,3.4vw,42px);font-weight:600;letter-spacing:-.035em;line-height:1.05}
+.lede{margin:0;font-size:16px;color:var(--t2);max-width:56ch}
+
+/* 01 the grid */
+.grid{display:grid;grid-template-columns:140px repeat(3,1fr);gap:14px 16px;margin-top:40px;align-items:start}
+.grid .h{font-family:var(--f-mono);font-size:12px;color:var(--t3);padding-bottom:10px;border-bottom:1px solid var(--hair)}
+.grid .h.scale{grid-column:2 / -1;display:grid;grid-template-columns:repeat(3,1fr);padding:0;border:0}
+.grid .h.scale span{padding:9px 10px;color:var(--t1)}
+.grid .h.scale span:nth-child(1){background:rgba(30,75,226,.035)}
+.grid .h.scale span:nth-child(2){background:rgba(30,75,226,.09)}
+.grid .h.scale span:nth-child(3){background:rgba(30,75,226,.2)}
+.sys{padding-top:6px}
+.sys b{display:block;font-size:17px;font-weight:600;letter-spacing:-.02em}
+.sys a{font-family:var(--f-mono);font-size:11px;color:var(--t3);text-decoration:none}
+.sys a:hover{color:var(--t1)}
+figure{margin:0}
+.cell img{display:block;width:100%;aspect-ratio:720/450;object-fit:cover;border-radius:10px;background:#fff;box-shadow:0 0 0 1px var(--hair)}
+.cell figcaption{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px;color:var(--t2)}
+.cell figcaption span{font-family:var(--f-mono);font-size:11px;color:var(--t3);white-space:nowrap}
+.cell.missing img{visibility:hidden}
+
+/* 02 one bar */
+.bar{position:relative;margin:64px 0 0;padding:0 12px}
+.track{position:relative;height:34px}
+.zone{position:absolute;top:0;height:34px;display:flex;align-items:center;padding-left:10px;font-family:var(--f-mono);font-size:11px;color:var(--t3);transition:color .6s ease}
+.zone.on{color:var(--t1)}
+.z0{left:0;width:33.333%;background:rgba(30,75,226,.035)}
+.z1{left:33.333%;width:33.334%;background:rgba(30,75,226,.09)}
+.z2{left:66.667%;width:33.333%;background:rgba(30,75,226,.2)}
+.dot{position:absolute;top:17px;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 4px var(--paper), 0 0 0 5.5px var(--blue);transition:left .9s var(--settle);z-index:2}
+.ghost{position:absolute;top:17px;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:1.5px dashed var(--blue);opacity:.5;transition:opacity .5s ease}
+.tag{position:absolute;bottom:calc(100% + 10px);transform:translateX(-50%);white-space:nowrap;font-size:14px;font-weight:500;transition:left .9s var(--settle)}
+.ticks{position:relative;height:16px;margin-top:6px}
+.ticks span{position:absolute;transform:translateX(-50%);font-family:var(--f-mono);font-size:11px;color:var(--t3)}
+.ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:40px 64px;margin-top:44px;align-items:center}
+.mind label{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:12px;color:var(--t3)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:8px 0 0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,var(--blue) 0 var(--p,0%),var(--hair) var(--p,0%))}
+input[type=range]::-moz-range-track{height:2px;background:var(--hair)}
+input[type=range]::-moz-range-progress{height:2px;background:var(--blue)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-8px;border-radius:50%;background:var(--paper);border:1.5px solid var(--blue)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--paper);border:1.5px solid var(--blue)}
+.sum{margin:18px 0 0;font-family:var(--f-mono);font-size:13px;color:var(--t2)}
+.sum b{color:var(--t1);font-weight:500}
+.hint{margin:14px 0 0;font-size:14px;color:var(--t2)}
+.rings svg{display:block;width:100%;height:auto;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--hair)}
+
+/* 03 why */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:40px}
+.pair figcaption{margin-top:10px;font-size:14px;color:var(--t2)}
+.pair figcaption b{color:var(--t1);font-weight:600}
+.pair img{display:block;width:100%;aspect-ratio:720/450;object-fit:cover;border-radius:10px;box-shadow:0 0 0 1px var(--hair)}
+
+/* 04 stake */
+.qs{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin:40px 0 0}
+.qs div{padding-top:14px;border-top:1px solid var(--hair)}
+.qs b{display:block;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.qs ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px;font-size:13.5px;color:var(--t2)}
+.qs li span{display:inline-block;width:18px;font-family:var(--f-mono);font-size:11px;color:var(--t3)}
+.own{margin-top:56px}
+.own input[type=text]{width:100%;max-width:680px;padding:6px 0;border:0;border-bottom:1px solid var(--hair);background:none;font-size:clamp(20px,2.4vw,28px);font-weight:500;letter-spacing:-.02em;outline:none}
+.own input[type=text]:focus{border-bottom-color:var(--blue)}
+.own input::placeholder{color:var(--t3)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0}
+.chip{display:inline-flex;align-items:baseline;gap:8px;height:32px;padding:0 12px;border:1px solid var(--hair);border-radius:8px;background:none;font-size:13px;color:var(--t2);line-height:30px;cursor:pointer;transition:border-color .3s ease}
+.chip:hover{border-color:var(--t3)}
+.chip b{font-family:var(--f-mono);font-size:12px;font-weight:500;color:var(--t1)}
+.reasons{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px;font-size:14px;color:var(--t2)}
+.reasons li span{display:inline-block;width:56px;font-family:var(--f-mono);font-size:11px;color:var(--t3)}
+
+@media (max-width: 860px){
+  .rules{grid-template-columns:1fr 1fr}
+  .grid{grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .grid .h.corner{display:none}
+  .grid .h.scale{grid-column:1 / -1}
+  .sys{grid-column:1 / -1;display:flex;gap:12px;align-items:baseline;padding-top:18px}
+  .cell figcaption{flex-direction:column;gap:2px;font-size:12px}
+  .two,.pair{grid-template-columns:1fr}
+  .qs{grid-template-columns:1fr;gap:16px}
+}
+@media (prefers-reduced-motion: reduce){ *{transition-duration:.01s !important} }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <div class="mono">mind · the minding algorithm</div>
+    <h1><b>weight</b> = stake × (1 − minded)</h1>
+    <ol class="rules">
+      <li>Every action answers. Its weight sets how much.</li>
+      <li>Weight is measured inside each system, never across them.</li>
+      <li>Attention lowers it, live.</li>
+      <li>When the form can’t be seen, the reason is said.</li>
+    </ol>
+  </header>
+
+  <section aria-labelledby="s1">
+    <h2 id="s1">One rule, four systems</h2>
+    <p class="lede">Each row ranks only its own actions.</p>
+    <div class="grid" id="grid">
+      <div class="h corner"></div>
+      <div class="h scale"><span>Light</span><span>Careful</span><span>Heavy</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s2">
+    <h2 id="s2">Attention lowers the weight</h2>
+    <p class="lede">Read what the switch does, and it lets you through more easily.</p>
+    <div class="bar">
+      <div class="track" id="track">
+        <div class="zone z0">Light</div><div class="zone z1">Careful</div><div class="zone z2">Heavy</div>
+        <div class="ghost" id="ghost"></div><div class="dot" id="dot"></div>
+        <div class="tag" id="tag">Train AI on my posts</div>
+      </div>
+      <div class="ticks"><span>0</span><span style="left:33.333%">1/3</span><span style="left:66.667%">2/3</span><span style="left:100%">1</span></div>
+    </div>
+    <div class="two">
+      <div class="mind">
+        <label for="minded"><span>minded</span><span id="mv">0.00</span></label>
+        <input type="range" id="minded" min="0" max="1" step="0.01" value="0">
+        <div class="sum" id="sum"></div>
+        <p class="hint" id="hint"></p>
+      </div>
+      <div class="rings"><svg id="rings" viewBox="0 0 460 260" role="img" aria-label="The rings around the switch at this weight"></svg></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s3">
+    <h2 id="s3">Say why when the form can’t</h2>
+    <p class="lede">The same switch, the same push.</p>
+    <div class="pair">
+      <figure><img src="img/friction-heavy.png" alt="Rings around the AI training switch, nothing written"><figcaption><b>Rings visible.</b> They are the reason; nothing is said.</figcaption></figure>
+      <figure><img src="img/friction-invisible.png" alt="No rings; beside the switch: Opting out later doesn’t undo training."><figcaption><b>Rings invisible.</b> The consequence is said beside it.</figcaption></figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="s4">
+    <h2 id="s4">Stake: three questions</h2>
+    <p class="lede">Each answered 0, 1 or 2. Stake is their sum over 6.</p>
+    <div class="qs">
+      <div><b>Undo</b><ol><li><span>0</span>One tap</li><li><span>1</span>With effort, or partly</li><li><span>2</span>Never</li></ol></div>
+      <div><b>Reach</b><ol><li><span>0</span>Only me</li><li><span>1</span>People I chose</li><li><span>2</span>Strangers, companies, machines</li></ol></div>
+      <div><b>Time</b><ol><li><span>0</span>A moment</li><li><span>1</span>Until I stop it</li><li><span>2</span>Indefinitely</li></ol></div>
+    </div>
+    <div class="own">
+      <input type="text" id="act" placeholder="Name an action" autocomplete="off" spellcheck="false" aria-label="Name an action">
+      <div class="chips" id="ownChips"></div>
+      <ul class="reasons" id="reasons"></ul>
+      <div class="bar" style="margin-top:58px">
+        <div class="track" id="ownTrack">
+          <div class="zone z0">Light</div><div class="zone z1">Careful</div><div class="zone z2">Heavy</div>
+          <div class="dot" id="ownDot"></div><div class="tag" id="ownTag"></div>
+        </div>
+        <div class="ticks"><span>0</span><span style="left:33.333%">1/3</span><span style="left:66.667%">2/3</span><span style="left:100%">1</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="../../shared/minding.js"></script>
+<script>
+(() => {
+  const M = window.Minding, $ = id => document.getElementById(id);
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+  /* ---------- 01 the grid: real frames from each piece ---------- */
+  const ROWS = [
+    { name: 'Friction', href: '../#friction', cells: [
+      ['friction-light', 'Like', '0 1 0'], ['friction-careful', 'Location · Friends', '1 2 1'], ['friction-heavy', 'Train AI on my posts', '2 2 2']] },
+    { name: 'Repost', href: '../#repost', cells: [
+      ['repost-light', 'A view of mountains', '0 1 0'], ['repost-careful', 'Her sister at a picnic', '0 2 1'], ['repost-heavy', 'A close friend’s new home', '1 2 2']] },
+    { name: 'Reading line', href: '../#reading-line', cells: [
+      ['line-light', 'A routine clause', 0], ['line-careful', 'Data clauses, read fast', 2], ['line-heavy', 'Accept, heavy clauses unread', 3]] },
+    { name: 'Condense', href: '../#condense', cells: [
+      ['condense-light', 'Subscriptions', 1], ['condense-careful', 'How you use mind', 2], ['condense-heavy', 'Disputes', 3]] },
+  ];
+  const stakeOf = s => (typeof s === 'number' ? s / 3 : M.stake(s));
+  $('grid').insertAdjacentHTML('beforeend', ROWS.map(r =>
+    `<div class="sys"><b>${r.name}</b><a href="${r.href}" target="_top">open ↗</a></div>` +
+    r.cells.map(([img, label, s]) =>
+      `<figure class="cell"><img src="img/${img}.png" alt="${esc(r.name + ': ' + label)}" loading="lazy" onerror="this.parentElement.classList.add('missing')"><figcaption>${esc(label)}<span>${stakeOf(s).toFixed(2)}</span></figcaption></figure>`).join('')).join(''));
+
+  /* ---------- 02 one control: the rings follow the weight (the same rule as Friction) ---------- */
+  const AI = { stake: 1, need: M.readTime('Use my posts, photos and profile to train models.') };
+  const B = '#1E4BE2';
+  let wNow = 1, wDraw = 1, t0 = performance.now(), raf = 0;
+  function update() {
+    const m = +$('minded').value, w = M.weight(AI.stake, m), bd = M.band(w);
+    $('minded').style.setProperty('--p', (m * 100) + '%');
+    $('mv').textContent = m.toFixed(2);
+    $('sum').innerHTML = `${AI.stake.toFixed(2)} × (1 − ${m.toFixed(2)}) = <b>${w.toFixed(2)} · ${M.BANDS[bd]}</b>`;
+    $('dot').style.left = (w * 100) + '%';
+    { const W = $('track').clientWidth, tw = $('tag').offsetWidth; $('tag').style.left = Math.min(W - tw / 2, Math.max(tw / 2, w * W)) + 'px'; }
+    $('ghost').style.left = '100%'; $('ghost').style.opacity = m > 0.01 ? 0.5 : 0;
+    $('track').querySelectorAll('.zone').forEach((z, i) => z.classList.toggle('on', i === bd));
+    $('hint').textContent = `About ${(m * AI.need).toFixed(1)} s resting on its description.`;
+    wNow = w; if (!raf) raf = requestAnimationFrame(draw);
+  }
+  function draw(now) {
+    raf = 0;
+    wDraw += (wNow - wDraw) * (reduce ? 1 : 0.08);
+    const t = (now - t0) / 1000, w = wDraw, cx = 200, cy = 130, bw = 56, bh = 30, LAMBDA = 24;
+    const vis = 0.25 + 0.75 * w, fall = 60 * (0.45 + 0.75 * w), sw = 0.8 + 3.2 * w, off = reduce ? 0 : (t * 26) % LAMBDA;
+    let out = '';
+    for (let i = 0; i < 6; i++) {
+      const d = 8 + i * LAMBDA + off, a = vis * Math.exp(-d / fall) * Math.min(1, (d - 6) / 10);
+      if (a < 0.02) continue;
+      out += `<rect x="${cx - bw / 2 - d}" y="${cy - bh / 2 - d}" width="${bw + 2 * d}" height="${bh + 2 * d}" rx="${bh / 2 + d}" fill="none" stroke="${B}" stroke-width="${sw.toFixed(2)}" stroke-dasharray="${(0.6 + 2 * w).toFixed(1)} ${(4 - 1.5 * w).toFixed(1)}" stroke-linecap="round" opacity="${a.toFixed(3)}"/>`;
+    }
+    out += `<rect x="${cx - bw / 2}" y="${cy - bh / 2}" width="${bw}" height="${bh}" rx="${bh / 2}" fill="#11131A"/><circle cx="${cx + bw / 2 - bh / 2}" cy="${cy}" r="${bh / 2 - 3}" fill="#fff"/>`;
+    const p = (10 + 38 * w) + 70 * w * w * w * 0.8, hx = cx + bw / 2 + 18, cxr = hx + p * 0.85;
+    out += `<circle cx="${hx}" cy="${cy + 58}" r="3" fill="none" stroke="${B}" stroke-width="1.2" opacity=".5"/>`;
+    out += `<line x1="${hx + 6}" y1="${cy + 58}" x2="${cxr - 9}" y2="${cy + 58}" stroke="${B}" stroke-width="1" stroke-dasharray="2 3" opacity=".6"/>`;
+    out += `<circle cx="${cxr}" cy="${cy + 58}" r="6" fill="${B}"/>`;
+    out += `<text x="${hx}" y="${cy + 84}" font-family="Geist Mono, monospace" font-size="11" fill="${B}" opacity=".55">pushed ${Math.round(p)} px</text>`;
+    $('rings').innerHTML = out;
+    if (!reduce) raf = requestAnimationFrame(draw);
+  }
+  $('minded').addEventListener('input', update);
+  update();
+
+  /* ---------- 04 name an action: rules answer the three questions; tap a score to change it ---------- */
+  const RULES = {
+    u: [[2, /\b(delete|erase|permanent|forever|irrevocabl|train|ai\b|sell|biometric|face ?id|fingerprint|dna|screenshot|sign|contract|waive|pay|send money|transfer)/i],
+        [0, /\b(like|heart|react|save|bookmark|mute|follow|draft|archive|hide)/i], [1, /./]],
+    r: [[2, /\b(public|everyone|strangers?|compan|ad partners|advertis|brokers?|cookies?|track|ai\b|train|terms|agree|third.part|government|employer|post\b|tweet|publish)/i],
+        [0, /\b(only me|private note|note to self|save|bookmark|draft|mute|hide)/i], [1, /./]],
+    t: [[2, /\b(forever|permanent|license|train|ai\b|terms|agree|history|biometric|dna|screenshot|record|contract|waive)/i],
+        [0, /\b(like|react|view|look|story|stories|mute|peek|preview)/i], [1, /./]],
+  };
+  const NAMES = { u: 'Undo', r: 'Reach', t: 'Time' };
+  const WHY = { u: ['One tap takes it back.', 'It can be undone, with effort or only in part.', 'Once it is out, it can’t be taken back.'],
+                r: ['Only you.', 'People you chose.', 'It reaches people or machines you didn’t choose.'],
+                t: ['A moment.', 'Until you stop it.', 'It lasts with no end date.'] };
+  const EXAMPLE = 'Post a photo of my kid';
+  const own = { u: 1, r: 1, t: 1, set: { u: false, r: false, t: false } };
+  function score(text) {
+    for (const q of ['u', 'r', 't']) if (!own.set[q]) own[q] = RULES[q].find(([, re]) => re.test(text))[0];
+    drawOwn();
+  }
+  function drawOwn() {
+    const text = $('act').value.trim() || EXAMPLE, s = (own.u + own.r + own.t) / 6, bd = M.band(s);
+    $('ownChips').innerHTML = ['u', 'r', 't'].map(q => `<button class="chip" data-q="${q}" aria-label="${NAMES[q]} ${own[q]}, tap to change">${NAMES[q]} <b>${own[q]}</b></button>`).join('');
+    $('reasons').innerHTML = ['u', 'r', 't'].map(q => `<li><span>${NAMES[q].toLowerCase()}</span>${WHY[q][own[q]]}${own.set[q] ? ' <span class="mono">· yours</span>' : ''}</li>`).join('');
+    $('ownTag').textContent = text.slice(0, 48);
+    const x = s * 100; $('ownDot').style.left = x + '%';
+    const tag = $('ownTag'), W = $('ownTrack').clientWidth, tw = tag.offsetWidth;   // keep the name on screen at either end
+    tag.style.left = Math.min(W - tw / 2, Math.max(tw / 2, s * W)) + 'px';
+    $('ownTrack').querySelectorAll('.zone').forEach((z, i) => z.classList.toggle('on', i === bd));
+  }
+  $('ownChips').addEventListener('click', e => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    const q = c.dataset.q; own[q] = (own[q] + 1) % 3; own.set[q] = true; drawOwn();
+  });
+  let typing = 0;
+  $('act').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => { own.set = { u: false, r: false, t: false }; score($('act').value || EXAMPLE); }, 220); });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => score(EXAMPLE));
+  addEventListener('resize', () => { drawOwn(); update(); });
+})();
+</script>
+</body>
+</html>

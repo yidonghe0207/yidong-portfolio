@@ -1,0 +1,471 @@
+<!doctype html>
+<!-- Local copy: the published claude.ai artifact adds this skeleton automatically. Open this file in a browser (internet needed for Google Fonts). -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Mind the Terms</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* Layout: one contract column. A platform-edge reading line sits across the screen; clauses that matter must be minded as they cross it.
+   Two worlds: the usual way wears the soft blue of tech trust; minding brings the yellow of the platform edge. Deliberately single (light) theme: paper and ink. */
+:root{
+  --paper:#F2F2EF; --card:#FFFFFF; --ink:#121212; --ink-2:rgba(18,18,18,.66); --mute:rgba(18,18,18,.44); --hair:rgba(18,18,18,.13);
+  --yellow:#FFD400; --trust:#3D63EE; --trust-soft:#DCE4FF;
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --f-voice:"Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --band-top:30; --band-bot:58; /* the reading band, in % of the viewport height */
+  color-scheme: light;
+}
+html{scroll-behavior:auto}
+[hidden]{display:none!important}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-ui);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--paper)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+/* ---------- top bar ---------- */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding-block:14px;padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));
+  background:color-mix(in srgb, var(--paper) 88%, transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.mark{font-family:var(--f-voice);font-style:italic;font-size:28px;line-height:1}
+.seg{display:flex;gap:6px}
+.seg button{height:36px;padding:0 16px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;font-size:14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+
+/* ---------- the usual way ---------- */
+.usual{position:fixed;inset:0;z-index:10;display:grid;place-items:center;overflow:auto;
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));padding-block:84px 24px;
+  background:radial-gradient(55% 60% at 18% 22%, #C9D5FF 0%, transparent 62%), radial-gradient(50% 60% at 84% 78%, #AFC1FF 0%, transparent 60%), linear-gradient(160deg, #EEF2FF, #DCE4FF)}
+.usual::before{content:"";position:absolute;inset:-20%;background:radial-gradient(30% 30% at 60% 40%, rgba(255,255,255,.7), transparent 70%);filter:blur(30px);animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(-8%,6%)}}
+body.mind .usual{display:none}
+.modal{position:relative;width:min(500px,100%);background:#fff;border-radius:22px;padding:28px;box-shadow:0 30px 80px -30px rgba(40,60,160,.45), 0 2px 8px -2px rgba(40,60,160,.12)}
+.modal h2{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
+.modal .sub{margin:8px 0 18px;font-size:14px;line-height:1.5;color:#5E6474}
+.tos{height:210px;overflow:auto;border:1px solid #E4E7F0;border-radius:12px;padding:14px 16px;font-size:11px;line-height:1.55;color:#8B90A0;background:#FAFBFE}
+.tos h4{margin:12px 0 4px;font-size:11px;font-weight:600;color:#6C7182}
+.tos h4:first-child{margin-top:0}
+.tos p{margin:0}
+.check{display:flex;align-items:center;gap:10px;margin:16px 0;font-size:13px;color:#5E6474;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--trust)}
+.agree{width:100%;height:50px;border:0;border-radius:14px;background:var(--trust);color:#fff;font-size:15px;font-weight:500;cursor:pointer;transition:opacity .2s}
+.agree:disabled{opacity:.45;cursor:default}
+/* result: the snap */
+.result{display:grid;gap:6px}
+.result .k{font-family:var(--f-mono);font-size:12px;color:var(--mute);letter-spacing:.02em}
+.result .big{font-size:clamp(46px,9vw,72px);font-weight:300;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+.result .big mark{background:var(--yellow);color:var(--ink);padding:0 .08em}
+.result .note{margin:10px 0 18px;font-family:var(--f-voice);font-style:italic;font-size:24px;line-height:1.25}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{height:44px;padding:0 20px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;font-size:14.5px;cursor:pointer}
+.btn.solid{background:var(--ink);color:#fff}
+
+/* ---------- mind it ---------- */
+.doc{display:none;padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px))}
+body.mind .doc{display:block}
+.col{width:min(660px,100%);margin:0 auto;padding-block:40px 52vh}
+.eyebrow{font-family:var(--f-mono);font-size:12.5px;color:var(--mute);letter-spacing:.02em}
+.doc h1{margin:14px 0 0;font-size:clamp(38px,6vw,60px);font-weight:500;letter-spacing:-.035em;line-height:1;text-wrap:balance}
+.deck{margin:18px 0 26px;font-family:var(--f-voice);font-style:italic;font-size:clamp(21px,2.4vw,26px);line-height:1.25;color:var(--ink);max-width:34ch}
+
+.sec{position:relative;padding:22px 0 22px 30px;border-top:1px solid var(--hair)}
+.lbl{display:flex;gap:12px;align-items:baseline;font-family:var(--f-mono);font-size:12.5px;color:var(--mute)}
+.lbl b{font-weight:400;color:var(--ink-2)}
+.sec.b p{margin:8px 0 0;font-size:14.5px;line-height:1.62;color:var(--mute)}
+.sec.b.hov .txt{cursor:help}
+.gist{display:inline-block;margin-top:12px;background:var(--yellow);color:var(--ink);font-weight:600;font-size:14px;line-height:1;letter-spacing:.08em;text-transform:uppercase;padding:8px 11px 7px;
+  clip-path:inset(0 100% 0 0);transition:clip-path .9s cubic-bezier(.6,0,.2,1)}
+.sec.on .gist,.sec.minded .gist,.sec.skipped .gist{clip-path:inset(0 0 0 0)}
+.txt{display:grid;margin-top:12px}
+.txt > p{grid-area:1/1;margin:0;transition:opacity .35s ease}
+.sec.c .legal{font-size:18px;line-height:1.56;color:var(--ink-2);transition:color .5s,opacity .35s}
+.sec.c.on .legal{color:var(--ink)}
+.plain{font-family:var(--f-voice);font-style:italic;font-size:24px;line-height:1.28;color:var(--ink);opacity:0}
+.sec.b .plain{font-size:21px}
+.txt.hasplain{cursor:help}
+.txt.hasplain.flip .legal{opacity:0}
+.txt.hasplain.flip .plain{opacity:1}
+.sec.c::before,.sec.c::after{content:"";position:absolute;left:0;top:22px;width:6px}
+.sec.c::before{bottom:22px;background:var(--hair)}
+.sec.c::after{height:calc((100% - 44px) * var(--p,0));background:var(--yellow)}
+.sec.c.minded::after{height:calc(100% - 44px)}
+.sec.c.skipped:not(.minded)::before{background:repeating-linear-gradient(to bottom, var(--yellow) 0 9px, transparent 9px 16px)}
+.foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px}
+.opt{height:36px;padding:0 16px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;font-size:14px;cursor:pointer;transition:background .2s,color .2s}
+.opt:hover{background:rgba(18,18,18,.05)}
+.opt[aria-pressed="true"]{background:var(--ink);color:#fff}
+.req{font-family:var(--f-voice);font-style:italic;font-size:19px;color:var(--mute)}
+
+/* platform edge at the reading band */
+.edge{position:fixed;top:calc((var(--band-top) + var(--band-bot)) / 2 * 1vh);height:2px;background:var(--hair);z-index:5;pointer-events:none;
+  transition:height .5s cubic-bezier(.2,.7,.2,1),background .5s,transform .5s cubic-bezier(.2,.7,.2,1)}
+.edge.l{left:0;width:calc((100vw - 660px) / 2 - 36px)}
+.edge.r{right:0;width:calc((100vw - 660px) / 2 - 64px)}
+.edge.on{height:10px;background:var(--yellow);transform:translateY(-4px)}
+body:not(.mind) .edge{display:none}
+
+/* the gaps rail */
+.rail{position:fixed;right:max(22px, env(safe-area-inset-right,0px));top:96px;bottom:110px;width:12px;z-index:6}
+.rail::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--hair)}
+.rail .s{position:absolute;left:0;width:12px;min-height:10px;background:var(--paper);border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);cursor:pointer;padding:0}
+.rail .s.minded{background:var(--yellow)}
+.rail .s.skipped:not(.minded){background:repeating-linear-gradient(to bottom, var(--yellow) 0 3px, transparent 3px 6px)}
+.rail .vp{position:absolute;left:-5px;width:22px;border:1.5px solid var(--ink);border-radius:5px;pointer-events:none;transition:top .1s linear}
+body:not(.mind) .rail{display:none}
+
+/* bottom bar */
+.bottom{display:none;position:sticky;bottom:0;z-index:20;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding-block:12px calc(12px + env(safe-area-inset-bottom,0px));padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));
+  background:color-mix(in srgb, var(--paper) 92%, transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--hair)}
+body.mind .bottom{display:flex}
+.tally{display:flex;gap:16px;flex-wrap:wrap;font-family:var(--f-mono);font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.tally b{font-weight:400;color:var(--ink)}
+.hold{position:relative;overflow:hidden;height:52px;min-width:230px;padding:0 26px;border-radius:999px;border:0;background:var(--ink);color:#fff;font-size:15px;font-weight:500;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.hold i{position:absolute;inset:0;background:var(--yellow);transform:scaleX(var(--hp,0));transform-origin:left}
+.hold span{position:relative}
+.hold.holding span{color:var(--ink)}
+
+/* veil while holding: what you are agreeing to without reading */
+.veil{position:fixed;inset:0;z-index:40;display:grid;align-content:center;gap:22px;background:rgba(242,242,239,.95);opacity:0;pointer-events:none;transition:opacity .3s}
+.veil.on{opacity:1}
+.veil .k{text-align:center;font-family:var(--f-mono);font-size:13px;color:var(--ink-2)}
+.veil .band{background:var(--yellow);padding-block:26px;padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px))}
+.veil .g{margin:0;text-align:center;font-weight:600;font-size:clamp(30px,6.2vw,88px);line-height:1;letter-spacing:.005em;text-transform:uppercase;text-wrap:balance}
+.veil .p{margin:0 auto;max-width:760px;text-align:center;font-family:var(--f-voice);font-style:italic;font-size:clamp(20px,2.4vw,28px);line-height:1.3;
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px))}
+
+/* consent receipt */
+.receipt{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:auto;background:rgba(242,242,239,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  padding-block:24px;padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px))}
+.receipt[hidden]{display:none!important}
+.paper{width:min(660px,100%);background:var(--card);border:1.5px solid var(--ink);border-radius:24px;padding:30px clamp(18px,4vw,36px)}
+.paper h3{margin:0;font-family:var(--f-voice);font-style:italic;font-weight:400;font-size:clamp(34px,5vw,46px);line-height:1}
+.paper .meta{margin-top:8px;font-family:var(--f-mono);font-size:12.5px;color:var(--mute)}
+.lines{list-style:none;margin:22px 0;padding:0;border-top:1px solid var(--hair)}
+.lines li{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--hair);font-size:15px}
+.lines .n{font-family:var(--f-mono);font-size:12.5px;color:var(--mute)}
+.pill{font-size:12.5px;padding:5px 10px;border-radius:999px;border:1.5px solid var(--ink);white-space:nowrap}
+.pill.no{background:var(--ink);color:#fff}
+.pill.blind{background:var(--yellow);border-color:var(--yellow)}
+.pill.lim{border-style:dashed}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:22px}
+.stats div{display:grid;gap:4px}
+.stats .v{font-size:30px;font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stats .k{font-family:var(--f-mono);font-size:12px;color:var(--mute)}
+
+@media (max-width:1060px){ .edge{display:none} }
+@media (max-width:760px){ .rail{display:none} .sec{padding-left:22px} .seg button{padding:0 12px;font-size:13px} .tally{flex:1 1 100%;justify-content:space-between;gap:10px} .hold{min-width:0;flex:1 1 100%} }
+@media (prefers-reduced-motion: reduce){ .usual::before{animation:none} .gist{transition-duration:.01s} }
+</style>
+
+<header class="top">
+  <div class="mark">mind</div>
+  <nav class="seg" aria-label="Mode">
+    <button id="m-usual" aria-pressed="true">The usual way</button>
+    <button id="m-mind" aria-pressed="false">Mind it</button>
+  </nav>
+</header>
+
+<!-- the usual way -->
+<section class="usual" aria-label="The usual way">
+  <div class="modal" id="modal">
+    <div id="ask">
+      <h2>Before you continue</h2>
+      <p class="sub">mind uses your location to shape this screen to where you are. Please review and accept our Terms of Service and Privacy Policy.</p>
+      <div class="tos" id="tos" tabindex="0" aria-label="Terms of Service"></div>
+      <label class="check" for="chk"><input type="checkbox" id="chk"> I have read and agree to the Terms of Service and Privacy Policy</label>
+      <button class="agree" id="agree" disabled>Agree &amp; continue</button>
+    </div>
+    <div class="result" id="result" hidden>
+      <div class="k">You just agreed to</div>
+      <div class="big" id="r-words">0 words</div>
+      <div class="big">in <mark id="r-secs">0 seconds</mark></div>
+      <p class="note" id="r-read"></p>
+      <div class="row"><button class="btn solid" id="go-mind">Mind it</button><button class="btn" id="again">Try again</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- mind it -->
+<main class="doc" aria-label="Mind it">
+  <div class="col" id="col">
+    <div class="eyebrow">mind · Terms of Service &amp; Privacy · effective 1 December 2026</div>
+    <h1>Before you continue</h1>
+    <p class="deck">Most of this is routine. Eight parts are not. The page slows down where it matters.</p>
+  </div>
+</main>
+<div class="edge l" id="edgeL" aria-hidden="true"></div>
+<div class="edge r" id="edgeR" aria-hidden="true"></div>
+<nav class="rail" id="rail" aria-label="Clauses that matter"></nav>
+
+<footer class="bottom">
+  <div class="tally" id="tally"></div>
+  <button class="hold" id="hold"><i></i><span id="holdTxt">Hold to agree</span></button>
+</footer>
+
+<div class="veil" id="veil" aria-live="polite">
+  <div class="k" id="veilK"></div>
+  <div class="band"><p class="g" id="veilG"></p></div>
+  <p class="p" id="veilP"></p>
+</div>
+
+<section class="receipt" id="receipt" hidden aria-label="Consent receipt">
+  <div class="paper">
+    <h3>Consent receipt</h3>
+    <div class="meta" id="rc-meta"></div>
+    <ul class="lines" id="rc-lines"></ul>
+    <div class="stats" id="rc-stats"></div>
+    <div class="row"><button class="btn solid" id="rc-again">Read again</button><button class="btn" id="rc-over">Start over</button></div>
+  </div>
+</section>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- the agreement (fictional terms for a design prototype, modeled on common clauses) ---------- */
+  const S = [
+    { n:1, t:'Agreement to these Terms', b:'These Terms of Service (“Terms”) govern your access to and use of the mind browser, applications, websites and related services (collectively, the “Service”) provided by mind (“mind,” “we,” “us” or “our”). By creating an account, clicking “Agree,” or otherwise accessing or using the Service, you acknowledge that you have read, understood and agree to be bound by these Terms and by our Privacy Policy, which is incorporated herein by reference. If you do not agree, you may not use the Service. Headings are for convenience only and do not affect interpretation.' },
+    { n:2, t:'Eligibility and accounts', b:'You must be at least the age of digital consent in your country of residence to use the Service. You agree to provide accurate, current and complete information when creating an account and to keep such information up to date. You are responsible for safeguarding your credentials and for all activities that occur under your account, whether or not authorized by you, and you agree to notify us promptly of any unauthorized use of your account.' },
+    { n:3, t:'Location data', c:true, gist:'We keep where you’ve been',
+      legal:'If you enable location-based features, you authorize mind to collect, process and store precise geolocation information from your device, including when the Service is running in the background, together with associated timestamps, Wi-Fi and Bluetooth signals and inferred places of significance (such as home, work or school). Location history may be retained for as long as reasonably necessary to provide and improve the Service, or longer where permitted by applicable law.',
+      plain:'We track exactly where you are, even when the app is closed, work out where you live, work and study, and keep that history with no end date.',
+      opts:[['Only while I use it','lim'],['Not this','no']] },
+    { n:4, t:'Your content', c:true, gist:'Forever, even after you delete it',
+      legal:'You retain ownership of the content you submit. By submitting content, you grant mind and its affiliates a non-exclusive, transferable, sub-licensable, royalty-free, worldwide, perpetual and irrevocable license to host, store, reproduce, modify, adapt, translate, create derivative works from, publicly display and distribute such content in any media now known or later developed. This license survives the deletion of your content or the termination of your account.',
+      plain:'You still own your photos and posts, but we can copy, change and pass them on, anywhere, for free, forever, even after you delete them.',
+      opts:[['Agree','yes'],['End it when I delete','lim']] },
+    { n:5, t:'Improving our models', c:true, gist:'What you do here trains AI',
+      legal:'You acknowledge and agree that mind may use content you submit, information about your interactions with the Service, and inferences derived therefrom to research, develop, train, evaluate and improve machine learning models and other products, features and services, including those offered by our affiliates and partners.',
+      plain:'Your posts, your behavior here and what we guess about you can be used to build AI, including other companies’ AI.',
+      opts:[['Agree','yes'],['Not this','no']] },
+    { n:6, t:'Sharing with partners', c:true, gist:'We pass on what we know about you',
+      legal:'We may disclose personal information, including device identifiers, approximate and precise location, inferred interests and audience segments, to advertising partners, measurement and analytics providers, data brokers and other third parties, for purposes including interest-based advertising, attribution and the development of their own products. Such third parties’ use of your information is governed by their own policies.',
+      plain:'We give advertisers, data brokers and other companies what we know and guess about you. After that, their rules apply, not ours.',
+      opts:[['Agree','yes'],['Not this','no']] },
+    { n:7, t:'How you use mind', c:true, gist:'We record every pause', req:true,
+      legal:'To operate, personalize and secure the Service, mind automatically collects information about your activity, including the content you view, the duration and frequency of views, scrolling behavior, pauses, cursor and touch movement, the accounts you interact with, and the time, place and device from which you access the Service.',
+      plain:'We record what you look at, for how long, how you scroll, where your cursor rests and when you stop.' },
+    { n:8, t:'Acceptable use', b:'You agree not to (a) use the Service in violation of any applicable law or regulation; (b) access or attempt to access the Service by any means other than the interfaces we provide; (c) scrape, crawl or collect data from the Service using automated means without our prior written consent; (d) interfere with or disrupt the integrity or performance of the Service; (e) impersonate any person or entity or misrepresent your affiliation with any person or entity; or (f) upload content that infringes the rights of others or is unlawful, harassing or deceptive. We may investigate and take any action we deem appropriate in response to suspected violations, including removing content and suspending accounts.' },
+    { n:9, t:'Intellectual property', b:'The Service, including its software, design, text, graphics, logos and other materials, is owned by or licensed to mind and is protected by copyright, trademark and other laws. Subject to your compliance with these Terms, we grant you a limited, revocable, non-exclusive, non-transferable license to access and use the Service for your personal, non-commercial use. All rights not expressly granted are reserved.',
+      plain:'Our license to you is limited and we can take it back. Compare section 4, where your license to us is forever.' },
+    { t:'Third-party services', b:'The Service may contain links to, or integrations with, websites, applications, content and services operated by third parties (“Third-Party Services”). mind does not control and is not responsible for Third-Party Services, including their content, accuracy, privacy practices or availability. Your use of any Third-Party Service is at your own risk and subject to the terms and policies of that third party. The inclusion of any link or integration does not imply endorsement by mind.' },
+    { t:'Subscriptions and payments', b:'Certain features of the Service may be offered for a fee. If you purchase a subscription, you authorize us or our payment processor to charge the applicable fees, plus any taxes, to your designated payment method on a recurring basis until you cancel. Subscriptions renew automatically at the then-current rate unless cancelled at least twenty-four (24) hours before the end of the current billing period. Except where required by law, payments are non-refundable and we do not provide refunds or credits for partially used periods. We may change our fees upon notice to you.' },
+    { t:'Beta features', b:'From time to time we may offer features that are designated as beta, preview or experimental. Such features are provided for evaluation purposes, may be unreliable, and may be modified or discontinued at any time without notice. Your use of beta features is at your sole risk.' },
+    { n:10, t:'Changes to these Terms', c:true, gist:'We can change this anytime', req:true,
+      legal:'We may revise these Terms from time to time in our sole discretion. Revised Terms become effective when posted. By continuing to access or use the Service after revisions become effective, you agree to be bound by the revised Terms.',
+      plain:'We can rewrite these rules whenever we like. If you keep using the app, you have agreed to the new version, whether or not you read it.' },
+    { n:11, t:'Disputes', c:true, gist:'You give up your right to sue',
+      legal:'You and mind agree that any dispute arising out of or relating to these Terms or the Service will be resolved exclusively through final and binding individual arbitration, and not in a court of law. You waive any right to a jury trial and to participate as a plaintiff or class member in any purported class action or representative proceeding. You may opt out of this provision by written notice within thirty (30) days of first accepting these Terms.',
+      plain:'If something goes wrong, you can’t take us to court or join a group lawsuit; a private arbitrator decides. You have 30 days to opt out.',
+      opts:[['Agree','yes'],['Opt out','no']] },
+    { n:12, t:'Ending your account', c:true, gist:'Deleting isn’t deleting', req:true,
+      legal:'You may delete your account at any time. Following deletion, mind may retain information as required by law, to resolve disputes, enforce our agreements, or for other legitimate business purposes, and residual copies may persist in backup and archival systems for a period of time.',
+      plain:'You can delete your account, but we can keep copies of your information for our own reasons, for as long as we decide.' },
+    { t:'Termination by mind', b:'We may suspend or terminate your access to all or part of the Service at any time, with or without cause and with or without notice, including if we reasonably believe that you have violated these Terms or that your use of the Service creates risk or possible legal exposure for mind or others. Upon termination, your right to use the Service will immediately cease. Provisions of these Terms which by their nature should survive termination shall survive, including ownership provisions, warranty disclaimers, indemnity and limitations of liability.' },
+    { t:'Indemnification', b:'You agree to defend, indemnify and hold harmless mind and its affiliates, officers, directors, employees and agents from and against any claims, liabilities, damages, losses and expenses, including reasonable attorneys’ fees, arising out of or in any way connected with your access to or use of the Service, your content, or your violation of these Terms or of any rights of another.' },
+    { t:'Feedback', b:'If you submit suggestions, ideas or other feedback regarding the Service, you agree that mind may use such feedback for any purpose without compensation or obligation to you.' },
+    { n:13, t:'Disclaimers and limitation of liability', b:'THE SERVICE IS PROVIDED “AS IS” AND “AS AVAILABLE,” WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED. TO THE MAXIMUM EXTENT PERMITTED BY LAW, MIND SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR ANY LOSS OF DATA, USE OR GOODWILL, AND IN NO EVENT SHALL OUR AGGREGATE LIABILITY EXCEED THE GREATER OF ONE HUNDRED U.S. DOLLARS (US $100) OR THE AMOUNT YOU PAID US IN THE PAST TWELVE MONTHS.',
+      plain:'The only part of a usual agreement written in capitals protects the company, not you: if anything goes wrong, we owe you at most $100.' },
+    { t:'Communications and notices', b:'By creating an account, you consent to receive electronic communications from mind, including notices about your account, transactional messages and, where permitted, promotional messages. You agree that any notices, agreements, disclosures or other communications that we send to you electronically satisfy any legal requirement that such communications be in writing. You may opt out of promotional communications by following the instructions in those messages; you may not opt out of service-related communications.' },
+    { n:14, t:'General', b:'These Terms constitute the entire agreement between you and mind regarding the Service and supersede any prior agreements. If any provision is held invalid or unenforceable, the remaining provisions will remain in full force and effect. Our failure to enforce any right or provision will not be considered a waiver. You may not assign these Terms without our prior written consent; we may assign them without restriction. These Terms are governed by the laws of the State of Delaware, without regard to its conflict of laws principles.' },
+  ];
+  S.forEach((s, i) => { s.n = i + 1; });
+  const words = s => s.trim().split(/\s+/).length;
+  const TOTAL_WORDS = S.reduce((a, s) => a + words(s.b || s.legal) + words(s.t), 0);
+  const READ_MIN = Math.max(1, Math.round(TOTAL_WORDS / 238));
+  const fmtSecs = ms => (ms/1000).toFixed(1) + ' seconds';
+  const fmtClock = ms => { const s = Math.round(ms/1000); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; };
+  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+  /* ---------- the usual way ---------- */
+  $('#tos').innerHTML = S.map(s => `<h4>${s.n}. ${esc(s.t)}</h4><p>${esc(s.b || s.legal)}</p>`).join('');
+  let usualT0 = performance.now(), usualMs = null;
+  $('#chk').addEventListener('change', e => { $('#agree').disabled = !e.target.checked; });
+  $('#agree').addEventListener('click', () => {
+    usualMs = performance.now() - usualT0;
+    $('#r-words').textContent = `${TOTAL_WORDS.toLocaleString('en-US')} words`;
+    $('#r-secs').textContent = fmtSecs(usualMs);
+    $('#r-read').textContent = `Reading them takes about ${READ_MIN} minutes.`;
+    $('#ask').hidden = true; $('#result').hidden = false; $('#go-mind').focus();
+  });
+  function resetUsual(){ $('#ask').hidden = false; $('#result').hidden = true; $('#chk').checked = false; $('#agree').disabled = true; $('#tos').scrollTop = 0; usualT0 = performance.now(); }
+  $('#again').addEventListener('click', resetUsual);
+  $('#go-mind').addEventListener('click', () => setMode('mind'));
+
+  /* ---------- mind it: build the document ---------- */
+  const col = $('#col'), rail = $('#rail');
+  const C = [];
+  let lastWheel = -1e9;
+  S.forEach(s => {
+    const el = document.createElement('section');
+    el.className = 'sec ' + (s.c ? 'c' : 'b') + (s.plain && !s.c ? ' hov' : '');
+    el.id = 'sec-' + s.n;
+    const txt = s.c || s.plain
+      ? `<div class="txt hasplain"><p class="legal">${esc(s.c ? s.legal : s.b)}</p><p class="plain">${esc(s.plain)}</p></div>`
+      : `<p>${esc(s.b)}</p>`;
+    const foot = !s.c ? '' : s.req
+      ? `<div class="foot"><span class="req">Required. No choice offered.</span></div>`
+      : `<div class="foot">${s.opts.map((o, i) => `<button class="opt" data-i="${i}" aria-pressed="false">${o[0]}</button>`).join('')}</div>`;
+    el.innerHTML = `<div class="lbl"><span>§${s.n}</span><b>${esc(s.t)}</b></div>${s.c ? `<div class="gist">${esc(s.gist)}</div>` : ''}${txt}${foot}`;
+    col.appendChild(el);
+    const t = el.querySelector('.txt.hasplain');
+    if (t){ // rest on the words to read them plainly; tap on touch screens
+      let tm = null;
+      t.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || t.classList.contains('flip') || tm) return;
+        tm = setTimeout(() => { tm = null; if (performance.now() - lastWheel > 450) t.classList.add('flip'); }, 650); });
+      t.addEventListener('pointerleave', () => { clearTimeout(tm); tm = null; t.classList.remove('flip'); });
+      t.addEventListener('click', () => t.classList.toggle('flip'));
+    }
+    if (s.c){
+      const c = { s, el, need: Math.min(6500, Math.max(2600, words(s.legal) * 62)), dwell: 0, minded: false, skipped: false, choice: null, inBand: false };
+      el.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
+        const i = +b.dataset.i; c.choice = c.choice === i ? null : i;
+        el.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.i === c.choice)));
+        tally();
+      }));
+      const r = document.createElement('button'); r.className = 's'; r.setAttribute('aria-label', `§${s.n} ${s.t}`);
+      r.addEventListener('click', () => { const y = el.getBoundingClientRect().top + scrollY - innerHeight*.32; target = Math.max(0, y); animating = true; });
+      rail.appendChild(r); c.rail = r;
+      C.push(c);
+    }
+  });
+  const vp = document.createElement('div'); vp.className = 'vp'; rail.appendChild(vp);
+  const kindOf = c => c.s.req ? 'req' : c.choice == null ? 'default' : c.s.opts[c.choice][1];
+
+  function placeRail(){
+    if (mode !== 'mind') return;
+    const docH = document.documentElement.scrollHeight, h = rail.clientHeight;
+    C.forEach(c => { const top = c.el.getBoundingClientRect().top + scrollY; c.rail.style.top = (top/docH*h) + 'px'; c.rail.style.height = Math.max(10, c.el.offsetHeight/docH*h) + 'px'; });
+  }
+  function tally(){
+    const read = C.filter(c => c.minded).length, no = C.filter(c => kindOf(c) === 'no').length, lim = C.filter(c => kindOf(c) === 'lim').length;
+    const blind = C.filter(c => !c.minded && kindOf(c) !== 'no').length;
+    $('#tally').innerHTML = `<span>Minded <b>${read} / ${C.length}</b></span><span>Declined <b>${no}</b></span>${lim ? `<span>Limited <b>${lim}</b></span>` : ''}<span>Unread <b>${blind}</b></span>`;
+  }
+
+  /* ---------- scrolling with care: the page resists where something is at stake ---------- */
+  let target = 0, animating = false, mode = 'usual', allow = 40;
+  const maxY = () => document.documentElement.scrollHeight - innerHeight;
+  addEventListener('wheel', e => {
+    if (mode !== 'mind' || e.ctrlKey || !$('#receipt').hidden) return;
+    e.preventDefault();
+    const dy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
+    lastWheel = performance.now(); document.querySelectorAll('.txt.flip').forEach(x => x.classList.remove('flip'));
+    const resisting = dy > 0 && C.some(c => c.inBand && !c.minded);
+    if (!animating) target = scrollY;
+    let step = dy;
+    if (resisting){ step = Math.min(dy * .25, allow); allow -= step; } // you can still push through, but only at a walking pace
+    target = Math.min(maxY(), Math.max(0, target + step));
+    animating = true;
+  }, { passive:false });
+
+  /* ---------- the minding loop: dwell where it matters, at a reading pace ---------- */
+  let last = performance.now(), lastY = scrollY, mindT0 = null;
+  function frame(now){
+    const dt = Math.min(80, now - last); last = now;
+    if (mode === 'mind'){
+      if (animating){ const cur = scrollY, nx = cur + (target - cur) * (reduce ? 1 : .2);
+        if (Math.abs(target - nx) < .6){ scrollTo(0, target); animating = false; } else scrollTo(0, nx); }
+      const vel = Math.abs(scrollY - lastY) / Math.max(1, dt) * 1000; lastY = scrollY;
+      const bt = innerHeight * getVar('--band-top') / 100, bb = innerHeight * getVar('--band-bot') / 100;
+      let edgeOn = false, active = null, best = 1e9;
+      allow = Math.min(40, allow + dt * .14);
+      C.forEach(c => { const r = c.el.getBoundingClientRect(); c.r = r; c.inBand = r.top < bb && r.bottom > bt;
+        if (c.inBand && !c.minded){ const d = Math.abs((r.top + r.bottom)/2 - (bt + bb)/2); if (d < best){ best = d; active = c; } } });
+      C.forEach(c => {
+        const r = c.r;
+        c.el.classList.toggle('on', c === active || (c.inBand && c.minded));
+        if (c === active){ edgeOn = true; if (vel < 650){ c.dwell += dt; if (c.dwell >= c.need){ c.minded = true; c.el.classList.add('minded'); c.rail.classList.add('minded'); tally(); } } }
+        if (!c.minded && !c.skipped && r.bottom < bt - 8){ c.skipped = true; c.el.classList.add('skipped'); c.rail.classList.add('skipped'); }
+        c.el.style.setProperty('--p', Math.min(1, c.dwell / c.need).toFixed(3));
+      });
+      $('#edgeL').classList.toggle('on', edgeOn); $('#edgeR').classList.toggle('on', edgeOn);
+      const docH = document.documentElement.scrollHeight, h = rail.clientHeight;
+      vp.style.top = (scrollY / docH * h) + 'px'; vp.style.height = Math.max(14, innerHeight / docH * h) + 'px';
+    }
+    requestAnimationFrame(frame);
+  }
+  const rootCS = getComputedStyle(document.documentElement);
+  const getVar = n => parseFloat(rootCS.getPropertyValue(n));
+
+  /* ---------- hold to agree: it takes longer the more you didn't read ---------- */
+  const hold = $('#hold'), veil = $('#veil');
+  let holdRaf = null, holdT0 = 0, list = [], dur = 0, done = false;
+  function holdStart(){
+    if (holdRaf || !$('#receipt').hidden) return;
+    list = C.filter(c => !c.minded && kindOf(c) !== 'no');
+    dur = 1200 + 1800 * list.length; holdT0 = performance.now(); done = false;
+    hold.classList.add('holding'); $('#holdTxt').textContent = list.length ? 'Keep holding' : 'Holding';
+    if (list.length) veil.classList.add('on');
+    let shown = -1;
+    const step = t => {
+      const p = Math.min(1, (t - holdT0) / dur); hold.style.setProperty('--hp', p.toFixed(4));
+      if (list.length){ const i = Math.min(list.length - 1, Math.floor(p * list.length));
+        if (i !== shown){ shown = i; const c = list[i];
+          $('#veilK').textContent = `Agreeing without reading · ${i+1} of ${list.length}`;
+          $('#veilG').textContent = c.s.gist; $('#veilP').textContent = c.s.plain; } }
+      if (p >= 1){ holdRaf = null; done = true; finish(); return; }
+      holdRaf = requestAnimationFrame(step);
+    };
+    holdRaf = requestAnimationFrame(step);
+  }
+  function holdEnd(){
+    if (holdRaf){ cancelAnimationFrame(holdRaf); holdRaf = null; }
+    hold.classList.remove('holding'); veil.classList.remove('on'); $('#holdTxt').textContent = 'Hold to agree';
+    if (!done){ hold.style.transition = 'none'; hold.style.setProperty('--hp', 0); }
+  }
+  hold.addEventListener('pointerdown', e => { e.preventDefault(); hold.setPointerCapture(e.pointerId); holdStart(); });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev => hold.addEventListener(ev, holdEnd));
+  hold.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat){ e.preventDefault(); holdStart(); } });
+  hold.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') holdEnd(); });
+  hold.addEventListener('contextmenu', e => e.preventDefault());
+
+  function finish(){
+    holdEnd(); hold.style.setProperty('--hp', 0);
+    const status = c => {
+      const k = kindOf(c), read = c.minded;
+      if (k === 'no') return ['Declined', 'no'];
+      if (k === 'lim') return [c.s.opts[c.choice][0], 'lim'];
+      if (k === 'req') return read ? ['Required · read', ''] : ['Required · not read', 'blind'];
+      if (k === 'yes') return read ? ['Agreed · read', ''] : ['Agreed · not read', 'blind'];
+      return read ? ['Agreed · read', ''] : ['Agreed by default', 'blind'];
+    };
+    $('#rc-lines').innerHTML = C.map(c => { const [t, cls] = status(c); return `<li><span class="n">§${c.s.n}</span><span>${esc(c.s.t)}</span><span class="pill ${cls}">${t}</span></li>`; }).join('');
+    const now = new Date();
+    $('#rc-meta').textContent = `mind · Terms of Service & Privacy · ${now.toLocaleDateString('en-US', { day:'numeric', month:'long', year:'numeric' })}, ${now.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' })}`;
+    const blind = C.filter(c => !c.minded && kindOf(c) !== 'no').length;
+    $('#rc-stats').innerHTML = `<div><span class="v">${fmtClock(performance.now() - (mindT0 || performance.now()))}</span><span class="k">Time with this agreement</span></div>`
+      + (usualMs != null ? `<div><span class="v">${(usualMs/1000).toFixed(1)} s</span><span class="k">The usual way</span></div>` : '')
+      + `<div><span class="v">${blind}</span><span class="k">Agreed without reading</span></div>`;
+    $('#receipt').hidden = false; $('#rc-again').focus();
+  }
+  $('#rc-again').addEventListener('click', () => { $('#receipt').hidden = true; target = 0; animating = true; });
+  $('#rc-over').addEventListener('click', () => {
+    $('#receipt').hidden = true;
+    C.forEach(c => { c.dwell = 0; c.minded = c.skipped = false; c.choice = null; c.el.classList.remove('minded','skipped','on'); c.rail.classList.remove('minded','skipped');
+      c.el.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed','false')); c.el.style.setProperty('--p', 0); });
+    mindT0 = null; usualMs = null; resetUsual(); setMode('usual'); tally();
+  });
+
+  /* ---------- modes ---------- */
+  function setMode(m){
+    mode = m; document.body.classList.toggle('mind', m === 'mind');
+    $('#m-usual').setAttribute('aria-pressed', String(m === 'usual')); $('#m-mind').setAttribute('aria-pressed', String(m === 'mind'));
+    scrollTo(0, 0); target = 0; animating = false; lastY = 0;
+    if (m === 'mind'){ if (mindT0 == null) mindT0 = performance.now(); requestAnimationFrame(placeRail); }
+    else usualT0 = performance.now();
+  }
+  $('#m-usual').addEventListener('click', () => setMode('usual'));
+  $('#m-mind').addEventListener('click', () => setMode('mind'));
+  addEventListener('resize', placeRail);
+  if (document.fonts) document.fonts.ready.then(placeRail);
+  tally(); requestAnimationFrame(frame);
+  window.__terms = { C, setMode, finish };
+})();
+</script>

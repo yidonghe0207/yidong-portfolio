@@ -5,6 +5,11 @@
   "cleanUrls": false,
   "redirects": [
     {
+      "source": "/mind",
+      "destination": "/mind/",
+      "permanent": false
+    },
+    {
       "source": "/",
       "destination": "/en/",
       "permanent": false,

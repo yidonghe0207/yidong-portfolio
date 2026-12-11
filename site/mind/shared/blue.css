@@ -1,0 +1,18 @@
+/* Shared palette for the MIND trilogy: one cobalt blue ties the three pieces together.
+   The ink can be changed (12/10 test: cobalt / black and white / any hue): shared/controls.js sets these same
+   variables on <html> from ?ink= or the pill. The values below are cobalt, the default. */
+:root{
+  --blue:#1E4BE2;        /* cobalt field */
+  --blue-surface:#1A45D6;/* panels on the field, a shade deeper */
+  --blue-deep:#1638B8;   /* shadow of the field */
+  --blue-ink:#0F2A8F;    /* text on white */
+  --blue-rgb:30,75,226;  /* the ink, for rgba() */
+  --tip-rgb:15,42,143;   /* deep ink, for rgba() */
+  --shade-rgb:20,40,120; /* shadows on paper */
+  --night-rgb:6,18,80;   /* shadows on the field */
+  --white:#F5F7FF;       /* paper white with a breath of blue */
+  --white-rgb:245,247,255;
+  --on-blue:rgba(var(--white-rgb),.68);
+  --on-blue-2:rgba(var(--white-rgb),.42);
+  --hair-on-blue:rgba(var(--white-rgb),.18);
+}

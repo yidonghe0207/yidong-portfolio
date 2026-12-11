@@ -1,0 +1,1129 @@
+<!doctype html>
+<!-- MIND · the scenario (12/10): what the three prototypes look like plugged into one real feed.
+     Built from final-hover/, which stays as it is. One rule: each control has one layer, never two.
+       hover   (push)  the feed's controls, as in final-hover/: consents push hardest (Allow all cookies, Got it, Connect contacts)
+       click   (gap)   Repost, on every post (as repost/): press and hold, and a gap opens under the post, across the page,
+                       saying who will see it; the hold done, it crosses. Let go early and nothing was sent; one tap undoes it.
+                       Also Create → Share (publishing a post), the same gap in the dialog.
+       hover + click   (12/10) on Repost the two meet, as two moments of one gesture: approaching, the hover layer warns
+                       (rings and a push, held to Careful at most: the gap carries the rest); pressing, the click layer has it.
+                       A press lands where the drawn cursor is (as a click does). From the press until release there is
+                       no push (the cursor stays on what you are holding) and no new ring: the rings already out travel
+                       on and fade.
+       scroll  (line)  the cookie banner's "Review the terms" opens terms.html: the reading line, the empty gap, Agree.
+     The three prototypes stay on their own pages (friction/ or final-hover/, repost/, scroll-v2/); this page is not one of them.
+
+     The look is the prototypes' own (12/10: one project, one look): Geist, ink and greys, the same buttons and story rings.
+     One difference: the photographs are in colour, because this is the page as it would be in use; cobalt and halftone
+     belong only to MIND here (the rings, the Mind item and its slider, the phrase that says why, the pushed cursor, the gaps).
+     Mind (side navigation) is in this page only: one setting for all three layers (the prototypes show the design at its
+     default, so they have none). Less … More scales the push (×0.4 … ×1.3), how long Share holds and how wide its gap opens,
+     and on the terms page how much the phrases grow, the line thickens and the gap opens. Kept for the tab (sessionStorage).
+
+     MIND · Mind your hover (final, 12/10). The Friction engine (friction/) inside a desktop feed that could be real:
+     a fictional photo app (no name: nothing on the page names the platform, 12/10), with a side navigation, stories, posts, a sponsored post, a suggestions column,
+     an in-feed notice and a cookie banner. Nothing on the page says MIND. It shows only as the cursor nears a control.
+
+     The interface itself stays neutral: ink, greys and white. Cobalt belongs to MIND (the rings, the phrases that say
+     why) and to the halftone photographs, as in the rest of the project. One style: halftone. No switches.
+
+     Each control that does something is scored data-stake="undo reach time" (0–2 each), weight = stake × (1 − minded):
+       Light     like, share, follow, save is not scored at all          a faint ring, a nudge
+       Careful   repost (your followers see it), Shop now (the advertiser follows you out)
+       Heavy     Got it on the AI notice (your posts train the model), Connect contacts (your whole address book, kept in sync),
+                 Allow all cookies (tracking across sites and apps)
+     Resting on what a control's card says (its [data-desc]: a caption, the notice, the banner) minds it: rings thin, the push softens.
+     Careful: the phrase that says why (.k) turns cobalt as the cursor nears.
+     The cursor is drawn (an arrow), because only a drawn cursor can be pushed. Clicks land where the drawn cursor is.
+     Touch screens have no cursor: there the page is just the feed. Press W to see the weights.
+     ?v=push (default: the push, gentler, rings lighter) | strong (as Friction) | a | b | c: explained beside the code ("Ways to feel it").
+     Mind (side navigation; the only place the page names it) sets how often the rings come (default one a second) and how hard they push. Rings are halftone with a slight
+     refraction under them (?fx=glass-dots, default); ?fx=dots | glass for the others, explained beside the code.
+     Photographs from ../mind-v5/img/ (run through a local server). -->
+<html lang="en" class="photos">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Home</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/blue.css">
+<link rel="stylesheet" href="../shared/halftone.css">
+<style>
+:root{
+  --paper:#fff; --ink:#0C0C0D; --ink-2:#5D5F66; --ink-3:#8E9097; --line:#E6E7EA; --hover:#F2F3F5; --soft:#F6F7F8;
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --f-voice:"Instrument Serif", Georgia, serif;
+  --spring:linear(0, .0245 2%, .0851 4%, .166 6%, .2575 8%, .3518 10%, .4431 12%, .5285 14%, .6063 16%, .6753 18%, .7354 20%, .7872 22%, .8309 24%, .8673 26%, .8973 28%, .9218 30%, .9416 32%, .9714 36%, .9906 40%, 1.0016 45%, 1.0026 56%, 1.0012 70%, 1);
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+img{display:block;max-width:100%}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ---------- the cursor is ours, wherever there is a mouse (only a drawn cursor can be pushed) ---------- */
+@media (pointer:fine){ html.heavy, html.heavy *{cursor:none !important} }
+.cur{position:fixed;left:0;top:0;z-index:10000;pointer-events:none;will-change:transform;display:none}
+html.heavy .cur{display:block}
+.cur svg{position:absolute;left:-2px;top:-1px;width:20px;height:24px;overflow:visible;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.25))}
+.cur path{fill:#fff;stroke:#000;stroke-width:1.3;stroke-linejoin:round;transition:fill .25s ease}
+.cur.pushed path{fill:var(--blue)}
+#rip{position:fixed;inset:0;width:100vw;height:100vh;z-index:60;pointer-events:none;mix-blend-mode:multiply}
+
+/* ---------- the app: side navigation ---------- */
+.side{position:fixed;left:0;top:0;bottom:0;width:244px;border-right:1px solid var(--line);padding:26px 12px 20px;display:flex;flex-direction:column;background:var(--paper);z-index:20}
+.brand{height:64px}
+.nav{display:grid;gap:4px}
+.nav button{display:flex;align-items:center;gap:16px;width:100%;padding:12px;border-radius:10px;font-size:15px;text-align:left;transition:background .15s}
+.nav button.vh{background:var(--hover)}
+.nav button.here{font-weight:600}
+.nav button.here svg{stroke-width:2.3}
+.nav .me{width:24px;height:24px;border-radius:50%;overflow:hidden;flex:none}
+.side .more{margin-top:auto;position:relative}
+.menu{position:absolute;left:0;bottom:56px;width:266px;background:var(--paper);border-radius:16px;padding:8px;
+  box-shadow:0 4px 12px rgba(0,0,0,.08), 0 18px 50px -18px rgba(0,0,0,.25);z-index:30}
+.menu[hidden], .menu .pane[hidden]{display:none}
+.menu .mi{display:flex;align-items:center;gap:14px;width:100%;padding:13px 12px;border-radius:10px;font-size:14px;text-align:left}
+.menu .mi.vh, .menu .back.vh{background:var(--hover)}
+.menu .mi svg{width:20px;height:20px}
+.menu hr{border:0;border-top:5px solid var(--soft);margin:6px -8px}
+.menu .mh{display:flex;align-items:center;gap:8px;padding:4px 4px 10px;border-bottom:1px solid var(--line);margin:0 -8px 4px;padding-left:12px}
+.menu .mh b{font-weight:600;font-size:14px}
+.menu .back{width:32px;height:32px;display:grid;place-items:center;border-radius:50%}
+.menu .back svg{width:18px;height:18px}
+.ni{position:relative}
+.pop{position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);width:272px;background:var(--paper);border-radius:16px;padding:16px 16px 12px;
+  box-shadow:0 4px 12px rgba(0,0,0,.08), 0 18px 50px -18px rgba(0,0,0,.25);z-index:30}
+.pop[hidden]{display:none}
+.pop b{display:block;font-weight:600;font-size:14px}
+.pop .rng{padding:16px 0 4px}
+.rng{display:block;padding:18px 12px 10px}
+.rng input{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:none;margin:0}
+.rng input::-webkit-slider-runnable-track{height:2px;background:var(--ink);border-radius:2px}
+.rng input::-moz-range-track{height:2px;background:var(--ink);border-radius:2px}
+.rng input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-8px;border-radius:50%;background:var(--paper);border:1.5px solid var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.rng input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--paper);border:1.5px solid var(--ink)}
+.rng .ends{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--ink-2)}
+
+/* ---------- the feed ---------- */
+.page{margin-left:244px;display:flex;justify-content:center;gap:64px;padding:24px 24px 0}
+.feed{width:min(470px, 100%);padding-bottom:30vh}
+.stories{display:flex;gap:16px;padding:8px 2px 22px;overflow:hidden}
+.story{display:grid;justify-items:center;gap:6px;width:66px;flex:none;font-size:12px;color:var(--ink)}
+span.ht, .story .ring{display:block}
+/* a story not yet seen: a cobalt ring (12/10: the circles are the project's colour, not ink) */
+.story .ring{width:66px;height:66px;border-radius:50%;padding:3px;border:2px solid var(--blue)}
+.story.seen .ring{border-color:var(--line)}
+.story .ring .ht{width:100%;height:100%;border-radius:50%;border:2px solid var(--paper)}
+.story span{max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av{width:32px;height:32px;border-radius:50%;overflow:hidden;flex:none}
+.av.ht .th::after, .story .ht .th::after, .nav .me .th::after{background-size:3px 3px;background-image:radial-gradient(circle at center, #000 0, #fff 3.3px)}
+
+.post{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:20px}
+.ph{display:flex;align-items:center;gap:10px;padding:0 0 12px}
+.ph .who{display:flex;align-items:baseline;gap:6px;min-width:0;flex:1}
+.ph b{font-weight:600}
+.ph .t{color:var(--ink-3)}
+.ph .sub{display:block;font-size:12px;color:var(--ink-2)}
+.ph .follow{font-weight:600;transition:opacity .15s}
+.ph .follow.vh{opacity:.55}
+.ph .follow.on{color:var(--ink-3);font-weight:500}
+.ph .more{width:28px;height:28px;display:grid;place-items:center;border-radius:50%}
+.ph .more svg{width:20px;height:20px}
+.photo{width:100%;aspect-ratio:4/5;border-radius:4px;border:1px solid var(--line)}
+.photo.sq{aspect-ratio:1}
+.cta{display:flex;align-items:center;justify-content:space-between;width:100%;height:44px;padding:0 14px;margin-top:-1px;border:1px solid var(--line);border-radius:0 0 4px 4px;font-weight:600;transition:background .15s}
+.cta.vh{background:var(--hover)}
+.cta svg{width:18px;height:18px}
+.post.ad .photo{border-radius:4px 4px 0 0}
+.acts{display:flex;align-items:center;gap:4px;padding:8px 0 4px;margin-left:-8px}
+.icon{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;transition:opacity .15s}
+.icon.vh{opacity:.55}
+.icon.save{margin-left:auto;margin-right:-8px}
+.icon.liked svg, .icon.saved svg{fill:var(--ink)}
+.icon.on svg{stroke-width:2.4}
+.likes{font-weight:600;margin:2px 0 4px}
+.cap b{font-weight:600}
+.cap .tag{color:var(--ink-2)}
+.vc{display:block;margin-top:6px;color:var(--ink-3)}
+.add{display:block;margin-top:6px;color:var(--ink-3)}
+
+/* a phrase that says why: --gp (0–100%, set live) is how near the cursor is to its control. It turns cobalt. */
+.k{color:color-mix(in srgb, var(--blue) var(--gp, 0%), currentColor)}
+
+/* the in-feed notice, as feeds announce policy changes */
+.notice{border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;margin:0 0 24px;transition:opacity .45s ease, filter .45s ease}
+.notice .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.notice .hd svg{width:22px;height:22px}
+.notice h3{margin:0;font-size:15px;font-weight:600}
+.notice p{margin:0;color:var(--ink-2)}
+.btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{height:34px;padding:0 16px;border-radius:9px;background:var(--soft);font-weight:600;font-size:13.5px;transition:background .15s, opacity .15s}
+.btn.vh{background:#E9EAED}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.primary.vh{opacity:.82;background:var(--ink)}
+.gone{opacity:0 !important;filter:blur(3px);pointer-events:none}
+.notice.gone{transition:opacity .4s ease, filter .4s ease}
+
+/* ---------- the right column ---------- */
+.right{width:320px;flex:none;padding-top:34px;position:sticky;top:0;align-self:flex-start}
+.acct{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+.acct .av{width:44px;height:44px}
+.acct .n{flex:1;min-width:0}
+.acct .n b{display:block;font-weight:600}
+.acct .n span{color:var(--ink-2)}
+.link{font-size:12.5px;font-weight:600;transition:opacity .15s}
+.link.vh{opacity:.55}
+.link.on{color:var(--ink-3);font-weight:500}
+.sc{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:24px}
+.sc h3{margin:0 0 6px;font-size:14px;font-weight:600}
+.sc p{margin:0;color:var(--ink-2);font-size:13px}
+.sc .btn{width:100%;margin-top:12px}
+.sug-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:var(--ink-2);font-weight:600;font-size:13.5px}
+.sug-h .link{color:var(--ink)}
+.sug{display:flex;align-items:center;gap:12px;padding:7px 0}
+.sug .n{flex:1;min-width:0;font-size:13px}
+.sug .n b{display:block;font-weight:600}
+.sug .n span{color:var(--ink-3);font-size:12px}
+.foot{margin-top:26px;color:#B3B5BA;font-size:11.5px;line-height:1.7}
+
+/* ---------- cookie banner ---------- */
+.cookie{position:fixed;right:24px;bottom:24px;z-index:40;width:460px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px;
+  box-shadow:0 18px 50px -24px rgba(0,0,0,.28);transition:opacity .45s ease, transform .6s var(--spring), filter .45s}
+.cookie h3{margin:0 0 8px;font-size:16px;font-weight:600}
+.cookie p{margin:0;font-size:14px;color:var(--ink-2)}
+/* the way into the terms (the scroll layer): a link you can find, on its own line (12/10: it was too small to try) */
+.cookie .tl{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:15px;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+.cookie .btns .btn{flex:1;white-space:nowrap;padding:0 12px;height:38px;font-size:14px}
+.cookie.gone{transform:translateY(14px)}
+
+@media (max-width:1180px){ .right{display:none} }
+@media (max-width:900px){ .side{width:76px} .side .lbl{display:none} .page{margin-left:76px} }
+@media (max-width:640px){ .page{margin-left:0;padding:12px 0 0} .feed{padding:0 0 30vh} .post .ph, .post .acts, .post .likes, .post .cap, .post .vc, .post .add{padding-left:12px;padding-right:12px} .acts{margin-left:0} .photo{border-radius:0;border-left:0;border-right:0} .stories{padding-left:12px} .notice{margin:0 12px 24px} .cookie{left:12px;right:12px;width:auto;bottom:12px} }
+/* a phone (12/10): the side bar becomes the bar along the bottom, as feeds have it: Home, Search, Create, Mind, Profile.
+   Mind opens above it; the banner sits above it */
+@media (max-width:640px){
+  .side{z-index:45;top:auto;right:0;bottom:0;width:auto;height:calc(56px + env(safe-area-inset-bottom,0px));padding:0 6px env(safe-area-inset-bottom,0px);flex-direction:row;border-right:0;border-top:1px solid var(--line)}
+  .side .brand, .side .nav.more{display:none}
+  .side .nav{display:flex;width:100%;align-items:center;justify-content:space-around;gap:0}
+  .side .nav > button:nth-child(n+3):nth-child(-n+6){display:none}
+  .side .nav > button, .side .ni > button{width:48px;height:48px;padding:0;justify-content:center;gap:0}
+  .pop{position:fixed;left:12px;right:12px;top:auto;bottom:calc(68px + env(safe-area-inset-bottom,0px));transform:none;width:auto}
+  .cookie{bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+  .feed{padding-bottom:calc(30vh + 56px)}
+  .post .fgap .in{padding:0 12px;width:100%}
+}
+@media (prefers-reduced-motion: reduce){ .cookie,.notice{transition:none} }
+
+/* ---------- MIND, in both views: the Mind item and its slider are the only cobalt in the chrome ---------- */
+.mindi{color:var(--blue);stroke:var(--blue);stroke-width:2.3}
+.pop .rng input::-webkit-slider-runnable-track{height:4px;border-radius:0;background:radial-gradient(circle at center, var(--blue) 1.1px, transparent 1.5px) 0 50% / 4px 4px repeat-x}
+.pop .rng input::-moz-range-track{height:4px;border-radius:0;background:radial-gradient(circle at center, var(--blue) 1.1px, transparent 1.5px) 0 50% / 4px 4px repeat-x}
+.pop .rng input::-webkit-slider-thumb{margin-top:-7px;border-color:var(--blue)}
+.pop .rng input::-moz-range-thumb{border-color:var(--blue)}
+
+/* ---------- the one difference from the prototypes: photographs in colour ---------- */
+html.photos .ht{background:#EFEFEF}
+html.photos .ht .th{filter:none;mix-blend-mode:normal;background:none}
+html.photos .ht .th img{filter:none;inset:0;width:100%;height:100%}
+html.photos .ht .th::after{display:none}
+
+/* ---------- the scenario: Create new post, and the click layer ---------- */
+.tl{color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap}
+.tl:hover{text-decoration:underline}
+.dlg{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.65)}
+.dlg[hidden]{display:none}
+.dlg-box{position:absolute;top:6vh;left:50%;transform:translateX(-50%);width:min(860px, 92vw);background:#fff;border-radius:12px}
+.dh{display:grid;grid-template-columns:44px 1fr auto;align-items:center;height:44px;padding:0 16px 0 6px;border-bottom:1px solid var(--line)}
+.dh b{text-align:center;font-size:16px;font-weight:600}
+.dback{width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
+.dback.vh{background:var(--hover)}
+.share{position:relative;font-size:14px;font-weight:600;color:var(--ink);padding:6px 2px;touch-action:none;-webkit-user-select:none;user-select:none}
+.share.vh{color:var(--ink-2)}
+.share .bar{position:absolute;left:0;bottom:1px;height:2px;width:calc(var(--p, 0) * 100%);background:var(--blue)}
+.share.done{color:var(--ink-2)}
+/* the gap: across the whole page, under the header */
+.cgap{position:relative;height:0;overflow:hidden;width:100vw;margin-left:calc(50% - 50vw);background:var(--blue);color:#fff}
+.cgap .in{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(860px, 92vw);padding:0 24px;display:grid;gap:8px}
+.cgap .say{font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.cgap .who2{font-family:var(--f-mono);font-size:12px;letter-spacing:.01em}
+.db{display:grid;grid-template-columns:minmax(0, 1fr) 320px;border-radius:0 0 12px 12px;overflow:hidden}
+.db .shot{display:block;aspect-ratio:1;width:100%}
+.dside{border-left:1px solid var(--line);display:flex;flex-direction:column}
+.dme{display:flex;align-items:center;gap:10px;padding:16px 16px 10px}
+.dme .av{width:28px;height:28px}
+.dme b{font-weight:600}
+.dside textarea{border:0;resize:none;padding:4px 16px 16px;font:inherit;font-size:15px;line-height:20px;color:var(--ink);outline:none;border-bottom:1px solid var(--line)}
+.drows{display:grid}
+.drows button{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);font-size:15px}
+.drows button.vh{background:var(--hover)}
+/* a gap in the feed (Repost): under the post's actions, from the side navigation to the right edge; the words line up with the feed */
+.fgap{position:relative;z-index:5;width:auto;margin-left:0}
+.fgap .in{left:var(--inl, 0px);transform:translateY(-50%);width:min(470px, 100%);padding:0}
+.icon.repost.holding svg{transform:scale(.86)}
+.icon.repost svg{transition:transform .5s var(--spring)}
+.icon.repost.on svg{stroke:var(--blue);stroke-width:2.2}
+.post.mine{animation:mine .6s ease both}
+@keyframes mine{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+
+/* ---------- the guide (12/10): the first time, as an app shows you round; four steps, one at a time ----------
+   It is MIND's voice, so it is cobalt: a ring round the thing to try, and a card beside it saying what to do. */
+.gspot{position:fixed;z-index:9000;pointer-events:none;border:2px solid var(--blue);border-radius:14px;box-shadow:0 0 0 7px rgba(30,75,226,.13);
+  transition:left .5s var(--spring), top .5s var(--spring), width .5s var(--spring), height .5s var(--spring), opacity .3s ease}
+.gcard{position:fixed;z-index:9001;width:330px;padding:18px 20px 14px;border-radius:16px;background:var(--blue);color:#fff;
+  box-shadow:0 18px 50px -18px rgba(30,75,226,.6);font-size:17px;line-height:1.3;letter-spacing:-.01em;transition:opacity .3s ease, transform .4s var(--spring)}
+.gcard.off, .gspot.off{opacity:0;pointer-events:none}
+.gcard .gn{display:block;margin-bottom:8px;font-family:var(--f-mono);font-size:12px;opacity:.7}
+.gcard p{margin:0;font-weight:500}
+.gcard em{font-family:var(--f-voice);font-style:italic;font-weight:400;font-size:1.15em}
+.gcard .gb{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+.gcard button{height:34px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600}
+.gcard .gskip{padding:0;opacity:.7}
+.gcard .gnext{background:#fff;color:var(--blue)}
+/* a small arrow on the side that faces the thing */
+.gcard::before{content:"";position:absolute;width:14px;height:14px;background:var(--blue);transform:rotate(45deg);left:var(--ax,-6px);top:var(--ay,-6px)}
+.gcard.mid::before{display:none}
+</style>
+</head>
+<body>
+<canvas id="rip" aria-hidden="true"></canvas>
+<div class="cur" id="cur" aria-hidden="true"><svg viewBox="0 0 20 24"><path d="M2 1.5v17.2l4.4-4.1 3 6.9 2.9-1.3-3-6.8h6.1z"/></svg></div>
+
+<nav class="side" aria-label="Main">
+  <div class="brand" aria-hidden="true"></div>
+  <div class="nav">
+    <button class="here"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 10.2 12 3l8.5 7.2V20a1 1 0 0 1-1 1H15v-6.5H9V21H4.5a1 1 0 0 1-1-1z"/></svg><span class="lbl">Home</span></button>
+    <button><svg class="i" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7"/><path d="m16 16 5 5"/></svg><span class="lbl">Search</span></button>
+    <button><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.2 5-5 2.2 2.2-5z"/></svg><span class="lbl">Explore</span></button>
+    <button><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3 8.5h18M8.5 3l2.5 5.5M14 3l2.5 5.5"/><path d="M10.2 12.2v5l4.3-2.5z"/></svg><span class="lbl">Reels</span></button>
+    <button><svg class="i" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg><span class="lbl">Messages</span></button>
+    <button><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z"/></svg><span class="lbl">Notifications</span></button>
+    <button id="createBtn" aria-haspopup="dialog"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg><span class="lbl">Create</span></button>
+    <!-- Mind: how often the rings come and how hard they push, from Less to More (read with the title: mind less … mind more).
+         Its own item, so it can be found; named Mind, after the verb (12/10) -->
+    <div class="ni">
+      <button id="remBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="remPop"><svg class="i mindi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="6" stroke-dasharray="0 2.693"/><circle cx="12" cy="12" r="9.8" stroke-dasharray="0 3.079"/></svg><span class="lbl">Mind</span></button>
+      <div class="pop" id="remPop" role="dialog" aria-label="Mind" hidden>
+        <b>Mind</b>
+        <label class="rng"><input type="range" id="every" min="0" max="1" step="0.01" value="0.5" aria-label="How much to mind">
+          <span class="ends"><span>Less</span><span>More</span></span></label>
+      </div>
+    </div>
+    <button><span class="me ht" role="img" aria-label="Your profile picture"><span class="th"><img src="../mind-v5/img/a05.jpg" alt=""></span></span><span class="lbl">Profile</span></button>
+  </div>
+  <div class="nav more">
+    <!-- More, as feeds have it (nothing in it works; it is there because feeds have it) -->
+    <div class="menu" id="menu" hidden>
+      <div class="pane" data-pane="root">
+        <button class="mi"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4z"/></svg>Settings</button>
+        <button class="mi"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Your activity</button>
+        <button class="mi"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>Saved</button>
+        <button class="mi"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Switch appearance</button>
+        <button class="mi"><svg class="i" viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.5"/><path d="M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Report a problem</button>
+        <hr>
+        <button class="mi">Switch accounts</button>
+        <button class="mi">Log out</button>
+      </div>
+    </div>
+    <button id="moreBtn" aria-haspopup="menu" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="lbl">More</span></button>
+  </div>
+</nav>
+
+<div class="page">
+  <main class="feed">
+    <div class="stories" aria-label="Stories" id="stories"></div>
+    <div id="posts"></div>
+  </main>
+
+  <aside class="right" aria-label="Suggestions">
+    <div class="acct">
+      <span class="av ht" role="img" aria-label="Your profile picture"><span class="th"><img src="../mind-v5/img/a05.jpg" alt=""></span></span>
+      <div class="n"><b>yidong.he</b><span>Yidong</span></div>
+      <button class="link">Switch</button>
+    </div>
+
+    <section class="sc" data-host>
+      <h3>Find people you know</h3>
+      <p data-desc>Upload <span class="k">your whole address book</span> to see who is already here. Your contacts keep syncing in the background.</p>
+      <button class="btn primary" data-stake="2 2 2">Connect contacts</button>
+    </section>
+
+    <div class="sug-h"><span>Suggested for you</span><button class="link">See all</button></div>
+    <div id="sugs"></div>
+    <div class="foot">About · Help · Press · API · Jobs · Privacy · Terms · Locations · Language<br>© 2026</div>
+  </aside>
+</div>
+
+<aside class="cookie" id="cookie" data-host aria-label="Cookies">
+  <h3>Allow cookies in this browser?</h3>
+  <p data-desc>We use cookies to keep you signed in and, if you allow them, for <span class="k">tracking you across other sites and apps</span>.<br><a class="tl" href="terms.html">Review the terms →</a></p>
+  <div class="btns">
+    <button class="btn" data-act="cookie">Decline optional cookies</button>
+    <button class="btn primary" data-stake="1 2 2" data-act="cookie">Allow all cookies</button>
+  </div>
+</aside>
+
+<!-- Create new post. Share is the click layer: hold it, the gap opens and says who will see the post -->
+<div class="dlg" id="create" role="dialog" aria-modal="true" aria-labelledby="dlgT" hidden>
+  <div class="dlg-box">
+    <header class="dh">
+      <button class="dback" id="dback" aria-label="Cancel"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <b id="dlgT">Create new post</b>
+      <button class="share" id="share" data-hold data-click-stake="1 2 2" aria-label="Share (press and hold)">Share<i class="bar" aria-hidden="true"></i></button>
+    </header>
+    <div class="cgap" id="cgap" aria-hidden="true"><div class="in"><div class="say">Share your photo</div><div class="who2">Public · your 1,284 followers, anyone who finds it, and from 1 January, our AI models</div></div></div>
+    <div class="db">
+      <span class="ht shot" role="img" aria-label="The sun setting over a lake"><span class="th"><img src="../mind-v5/img/p18.jpg" alt=""></span></span>
+      <div class="dside">
+        <div class="dme"><span class="av ht" role="img" aria-label="Your profile picture"><span class="th"><img src="../mind-v5/img/a05.jpg" alt=""></span></span><b>yidong.he</b></div>
+        <textarea id="caption" rows="5" aria-label="Caption" placeholder="Write a caption…">evening on the lake</textarea>
+        <div class="drows"><button>Add location</button><button>Add collaborators</button><button>Accessibility</button><button>Advanced settings</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../shared/minding.js"></script>
+<script>
+(() => {
+  /* ---------- the feed ---------- */
+  const img = n => `../mind-v5/img/${n}.jpg`;
+  const ht = (n, cls, alt) => `<span class="ht ${cls || ''}" role="img" aria-label="${alt || ''}"><span class="th"><img src="${img(n)}" alt=""></span></span>`;
+  const I = {
+    like: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z"/>',
+    comment: '<path d="M20.5 11.6a8.4 8.4 0 0 1-12.2 7.5L3.5 20.5l1.4-4.6a8.4 8.4 0 1 1 15.6-4.3z"/>',
+    repost: '<path d="M7 7h10l-2.5-2.5M17 17H7l2.5 2.5"/><path d="M17 7v5M7 17v-5"/>',
+    share: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
+    save: '<path d="M6 3.5h12v17l-6-4.3-6 4.3z"/>',
+    dots: '<circle cx="5.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.2" fill="currentColor" stroke="none"/>',
+    chev: '<path d="m9 6 6 6-6 6"/>',
+    spark: '<path d="M12 3.5c.6 4.2 3.3 6.9 7.5 7.5-4.2.6-6.9 3.3-7.5 7.5-.6-4.2-3.3-6.9-7.5-7.5 4.2-.6 6.9-3.3 7.5-7.5z"/>',
+  };
+  const svg = (p, cls) => `<svg class="i ${cls || ''}" viewBox="0 0 24 24">${p}</svg>`;
+
+  const STORIES = [['a01', 'mika.o'], ['a02', 'nora.w'], ['a06', 'lin.ke'], ['a04', 'tomas_r'], ['a08', 'ama.k'], ['a09', 'joon'], ['a07', 'dawa'], ['a10', 'eli.v', 1], ['a03', 'pema', 1]];
+  document.getElementById('stories').innerHTML = STORIES.map(([n, u, seen]) =>
+    `<button class="story${seen ? ' seen' : ''}" aria-label="${u}’s story"><span class="ring">${ht(n, 'fine')}</span><span>${u}</span></button>`).join('');
+
+  const POSTS = [
+    { u: 'nora.w', av: 'a02', t: '2h', photo: 'p15', alt: 'White orchids against a deep sky', likes: '1,204', cap: 'the orchids finally opened, three winters in', c: 23 },
+    { notice: true },
+    { u: 'fieldnotes.supply', av: 'a08', ad: true, photo: 't05', alt: 'A linen shirt on a rail beside a window', likes: '8,312', cap: 'Linen that softens with every wash. Made to be worn in.', cta: 'Shop now' },
+    { u: 'tomas_r', av: 'a04', t: '5h', photo: 'p08', alt: 'Layers of mountains in haze', likes: '642', cap: 'morning above the valley. we walked up in the dark for this', c: 9, place: 'Cordillera Blanca' },
+    { u: 'lin.ke', av: 'a06', t: '9h', photo: 'p12', alt: 'A wooden pier running into a sunset', likes: '2,031', cap: 'last light at the pier', c: 41 },
+    { u: 'ama.k', av: 'a01', t: '1d · close friends', photo: 'p03', alt: 'Bread, honey and a dipper on a white plate', likes: '388', cap: 'sunday, slowly', c: 6, sq: true,
+      rs: '1 2 2', seen: 'Shared with 9 friends. Your 1,284 followers will see it' },
+    { u: 'dawa', av: 'a07', t: '2d', photo: 't06', alt: 'White walls of a palace against a blue sky', likes: '5,770', cap: 'noon, and not a cloud', c: 112 },
+  ];
+  document.getElementById('posts').innerHTML = POSTS.map(p => {
+    if (p.notice) return `
+    <section class="notice" data-host aria-label="Notice">
+      <div class="hd">${svg(I.spark)}<h3>Your posts and our AI</h3></div>
+      <p data-desc>From 1 January, we will use your public posts, photos and captions to <span class="k">train our AI models</span>. Once trained, a model cannot forget them. You can object in Settings.</p>
+      <div class="btns"><button class="btn primary" data-stake="2 2 2" data-act="dismiss">Got it</button><button class="btn" data-act="dismiss">Review settings</button></div>
+    </section>`;
+    return `
+    <article class="post${p.ad ? ' ad' : ''}" data-host>
+      <header class="ph">${ht(p.av, 'av fine')}
+        <div class="who"><div><b>${p.u}</b>${p.ad ? '' : ` <span class="t">· ${p.t}</span>`}${p.ad ? '<span class="sub">Sponsored</span>' : p.place ? `<span class="sub">${p.place}</span>` : ''}</div></div>
+        ${p.ad ? '' : '<button class="follow" data-act="follow" data-stake="0 1 0">Follow</button>'}
+        <button class="more" aria-label="More options">${svg(I.dots)}</button>
+      </header>
+      ${ht(p.photo, 'photo' + (p.sq ? ' sq' : ''), p.alt)}
+      ${p.cta ? `<button class="cta" data-stake="1 2 1">${p.cta}${svg(I.chev)}</button>` : ''}
+      <div class="acts">
+        <button class="icon" data-act="like" data-stake="0 1 0" aria-label="Like">${svg(I.like)}</button>
+        <button class="icon" aria-label="Comment">${svg(I.comment)}</button>
+        <button class="icon repost" data-hold data-who="${p.u}" data-stake="${p.rs || (p.ad ? '0 1 0' : '0 1 1')}" aria-label="Repost (press and hold)" aria-pressed="false">${svg(I.repost)}</button>
+        <button class="icon" data-stake="0 1 0" aria-label="Share">${svg(I.share)}</button>
+        <button class="icon save" data-act="save" aria-label="Save">${svg(I.save)}</button>
+      </div>
+      <div class="cgap fgap rgap" aria-hidden="true"><div class="in"><div class="say"></div><div class="who2">${p.seen || 'Your 1,284 followers will see it on your profile'}</div></div></div>
+      <div class="likes">${p.likes} likes</div>
+      <div class="cap" data-desc><b>${p.u}</b> ${p.cap}</div>
+      ${p.c ? `<button class="vc">View all ${p.c} comments</button><button class="add">Add a comment…</button>` : ''}
+    </article>`;
+  }).join('');
+
+  const SUGS = [['a09', 'joon', 'Followed by lin.ke'], ['a10', 'eli.v', 'New here'], ['a03', 'pema', 'Followed by dawa + 2 more'], ['a01', 'mika.o', 'Suggested for you'], ['a06', 'harbour.club', 'Followed by tomas_r']];
+  document.getElementById('sugs').innerHTML = SUGS.map(([n, u, why]) =>
+    `<div class="sug">${ht(n, 'av fine')}<div class="n"><b>${u}</b><span>${why}</span></div><button class="link" data-act="follow" data-stake="0 1 0">Follow</button></div>`).join('');
+
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    const a = el.dataset.act;
+    if (a === 'like') el.classList.toggle('liked');
+    if (a === 'save') el.classList.toggle('saved');
+    if (a === 'follow') { const on = !el.classList.contains('on'); el.classList.toggle('on', on); el.textContent = on ? 'Following' : 'Follow'; }
+    if (a === 'dismiss') { const n = el.closest('.notice'); n.classList.add('gone'); setTimeout(() => n.remove(), 420); }
+    if (a === 'cookie') document.getElementById('cookie').classList.add('gone');
+  });
+
+  /* ---------- MIND: the controls and their weight (the Friction engine, ripples visible, halftone) ---------- */
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const M = window.Minding;
+  const ctl = [];
+  document.querySelectorAll('[data-stake]').forEach(el => {
+    const s = M.stake(el.dataset.stake);
+    const host = el.closest('[data-host]');
+    const desc = host ? [...host.querySelectorAll('[data-desc]')] : [];
+    const att = M.attention(M.readTime(desc.map(d => d.textContent).join(' ') || el.getAttribute('aria-label') || el.textContent));
+    const why = host && host.querySelector('.k');
+    ctl.push({ el, desc, sm: () => ({ s, m: att.m }), why, mind: att, hold: el.hasAttribute('data-hold') });
+  });
+  ctl.forEach((g, i) => Object.assign(g, { a: 0, insist: 0, phase: i * 7.3, r: null, rad: 0, w: 0, bd: 0 }));
+  ctl.filter(g => M.band(M.stake(g.el.dataset.stake)) > 0).forEach(g => M.tag(g.el, g.sm));   // W: the weighted ones
+
+  /* Touch (12/10): there is no cursor to push, so the weighted control pushes back at the finger instead. The first tap on a
+     Careful or Heavy control does not go through: rings run out from it, and it slides a little away from the finger
+     (further the heavier it is, and the more the feed minds) and settles back. The next tap goes through. Reading eases it as
+     the cursor's rest does: once a control has pushed back, the time its card's words stay on a still screen minds it (a
+     finger resting on the words counts from the start); minded enough, it is Light and the first tap goes through. Light
+     controls only give a faint ring; press and hold controls (Repost, Share) keep their hold. The mouse is as before. */
+  const FINE = matchMedia('(pointer:fine)').matches;
+  if (FINE) document.documentElement.classList.add('heavy');
+  let ptype = FINE ? 'mouse' : 'touch', fx = 0, fy = 0, onDesc = null, still = 0, lsy = scrollY;
+  addEventListener('pointerdown', e => {
+    ptype = e.pointerType; fx = e.clientX; fy = e.clientY;
+    onDesc = e.pointerType === 'touch' && e.target.closest ? e.target.closest('[data-desc]') : null;
+  }, true);
+  addEventListener('pointerup', () => { onDesc = null; }, true);
+  addEventListener('pointercancel', () => { onDesc = null; }, true);
+  const TAP_REST = 4;                                     // s: after this long, a control pushes back again
+  document.addEventListener('click', e => {
+    if (ptype !== 'touch') return;
+    const el = e.target.closest && e.target.closest('[data-stake]');
+    const g = el && ctl.find(c => c.el === el);
+    if (!g || g.hold) return;
+    const { s, m } = g.sm(), now = performance.now() / 1000, w = M.weight(s, m), bd = M.band(w);
+    g.tap = now; g.tapW = bd === 0 ? 0.35 : 1;           // the rings (drawn in the frame)
+    if (bd === 0) return;                                 // Light: it goes through
+    if (g.pushed && now - g.pushed < TAP_REST) { g.pushed = 0; return; }   // the second tap goes through
+    e.preventDefault(); e.stopImmediatePropagation();
+    g.pushed = now; g.woke = true;
+    const r = el.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    let nx = cx - fx, ny = cy - fy; const nl = Math.hypot(nx, ny);
+    if (nl < 6) { nx = 0; ny = -1; } else { nx /= nl; ny /= nl; }
+    const d = (10 + 30 * w) * Math.max(0.6, PUSH_K);
+    if (!reduce) el.animate([{ translate: '0 0' }, { translate: `${(nx * d).toFixed(1)}px ${(ny * d).toFixed(1)}px`, offset: 0.22 }, { translate: '0 0' }],
+      { duration: 650 + 650 * w, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.isActive)) navigator.vibrate(Math.round(8 + 22 * w));
+  }, true);
+
+  /* Every scored control rings while the cursor is near and pushes as each ring passes. Its weight w sets how visible
+     the rings are (0.25 + 0.75 w), how thick, how far they spread, and how hard they push (a nudge for a like, up to
+     ~110 px at full Heavy). Careful: the phrase that says why turns cobalt as the cursor nears.
+     Minding lowers w. Pressing in settles it after 0.8 + 2.6 × w seconds. */
+  /* Ways to feel it (?v=, no switch on the page; 12/10, after "it pushes me away from everything"):
+       push  (default, decided 12/10) the push is kept, gentler and lighter to look at than Friction's:
+             Light controls ring faintly from 70 px and nudge within 50 px; Careful and Heavy ring from 120 px, push within 100 px;
+             only the strongest push acts (neighbours do not add up, so a like beside a repost can still be reached);
+             the rings are drawn at 55% and with smaller dots
+       strong as Friction: every scored control, Light ones too, rings from 140 px and pushes the cursor away; pushes add up
+       a     the rule kept: Light controls do nothing; Careful and Heavy ring only from 70 px, push only within 56 px
+       b     felt, not repelled: no push. Near a control the cursor turns heavy, as on a tactile surface: it lags
+             behind the hand and catches on each ring as it passes, but always arrives where the hand goes
+       c     a and b together: only Careful and Heavy, only up close, and heavy rather than repelling */
+  const V = ['push', 'strong', 'a', 'b', 'c'].includes(new URLSearchParams(location.search).get('v')) ? new URLSearchParams(location.search).get('v') : 'push';
+  const ONLY_WEIGHTED = V === 'a' || V === 'c', PUSH = V === 'push' || V === 'strong' || V === 'a', SOFT = V === 'push';
+  /* How often a ring comes (12/10): one ring every EVERY seconds, 55 px apart per second, each ring as thin as at any spacing.
+     Default 1 s (it was ~0.34 s, 24 px apart, which read as a constant buzz). Set by the reader under Mind in the side navigation,
+     from 2.5 s (Less) to 0.4 s (More); ?every= sets where it starts. Only how often changes: the push follows each ring,
+     but its average over time is the same at any setting (the reader chooses how often to be reminded, not what is at stake).
+     How a ring looks (?fx=, no switch on the page):
+       glass       the ripple is not drawn as halftone but bends what is around the control, like a wave on glass:
+                   the page behind is refracted (Chrome / Edge only: an SVG displacement map as a backdrop filter),
+                   with a faint light and shade so the ripple reads in 3D
+       glass-dots  (default, 12/10) the halftone rings, and under each ring the page bends a little, as in glass
+                   (no light and shade): a hint of a bump, like a speed bump. Refraction needs Chrome / Edge; elsewhere, dots only
+       dots        the halftone rings only, as before 12/10
+       &bend=      how far glass bends the page (px per unit of slope): 46 for glass; 16 for glass-dots, just a hint of a bump (12/10) */
+  const QS = new URLSearchParams(location.search);
+  const FX = ['glass', 'glass-dots', 'dots'].includes(QS.get('fx')) ? QS.get('fx') : 'glass-dots';   // default glass-dots (12/10)
+  const GLASS = FX === 'glass' || FX === 'glass-dots', DOTS = FX !== 'glass';
+  const E_MIN = 0.4, E_MAX = 2.5, SPEED = 55, FALL = 60, MAXR = 10;
+  let EVERY, LAMBDA, THIN, phase = 0, CUT = 0;
+  /* and how hard: minding less pushes more lightly. PUSH_K follows the slider (0 Less … 0.5 one a second … 1 More):
+     0.4 at Less, 1 at the default (the push as measured 12/10), 1.3 at More. The average over time is the same at any
+     spacing; only this factor changes it. */
+  let PUSH_K = 1;
+  function setEvery(e) {
+    EVERY = Math.min(E_MAX, Math.max(E_MIN, e)); LAMBDA = SPEED * EVERY; THIN = Math.pow(LAMBDA / 24, 2);
+    const v = Math.log(EVERY / E_MAX) / Math.log(E_MIN / E_MAX);
+    PUSH_K = v < 0.5 ? 0.4 + 1.2 * v : 1 + 0.6 * (v - 0.5);
+  }
+  setEvery(+QS.get('every') || 1);
+  window.__rip = () => ({ cut: +CUT.toFixed(1), rings: ctl.filter(g => g.a > 0.005).map(g => +g.a.toFixed(3)) });   // test only
+  window.__mindOf = el => { const g = ctl.find(g => g.el === el); return g ? g.mind.m : 0; };   // the click layer reads the same minding
+  window.__mindEvery = setEvery; setEvery.get = () => [EVERY, PUSH_K];   // for the slider under More, and for tests
+  const REACH = ONLY_WEIGHTED ? 70 : 140, NEAR = ONLY_WEIGHTED ? 56 : 110;
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const ease = (v, to, dt, up, down) => v + (to - v) * (1 - Math.exp(-dt / (to > v ? up : down)));
+  function rectDist(r, x, y) { const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom); return { d: Math.hypot(dx, dy), dx, dy }; }
+  const inside = (r, x, y, pad) => x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+  const visible = (el, r) => !(el.closest('.gone') || !el.isConnected || r.width === 0 || r.bottom < 0 || r.top > innerHeight);
+
+  const cur = document.getElementById('cur');
+  let hx = innerWidth / 2, hy = innerHeight / 2, seen = false;   // the hand
+  let vx = hx, vy = hy, ux = 0, uy = 0;                           // the cursor
+  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return; hx = e.clientX; hy = e.clientY; if (!seen) { vx = hx; vy = hy; seen = true; } }, { passive: true });
+  // a click lands where the drawn cursor is, not where the hand is
+  document.addEventListener('click', e => {
+    if (!e.isTrusted || !seen || ptype === 'touch') return;
+    e.preventDefault(); e.stopPropagation();
+    const el = document.elementFromPoint(vx, vy);
+    const hit = el && el.closest('button, a, label, input, [data-act]');
+    if (hit) hit.click();
+  }, true);
+  // a press and hold ([data-hold]: Repost, Share) also lands where the drawn cursor is: it goes to the hold control under the
+  // drawn cursor, and a press with the hand on one but the drawn cursor off it starts nothing
+  document.addEventListener('pointerdown', e => {
+    if (!e.isTrusted || !seen || e.pointerType !== 'mouse') return;
+    const at = document.elementFromPoint(vx, vy), hold = at && at.closest('[data-hold]');
+    const real = e.target instanceof Element ? e.target.closest('[data-hold]') : null;
+    if (!hold && !real) return;
+    e.stopPropagation(); e.preventDefault();
+    if (hold) hold.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: e.button, pointerType: 'mouse', clientX: e.clientX, clientY: e.clientY }));
+  }, true);
+
+  const cv = document.getElementById('rip');
+  const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false, alpha: true });
+  const fs = `
+  precision highp float;
+  uniform vec2 uSize; uniform float uDpr; uniform float uPhase; uniform float uLambda; uniform float uThin; uniform vec3 uInk; uniform float uAlpha; uniform float uDot;
+  uniform float uCut;   // during a hold: no ring nearer the control than this (the last rings move on, none is born)
+  uniform vec4 uR[${MAXR}];    // rect x, y, w, h
+  uniform vec4 uA[${MAXR}];    // strength, corner radius, phase, weight
+  float rbox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+  float wave(vec2 c){
+    float m = 0.0;
+    for (int i = 0; i < ${MAXR}; i++){
+      vec4 R = uR[i], A = uA[i];
+      if (A.x <= 0.002) continue;
+      vec2 hb = R.zw * 0.5;
+      float sd = rbox(c - (R.xy + hb), hb, A.y);
+      if (sd < 2.0) continue;
+      float k = 0.5 + 0.5 * cos(6.2831853 * ((sd + A.z) / uLambda - uPhase));
+      float v = A.x * pow(k, mix(11.0, 3.0, A.w) * uThin) * exp(-sd / (${FALL.toFixed(1)} * (0.45 + 0.75 * A.w))) * smoothstep(2.0, 6.0, sd) * smoothstep(uCut - 6.0, uCut + 6.0, sd);
+      m = max(m, v);
+    }
+    return smoothstep(0.03, 1.0, m);
+  }
+  void main(){
+    vec2 p = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
+    float aa = 0.7 / uDpr;
+    float C = 5.0; vec2 id = floor(p / C), c = (id + 0.5) * C;     // halftone: one dot per 5 px cell, sized by the wave
+    float w = wave(c);
+    float r = C * uDot * sqrt(w);
+    float cov = w <= 0.0 ? 0.0 : 1.0 - smoothstep(r - aa, r + aa, length(p - c));
+    gl_FragColor = vec4(uInk, cov * uAlpha);
+  }`;
+  /* glass: each ring is a smooth bump of height (wider for heavier controls); its slope bends the page behind it
+     (the map) and catches a little light from the top left (the canvas) */
+  const HEIGHT = `
+  uniform vec4 uR[${MAXR}]; uniform vec4 uA[${MAXR}]; uniform float uPhase; uniform float uLambda; uniform float uCut;
+  float rbox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+  float height(vec2 c){
+    float m = 0.0;
+    for (int i = 0; i < ${MAXR}; i++){
+      vec4 R = uR[i], A = uA[i];
+      if (A.x <= 0.002) continue;
+      vec2 hb = R.zw * 0.5;
+      float sd = rbox(c - (R.xy + hb), hb, A.y);
+      if (sd < 0.0) continue;
+      float f = fract((sd + A.z) / uLambda - uPhase);
+      float dd = min(f, 1.0 - f) * uLambda;             // distance to the nearest crest
+      float wid = mix(5.0, 10.0, A.w);
+      m += A.x * exp(-dd * dd / (wid * wid)) * exp(-sd / (${FALL.toFixed(1)} * (0.55 + 0.75 * A.w))) * smoothstep(0.0, 10.0, sd) * smoothstep(uCut - 6.0, uCut + 6.0, sd);
+    }
+    return m;
+  }
+  vec2 slope(vec2 p){ float e = 1.0;
+    return vec2(height(p + vec2(e, 0.0)) - height(p - vec2(e, 0.0)), height(p + vec2(0.0, e)) - height(p - vec2(0.0, e))) / (2.0 * e); }`;
+  const fsGlass = `
+  precision highp float;
+  uniform vec2 uSize; uniform float uDpr; uniform vec3 uInk;
+  ${HEIGHT}
+  void main(){
+    vec2 p = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
+    vec2 g = slope(p);
+    float s = clamp((g.x + g.y) * 4.0, -1.0, 1.0);                   // light from the top left
+    float hl = pow(max(s, 0.0), 1.4), sh = max(-s, 0.0);
+    gl_FragColor = s > 0.0 ? vec4(1.0, 1.0, 1.0, 0.55 * hl) : vec4(uInk, 0.16 * sh);
+  }`;
+  const fsMap = `
+  precision highp float;
+  uniform vec2 uRes; uniform vec4 uBox; uniform float uScale; uniform float uBend;
+  ${HEIGHT}
+  void main(){
+    vec2 uv = gl_FragCoord.xy / uRes; uv.y = 1.0 - uv.y;
+    vec2 p = uBox.xy + uv * uBox.zw;
+    vec2 d = -slope(p) * uBend;                                       // px the page behind is shifted by
+    float edge = smoothstep(0.0, 14.0, min(min(p.x - uBox.x, uBox.x + uBox.z - p.x), min(p.y - uBox.y, uBox.y + uBox.w - p.y)));
+    d = clamp(d * edge / uScale, -0.5, 0.5);
+    gl_FragColor = vec4(0.5 + d.x, 0.5 + d.y, 0.5, 1.0);
+  }`;
+  function program(g, src) {
+    const mk = (type, s) => { const sh = g.createShader(type); g.shaderSource(sh, s); g.compileShader(sh);
+      if (!g.getShaderParameter(sh, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(sh)); return sh; };
+    const prog = g.createProgram();
+    g.attachShader(prog, mk(g.VERTEX_SHADER, 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }'));
+    g.attachShader(prog, mk(g.FRAGMENT_SHADER, src)); g.linkProgram(prog); g.useProgram(prog);
+    const buf = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf);
+    g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
+    const l = g.getAttribLocation(prog, 'p'); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, 2, g.FLOAT, false, 0, 0);
+    return n => g.getUniformLocation(prog, n);
+  }
+  // glass: a box that follows the rings and refracts what is behind it through the displacement map drawn below
+  let G = null;
+  if (GLASS && gl) {
+    const NS = 'http://www.w3.org/2000/svg', MAP_SCALE = 32, BEND = +QS.get('bend') || (DOTS ? 16 : 46), RES = 0.5;
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('width', 0); svg.setAttribute('height', 0); svg.style.position = 'absolute';
+    svg.innerHTML = `<filter id="mglass" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+      <feImage id="mgmap" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="${MAP_SCALE}" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+    document.body.appendChild(svg);
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:59;pointer-events:none;backdrop-filter:url(#mglass);-webkit-backdrop-filter:url(#mglass);display:none';
+    document.body.appendChild(box);
+    const mapCv = document.createElement('canvas');
+    const mg = mapCv.getContext('webgl', { antialias: false, preserveDrawingBuffer: true });
+    const mu = program(mg, fsMap);
+    mg.uniform1f(mu('uScale'), MAP_SCALE); mg.uniform1f(mu('uBend'), BEND);
+    G = { box, mapCv, mg, mu, img: svg.querySelector('#mgmap'), RES, busy: false, on: false };
+    if (!DOTS) cv.style.mixBlendMode = 'normal';
+  }
+  // draw the map for the region the rings cover and hand it to the filter once it has decoded (no blank frame)
+  function glassMap(list, R, A) {
+    if (!G) return;
+    const live = list.filter(g => g.a > 0.02);
+    if (!live.length) { if (G.on) { G.box.style.display = 'none'; G.on = false; } return; }
+    if (G.busy) return;
+    const M0 = 150;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const g of live) { x0 = Math.min(x0, g.r.left - M0); y0 = Math.min(y0, g.r.top - M0); x1 = Math.max(x1, g.r.right + M0); y1 = Math.max(y1, g.r.bottom + M0); }
+    x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(W, Math.ceil(x1)); y1 = Math.min(H, Math.ceil(y1));
+    const bw = x1 - x0, bh = y1 - y0; if (bw < 4 || bh < 4) return;
+    const { mapCv, mg, mu } = G;
+    mapCv.width = Math.max(2, Math.round(bw * G.RES)); mapCv.height = Math.max(2, Math.round(bh * G.RES));
+    mg.viewport(0, 0, mapCv.width, mapCv.height);
+    mg.uniform2f(mu('uRes'), mapCv.width, mapCv.height); mg.uniform4f(mu('uBox'), x0, y0, bw, bh);
+    mg.uniform1f(mu('uPhase'), phase); mg.uniform1f(mu('uLambda'), LAMBDA); mg.uniform1f(mu('uCut'), CUT); mg.uniform4fv(mu('uR'), R); mg.uniform4fv(mu('uA'), A);
+    mg.drawArrays(mg.TRIANGLE_STRIP, 0, 4);
+    const url = mapCv.toDataURL('image/png'), im = new Image();
+    G.busy = true;
+    im.onload = im.onerror = () => {
+      G.img.setAttribute('href', url); G.img.setAttribute('width', bw); G.img.setAttribute('height', bh);
+      Object.assign(G.box.style, { left: x0 + 'px', top: y0 + 'px', width: bw + 'px', height: bh + 'px', display: 'block' });
+      G.on = true; G.busy = false;
+    };
+    im.src = url;
+  }
+
+  let U = null;
+  if (gl) {
+    const u = program(gl, DOTS ? fs : fsGlass);
+    U = { size: u('uSize'), dpr: u('uDpr'), phase: u('uPhase'), lambda: u('uLambda'), thin: u('uThin'), ink: u('uInk'), r: u('uR'), a: u('uA'), cut: u('uCut') };
+    gl.uniform1f(u('uAlpha'), SOFT ? 0.55 : 1); gl.uniform1f(u('uDot'), SOFT ? 0.52 : 0.62);   // push: lighter to look at
+    const ink = getComputedStyle(document.documentElement).getPropertyValue('--blue-rgb').split(',').map(v => +v / 255);
+    gl.uniform3f(U.ink, ink[0] || 0.118, ink[1] || 0.294, ink[2] || 0.886);
+  }
+  let W = 0, H = 0, dpr = 1;
+  function resize() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); if (gl) gl.viewport(0, 0, cv.width, cv.height); }
+  addEventListener('resize', resize); resize();
+
+  const glow = new Map();
+  const tint = (ph, v) => { if (v > 0.005) ph.style.setProperty('--gp', (v * 100).toFixed(1) + '%'); else ph.style.removeProperty('--gp'); };
+  const R = new Float32Array(MAXR * 4), A = new Float32Array(MAXR * 4);
+  let hovered = null, last = performance.now(), t = 0, hSpeed = 0, lhx = hx, lhy = hy, holdT = 0;
+
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    // a hold in progress (the click layer has it): no push, the cursor stays on what you hold, and no new ring is born;
+    // the rings already out travel on (at SPEED px/s, behind a front that leaves the control with the last one) and fade
+    const holding = !!window.__mindHold;
+    holdT = holding ? holdT + dt : 0; CUT = holding ? Math.max(0, SPEED * holdT - 8) : 0;
+    if (!reduce) { t += dt; phase += dt / EVERY; }
+
+    // resting on what a control's card says minds it (resting: the hand still or nearly so)
+    hSpeed = ease(hSpeed, Math.hypot(hx - lhx, hy - lhy) / Math.max(dt, 1e-3), dt, 0.1, 0.3); lhx = hx; lhy = hy;
+    if (seen && !holding && hSpeed < 50) for (const g of ctl) if (g.desc.some(d => d.isConnected && inside(d.getBoundingClientRect(), vx, vy, 4))) g.mind.add(dt);
+    // touch: a finger on the words; or, once the control has pushed back, its words on a still screen
+    still += dt; if (Math.abs(scrollY - lsy) > 1) still = 0; lsy = scrollY;
+    if (ptype === 'touch') for (const g of ctl) {
+      if (g.desc.some(d => d === onDesc)) g.mind.add(dt);
+      else if (g.woke && still > 0.4 && g.desc.some(d => { const b = d.getBoundingClientRect(); return d.isConnected && b.width && b.top >= 0 && b.bottom <= innerHeight; })) g.mind.add(dt);
+    }
+
+    let px = 0, py = 0, drag = 0, hv = 0, best = 0;
+    const glowTo = new Map();
+    for (const g of ctl) {
+      const { s, m } = g.sm(); const w = g.hold ? Math.min(0.5, M.weight(s, m)) : M.weight(s, m), bd = M.band(w); g.w = w; g.bd = bd;   // a hold control: Careful at most
+      const r = g.el.getBoundingClientRect(); g.r = r;
+      if (!g.rad && r.width) g.rad = g.el.matches('.icon') ? Math.min(r.width, r.height) / 2 : Math.min(r.height / 2, parseFloat(getComputedStyle(g.el).borderTopLeftRadius) || 4);
+      const vis = seen && !holding && !document.documentElement.classList.contains('modal') && visible(g.el, r) && !(ONLY_WEIGHTED && bd === 0);   // a, c: Light does nothing
+      let wake = 0, q = null;
+      if (vis) {
+        q = rectDist(r, hx, hy);
+        const k = Math.max(0, 1 - q.d / (SOFT ? (bd === 0 ? 70 : 120) : REACH));
+        wake = (SOFT ? 0.12 + 0.88 * w : 0.25 + 0.75 * w) * k * k * (3 - 2 * k);
+        if (q.d < 40) g.insist += dt; else g.insist = Math.max(0, g.insist - dt * 0.7);
+      } else g.insist = Math.max(0, g.insist - dt);
+      const resist = 1 - Math.min(1, g.insist / (0.8 + 2.6 * w));
+      g.a = ease(g.a, wake * (0.25 + 0.75 * resist), dt, 0.25, 0.6);
+      // a tap: rings run out from the control for 1.4 s, faster than the slow ones near the cursor
+      if (g.tap) {
+        const age = now / 1000 - g.tap;
+        if (age > 1.4) g.tap = 0;
+        else { const e = 1 - age / 1.4; g.a = Math.max(g.a, g.tapW * (0.35 + 0.65 * w) * e * e); if (!reduce) g.phase -= dt * 140; }
+      }
+      if (q && resist > 0) {
+        const cxr = (r.left + r.right) / 2, cyr = (r.top + r.bottom) / 2;
+        let nx = hx - cxr, ny = hy - cyr; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+        if (q.d > 0) { nx = (q.dx ? Math.sign(hx - cxr) * q.dx : 0) / q.d; ny = (q.dy ? Math.sign(hy - cyr) * q.dy : 0) / q.d; }
+        const near = Math.max(0, 1 - q.d / (SOFT ? (bd === 0 ? 50 : 100) : NEAR));
+        const crest = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * ((q.d + g.phase) / LAMBDA - phase)), 5);   // mean 0.25 at any spacing
+        if (PUSH) {
+          const mag = ((SOFT ? 6 + 34 * w : 10 + 38 * w) * (0.75 + 0.5 * crest) + 70 * w * w * w * (0.6 + 0.9 * crest)) * near * resist * PUSH_K;
+          if (!SOFT) { px += nx * mag; py += ny * mag; }
+          else if (mag > best) { best = mag; px = nx * mag; py = ny * mag; }   // push: only the strongest acts
+          drag = Math.max(drag, Math.min(1, (0.06 + 0.94 * w * w) * near * resist * PUSH_K));
+        } else {
+          // heavy, not repelled: the heavier the control, the more the cursor lags; it catches on each passing ring
+          hv = Math.max(hv, w * (0.8 + 0.2 * crest) * Math.sqrt(near) * resist);
+          drag = Math.max(drag, hv);
+        }
+      }
+      // Careful: the phrase that says why turns cobalt as the cursor nears
+      if (g.why) {
+        const p = vis && bd === 1 ? clamp(1 - rectDist(r, vx, vy).d / 150) : 0;
+        glowTo.set(g.why, Math.max(glowTo.get(g.why) || 0, p * p * (3 - 2 * p)));
+      }
+    }
+    for (const ph of new Set([...glow.keys(), ...glowTo.keys()])) {
+      const v = ease(glow.get(ph) || 0, glowTo.get(ph) || 0, dt, 0.5, 0.9);
+      glow.set(ph, v); tint(ph, v);
+    }
+
+    // the cursor follows the hand plus the push, on a spring that is heavier near what weighs most
+    const tx = hx + px, ty = hy + py;
+    // b, c: how stiffly the cursor follows the hand, from ~940 (free) to ~10 at full Heavy (it trails by about a second)
+    const k = reduce ? 4000 : PUSH ? 900 * Math.pow(1 - drag, 2) + 40 : 940 * Math.pow(1 - hv, 3) + 8;
+    const c = 2 * Math.sqrt(k);
+    const n = Math.ceil(dt / (1 / 480)), hs = dt / n;
+    if (holding) { ux = uy = 0; }
+    else for (let i = 0; i < n; i++) {
+      const ax = k * (tx - vx) - c * ux, ay = k * (ty - vy) - c * uy;
+      ux += ax * hs; uy += ay * hs; vx += ux * hs; vy += uy * hs;
+    }
+    cur.style.transform = `translate3d(${vx.toFixed(1)}px, ${vy.toFixed(1)}px, 0)`;
+    cur.classList.toggle('pushed', drag > 0.08);
+
+    // hover follows the drawn cursor
+    const el = seen && document.elementFromPoint(vx, vy);
+    const hvEl = el && el.closest('button');
+    if (hvEl !== hovered) { if (hovered) hovered.classList.remove('vh'); if (hvEl) hvEl.classList.add('vh'); hovered = hvEl; }
+
+    if (gl) {
+      R.fill(0); A.fill(0);
+      ctl.filter(g => g.a > 0.005 && g.el.isConnected).sort((a, b) => b.a - a.a).slice(0, MAXR).forEach((g, i) => {
+        R.set([g.r.left, g.r.top, g.r.width, g.r.height], i * 4);
+        A.set([Math.min(1, g.a * 1.25), g.rad, g.phase, g.w], i * 4);
+      });
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(U.size, W, H); gl.uniform1f(U.dpr, dpr); gl.uniform1f(U.phase, phase); gl.uniform1f(U.lambda, LAMBDA); gl.uniform1f(U.thin, THIN); gl.uniform1f(U.cut, CUT);
+      gl.uniform4fv(U.r, R); gl.uniform4fv(U.a, A);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      glassMap(ctl, R, A);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+/* More (decoration) and Mind (its own item in the side navigation): how often the rings come and how hard they push.
+   The slider runs from Less (a ring every 2.5 s, push ×0.4) to More (every 0.4 s, push ×1.3), on a log scale,
+   so its middle is one ring a second at the push as measured. Here it is one setting for all three layers: window.__mindK
+   (the same ×0.4 … ×1 … ×1.3) scales the click's hold and gap, and terms.html reads it from sessionStorage ('mind'). */
+(() => {
+  const menu = document.getElementById('menu'), more = document.getElementById('moreBtn');
+  const pop = document.getElementById('remPop'), rem = document.getElementById('remBtn'), range = document.getElementById('every');
+  const E_MIN = 0.4, E_MAX = 2.5;
+  const toEvery = v => E_MAX * Math.pow(E_MIN / E_MAX, v);
+  const kOf = v => v < 0.5 ? 0.4 + 1.2 * v : 1 + 0.6 * (v - 0.5);
+  const start = +new URLSearchParams(location.search).get('every'), kept = sessionStorage.getItem('mind');
+  if (start) range.value = Math.min(1, Math.max(0, Math.log(start / E_MAX) / Math.log(E_MIN / E_MAX))).toFixed(2);
+  else if (kept !== null && isFinite(+kept)) { range.value = kept; window.__mindEvery && window.__mindEvery(toEvery(+kept)); }
+  window.__mindK = kOf(+range.value);
+  const set = (el, btn, on) => { el.hidden = !on; btn.setAttribute('aria-expanded', on); };
+  more.addEventListener('click', () => { set(pop, rem, false); set(menu, more, menu.hidden); });
+  rem.addEventListener('click', () => { set(menu, more, false); set(pop, rem, pop.hidden); });
+  document.addEventListener('pointerdown', e => {
+    if (!menu.hidden && !menu.contains(e.target) && !more.contains(e.target)) set(menu, more, false);
+    if (!pop.hidden && !pop.contains(e.target) && !rem.contains(e.target)) set(pop, rem, false);
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape') { set(menu, more, false); set(pop, rem, false); } });
+  range.addEventListener('input', () => {
+    if (window.__mindEvery) window.__mindEvery(toEvery(+range.value));
+    window.__mindK = kOf(+range.value); sessionStorage.setItem('mind', range.value);
+  });
+})();
+
+/* ---------- Mind your click, in the scenario: Repost (in the feed) and Share (Create → Share) ----------
+   A press and hold opens a gap under the control, across the page, saying who will see it; the hold done, it crosses.
+   Let go early, or move the hand away, and the gap closes: nothing was sent.
+   Repost, as repost/: x = weight / the heaviest repost in this feed, then
+     hold 0.5 + 1.5x s    gap 56 + 144x px    crack 14 + 14x px    words 16 + 10x px, weight 500 + 100x    settle 350 + 450x ms
+     One tap undoes it. Its minding is the hover layer's (resting on the post's caption), one measure for one control.
+   Share, in the dialog: x = weight / its own stake, hold 0.5 + 1.5x s, gap 80 + 160x px, words 20 + 12x px, settle 500 + 600x ms;
+     resting on its photo or caption minds it, up to 0.5 over (caption reading time + 2) s.
+   Both scaled by Mind (window.__mindK, ×0.4 … ×1.3). While a hold lasts the hover layer holds still (window.__mindHold). */
+(() => {
+  const M = window.Minding, clamp = v => Math.max(0, Math.min(1, v));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const html = document.documentElement, page = document.querySelector('.page');
+  const K = () => window.__mindK || 1;
+
+  // one press and hold, and its gap
+  function layer(o) {
+    const { btn, gap } = o;
+    let state = 'idle', t0 = 0, h = 0, v = 0, target = 0, last = 0, sh = null, raf = 0, from = null;
+    function loop(now) {
+      const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
+      if (state === 'holding') {
+        const p = Math.min(1, (now - t0) / 1000 / sh.hold);
+        btn.style.setProperty('--p', p.toFixed(3));
+        target = Math.max(sh.crack, sh.max * (1 - Math.pow(1 - p, 3)));
+        if (p >= 1) commit();
+      }
+      const k = 180, c = 2 * Math.sqrt(k);            // critically damped, as in repost/
+      v += (k * (target - h) - c * v) * dt; h += v * dt;
+      if (reduce) { h = target; v = 0; }
+      gap.style.height = Math.max(0, h).toFixed(2) + 'px';
+      if (state !== 'holding' && Math.abs(h - target) < 0.3 && Math.abs(v) < 0.3) { h = target; gap.style.height = target + 'px'; raf = 0; return; }
+      raf = requestAnimationFrame(loop);
+    }
+    const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+    function start(e) {
+      if (e && e.button > 0) return;
+      if (state === 'done' && o.undo) { state = 'idle'; o.undo(); return; }
+      if (state !== 'idle') return;
+      if (o.place) o.place();
+      sh = o.shape(); state = 'holding'; t0 = performance.now();
+      from = e && e.pointerType ? [e.clientX, e.clientY] : null;
+      window.__mindHold = true; btn.classList.add('holding');
+      o.begin(sh); run();
+    }
+    function cancel() {
+      if (state !== 'holding') return;
+      state = 'idle'; target = 0; btn.style.setProperty('--p', 0); btn.classList.remove('holding'); window.__mindHold = false; run();
+    }
+    function commit() {
+      state = 'done'; btn.style.setProperty('--p', 0); btn.classList.remove('holding'); window.__mindHold = false;
+      o.commit(sh);
+      setTimeout(() => { target = 0; run(); if (o.done) setTimeout(o.done, 650); }, sh.settle);
+    }
+    // the press comes to the button (routed there from the drawn cursor); letting go, or moving the hand 28 px, can happen anywhere
+    btn.addEventListener('pointerdown', start);
+    addEventListener('pointerup', cancel);
+    addEventListener('pointercancel', cancel);
+    addEventListener('pointermove', e => { if (state === 'holding' && from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 28) cancel(); });
+    btn.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); start(); } });
+    btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') cancel(); });
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+    return {
+      busy: () => state === 'holding',
+      reset() { state = 'idle'; target = h = v = 0; gap.style.height = '0px'; btn.style.setProperty('--p', 0); if (o.reset) o.reset(); },
+      info: () => ({ state, h: +h.toFixed(1), shape: sh }),
+    };
+  }
+  // a gap in the feed runs from the side navigation to the right edge, its words over the feed column
+  const across = (gap, el) => {
+    const pr = page.getBoundingClientRect(), fr = el.getBoundingClientRect();
+    gap.style.marginLeft = (pr.left - fr.left).toFixed(1) + 'px';
+    gap.style.width = (html.clientWidth - pr.left).toFixed(1) + 'px';
+    gap.style.setProperty('--inl', (fr.left - pr.left).toFixed(1) + 'px');
+  };
+
+  /* ---------- Repost, in the feed ---------- */
+  const reposts = [...document.querySelectorAll('.post .icon.repost')];
+  const TOP = Math.max(...reposts.map(b => M.stake(b.dataset.stake)));
+  const repost = {};
+  reposts.forEach((btn, i) => {
+    const post = btn.closest('.post'), gap = post.querySelector('.rgap'), say = gap.querySelector('.say'), who2 = gap.querySelector('.who2');
+    const u = btn.dataset.who;
+    repost[i] = layer({ btn, gap,
+      place: () => across(gap, post),
+      shape: () => {
+        const w = M.weight(btn.dataset.stake, window.__mindOf ? window.__mindOf(btn) : 0), x = clamp(w / TOP) * K();
+        return { x, hold: 0.5 + 1.5 * x, max: 56 + 144 * x, crack: 14 + 14 * x, size: 16 + 10 * x, weight: 500 + 100 * x,
+          alpha: Math.min(1, 0.55 + 0.45 * x), alpha2: Math.min(1, 0.45 + 0.5 * x), settle: 350 + 450 * x };
+      },
+      begin: s => {
+        say.textContent = `Repost ${u}’s photo`;
+        say.style.fontSize = s.size.toFixed(1) + 'px'; say.style.fontWeight = Math.round(s.weight);
+        say.style.opacity = s.alpha.toFixed(2); who2.style.opacity = s.alpha2.toFixed(2);
+      },
+      commit: () => { say.textContent = 'Reposted'; btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); },
+      undo: () => { btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); },   // one tap undoes it
+    });
+  });
+
+  /* ---------- Share, in Create new post ---------- */
+  const dlg = document.getElementById('create'), cap = document.getElementById('caption'), share = document.getElementById('share');
+  const cgap = document.getElementById('cgap'), csay = cgap.querySelector('.say');
+  const STAKE = share.dataset.clickStake, S = M.stake(STAKE);
+  const att = M.attention(M.readTime(cap.value) + 2);
+  let resting = false;
+  const rest = el => { el.addEventListener('pointerenter', () => resting = true); el.addEventListener('pointerleave', () => resting = false); };
+  rest(dlg.querySelector('.shot')); rest(cap);
+  let lastA = performance.now();
+  (function mindLoop(now) {
+    const dt = Math.min(1 / 30, Math.max(0, now - lastA) / 1000); lastA = now;
+    if (!dlg.hidden && resting && att.m < 0.5) att.add(dt, 0.5);
+    requestAnimationFrame(mindLoop);
+  })(lastA);
+  M.tag(share, () => ({ s: STAKE, m: att.m }));
+  function post() {
+    const el = document.createElement('article'); el.className = 'post mine';
+    const t = cap.value.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    el.innerHTML = `<header class="ph"><span class="ht av fine" role="img" aria-label="yidong.he"><span class="th"><img src="../mind-v5/img/a05.jpg" alt=""></span></span>
+      <div class="who"><div><b>yidong.he</b> <span class="t">· now</span></div></div></header>
+      <span class="ht photo sq" role="img" aria-label="The sun setting over a lake"><span class="th"><img src="../mind-v5/img/p18.jpg" alt=""></span></span>
+      <div class="likes" style="margin-top:10px">0 likes</div>${t ? `<div class="cap"><b>yidong.he</b> ${t}</div>` : ''}`;
+    const posts = document.getElementById('posts'); posts.insertBefore(el, posts.firstChild);
+    scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  }
+  const inDlg = layer({ btn: share, gap: cgap,
+    shape: () => { const x = clamp(M.weight(STAKE, att.m) / S) * K();
+      return { x, hold: 0.5 + 1.5 * x, max: 80 + 160 * x, crack: 14 + 14 * x, size: 20 + 12 * x, settle: 500 + 600 * x }; },
+    begin: s => { csay.textContent = 'Share your photo'; csay.style.fontSize = s.size.toFixed(1) + 'px'; },
+    commit: () => { csay.textContent = 'Shared'; share.classList.add('done'); share.firstChild.textContent = 'Shared'; },
+    done: () => { dlg.hidden = true; html.classList.remove('modal'); post(); },
+    reset: () => { share.classList.remove('done'); share.firstChild.textContent = 'Share'; },
+  });
+  function openDlg() { inDlg.reset(); dlg.hidden = false; html.classList.add('modal'); }
+  function closeDlg() { if (inDlg.busy()) return; dlg.hidden = true; html.classList.remove('modal'); }
+  document.getElementById('createBtn').addEventListener('click', openDlg);
+  document.getElementById('dback').addEventListener('click', closeDlg);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !dlg.hidden) closeDlg(); });
+  dlg.addEventListener('pointerdown', e => { if (e.target === dlg) closeDlg(); });
+
+  window.__share = () => ({ m: +att.m.toFixed(2), dialog: inDlg.info() });
+  window.__repost = i => repost[i].info();
+})();
+</script>
+
+<div class="gspot off" id="gspot" aria-hidden="true"></div>
+<div class="gcard off" id="gcard" role="dialog" aria-label="Guide" aria-live="polite">
+  <span class="gn" id="gn"></span><p id="gt"></p>
+  <div class="gb"><button class="gskip" id="gskip">Skip</button><button class="gnext" id="gnext">Next →</button></div>
+</div>
+<script>
+/* ---------- the guide (12/10) ----------
+   Shown the first time in a tab (sessionStorage 'mindGuide': the step, or 'done'); ?guide=0 hides it, ?guide=1 starts it over.
+   Four steps, one at a time, each round the thing to try; doing it moves on (or Next). Step 3 opens the terms (terms.html
+   shows its own card there and sends you back here), then step 4. The exhibition page clears it when it starts afresh. */
+(() => {
+  const QS = new URLSearchParams(location.search), KEY = 'mindGuide';
+  if (QS.get('guide') === '0') return;
+  if (QS.get('guide') === '1') sessionStorage.removeItem(KEY);
+  const $ = s => document.querySelector(s);
+  const firstRepost = () => $('.post .icon.repost');
+  let moved = false;
+  $('#every').addEventListener('input', () => { moved = true; });
+  const STEPS = [
+    { el: () => $('#remBtn'), box: () => $('#remPop').hidden ? $('#remBtn') : $('#remPop'), at: ['below', 'right', 'above'], pad: 4,   // above: on a phone, Mind is in the bottom bar; open, the card keeps clear of the slider
+      t: 'This feed has <em>Mind</em> built in. Open it, and slide: it sets how much the feed minds.', done: () => moved },
+    { el: firstRepost, at: ['above', 'right'], pad: 6, round: true,
+      t: 'Press and hold <em>Repost</em>. Before it goes, see who will see it.', done: () => firstRepost().getAttribute('aria-pressed') === 'true' },
+    { el: () => $('#cookie .tl'), box: () => $('#cookie'), at: ['left', 'above'], pad: 6,
+      t: 'Open <em>Review the terms</em> and scroll through. What you skip grows.', done: () => false },
+    { el: () => $('#cookie .btn.primary'), box: () => $('#cookie'), at: ['left', 'above'], pad: 6,
+      t: 'Now try <em>Allow all cookies</em>. Heavy buttons push back; read the banner, and they ease.', done: () => $('#cookie').classList.contains('gone') },
+    { el: null, t: 'That is <em>mind</em>: every action weighed by what is at stake. Keep exploring the feed.', last: true },
+  ];
+  const N = STEPS.length - 1;
+  const kept = sessionStorage.getItem(KEY);
+  if (kept === 'done') return;
+  let i = kept === '2t' ? 3 : Math.max(0, Math.min(N, +kept || 0));   // '2t': back from the terms
+  const spot = $('#gspot'), card = $('#gcard'), gt = $('#gt'), gn = $('#gn'), next = $('#gnext'), skip = $('#gskip');
+  let finishing = false;
+  function show(k) {
+    i = k; sessionStorage.setItem(KEY, String(k)); finishing = false;
+    const s = STEPS[k];
+    gt.innerHTML = s.t;
+    gn.textContent = s.last ? '' : `${k + 1} / ${N}`;
+    gn.hidden = !!s.last;
+    next.textContent = s.last ? 'Done' : 'Next →';
+    skip.style.visibility = s.last ? 'hidden' : '';
+    card.classList.remove('off');
+    const el = s.el && s.el();
+    // bring the thing into view, clear of the cookie banner (on a phone it covers the lower half) (12/10)
+    if (el && !el.closest('.side, #cookie')) {   // those are fixed: scrolling would not move them
+      const r = el.getBoundingClientRect(), ck = $('#cookie'), kr = ck && ck.getBoundingClientRect();
+      const under = ck && !ck.classList.contains('gone') && !el.closest('#cookie') && kr.left < r.right && kr.right > r.left;
+      // where the banner settles (it may still be sliding in): its bottom offset and height, not its moving box
+      const kTop = under ? innerHeight - parseFloat(getComputedStyle(ck).bottom) - ck.offsetHeight : innerHeight;
+      const lim = Math.min(innerHeight - 60, kTop - 24);
+      if (r.top < 60 || r.bottom > lim) scrollBy({ top: r.top + r.height / 2 - (60 + lim) / 2, behavior: 'smooth' });
+    }
+  }
+  function end() { sessionStorage.setItem(KEY, 'done'); card.classList.add('off'); spot.classList.add('off'); cancelAnimationFrame(raf); }
+  next.addEventListener('click', () => { STEPS[i].last ? end() : show(i + 1); });
+  skip.addEventListener('click', end);
+  // opening the terms is step 3 done: the terms page carries on from there
+  $('#cookie .tl').addEventListener('click', () => { if (i <= 2) sessionStorage.setItem(KEY, '2t'); });
+  // place the ring round the thing, and the card on the first side with room
+  const G = 18, M = 16;
+  function place() {
+    const s = STEPS[i], el = s.el && s.el();
+    const cw = card.offsetWidth, ch = card.offsetHeight;
+    if (!el || !el.isConnected || el.closest('.gone')) {
+      spot.classList.add('off'); card.classList.add('mid');
+      Object.assign(card.style, { left: (innerWidth - cw) / 2 + 'px', top: (innerHeight - ch) / 2 + 'px' });
+      return;
+    }
+    const r = el.getBoundingClientRect(), p = s.pad || 6;
+    spot.classList.remove('off'); card.classList.remove('mid');
+    Object.assign(spot.style, { left: r.left - p + 'px', top: r.top - p + 'px', width: r.width + 2 * p + 'px', height: r.height + 2 * p + 'px', borderRadius: s.round ? '50%' : '14px' });
+    // the card goes beside the thing, or beside what holds it (the cookie banner: so its words stay readable)
+    const b = s.box ? s.box().getBoundingClientRect() : r, bp = s.box ? 0 : p;
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const fit = (x, y) => x >= M && y >= M && x + cw <= innerWidth - M && y + ch <= innerHeight - M;
+    const clampX = x => Math.max(M, Math.min(innerWidth - cw - M, x)), clampY = y => Math.max(M, Math.min(innerHeight - ch - M, y));
+    const opt = {
+      below: () => [clampX(cx - cw / 2), b.bottom + bp + G],
+      above: () => [clampX(cx - cw / 2), b.top - bp - G - ch],
+      right: () => [b.right + bp + G, clampY(cy - ch / 2)],
+      left: () => [b.left - bp - G - cw, clampY(cy - ch / 2)],
+    };
+    let side = s.at.find(a => fit(...opt[a]())) || s.at[0];
+    const [x, y] = opt[side]();
+    Object.assign(card.style, { left: x + 'px', top: y + 'px' });
+    // the arrow points at the thing
+    const ax = side === 'right' ? -6 : side === 'left' ? cw - 8 : Math.max(16, Math.min(cw - 30, cx - x - 7));
+    const ay = side === 'below' ? -6 : side === 'above' ? ch - 8 : Math.max(16, Math.min(ch - 30, cy - y - 7));
+    card.style.setProperty('--ax', ax + 'px'); card.style.setProperty('--ay', ay + 'px');
+  }
+  let raf = 0;
+  (function tick() {
+    place();
+    if (!finishing && STEPS[i].done && STEPS[i].done()) { finishing = true; setTimeout(() => show(i + 1), 1100); }
+    // the cookie banner answered before its steps came: they have nothing left to show
+    else if (!finishing && (i === 2 || i === 3) && $('#cookie').classList.contains('gone')) { finishing = true; setTimeout(() => show(N), 1100); }
+    raf = requestAnimationFrame(tick);
+  })();
+  show(i);
+})();
+</script>
+</body>
+</html>

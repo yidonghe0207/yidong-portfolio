@@ -1,0 +1,414 @@
+<!doctype html>
+<!-- The minding algorithm · v3. Each system weighs its own.
+     A system is one prototype's world: the controls on a settings page, the posts you might repost, the clauses of the terms.
+     Pick a system: only its own instances sit on its bar, Light · Careful · Heavy. Pick one, raise Minded, and its dot slides
+     back while the picture on the right shows what that system does at that weight (the same rules as the v2 prototypes).
+     Below, Name an action: rules score any action on the three questions; tap a score to change it.
+     Uses ../shared/minding.js. Photos from ../mind-v5/img/. Open through the lab server (fonts need the internet). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mind · Minding algorithm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/blue.css">
+<style>
+:root{
+  --paper:#FBFBFD;
+  --t1:var(--blue); --t2:rgba(30,75,226,.74); --t3:rgba(30,75,226,.46); --hair:rgba(30,75,226,.14);
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --settle:cubic-bezier(.22,.9,.24,1);
+  --slow:1s;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--t1);font-family:var(--f-ui);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+.wrap{width:min(1080px, calc(100% - 32px));margin:0 auto;padding:12vh 0 16vh}
+.mono{font-family:var(--f-mono);font-size:12px;color:var(--t3);letter-spacing:.01em}
+h1{margin:14px 0 18px;font-size:clamp(40px,6.6vw,76px);font-weight:600;letter-spacing:-.045em;line-height:1}
+.formula{font-family:var(--f-mono);font-size:clamp(14px,1.6vw,18px);color:var(--t2)}
+.formula b{color:var(--t1);font-weight:500}
+
+/* the three questions */
+.qs{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin:56px 0 0;padding-top:22px;border-top:1px solid var(--hair)}
+.qs b{display:block;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.qs ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px;font-size:13.5px;color:var(--t2)}
+.qs li span{display:inline-block;width:18px;font-family:var(--f-mono);font-size:11px;color:var(--t3)}
+
+/* systems */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:96px 0 0}
+.tab{height:38px;padding:0 18px;border:1px solid var(--hair);border-radius:999px;background:none;cursor:pointer;font-size:14px;font-weight:500;color:var(--t2);transition:background .4s ease,color .4s ease,border-color .4s ease}
+.tab:hover{color:var(--t1);border-color:var(--t3)}
+.tab[aria-selected="true"]{background:var(--blue);border-color:var(--blue);color:var(--paper)}
+.sys-note{margin:16px 0 0}
+
+/* a bar */
+.bar{position:relative;margin:56px 0 0;padding:0 12px}
+.labels{position:relative;transition:height .6s var(--settle)}
+.lab{position:absolute;bottom:0;display:flex;flex-direction:column;gap:2px;padding:0;border:0;background:none;cursor:pointer;text-align:left;white-space:nowrap;color:var(--t3);
+  transition:left var(--slow) var(--settle), bottom .6s var(--settle), color .4s ease, opacity .4s ease}
+.lab b{font-size:14px;font-weight:500;letter-spacing:-.01em}
+.lab.sel{color:var(--t1)}
+.lab:hover{color:var(--t2)}
+.lab::after{content:"";position:absolute;left:var(--sx,0px);top:100%;width:1px;height:var(--stem,10px);background:currentColor;opacity:.35}
+.track{position:relative;height:34px;margin-top:12px}
+.zone{position:absolute;top:0;height:34px;display:flex;align-items:center;padding-left:10px;font-family:var(--f-mono);font-size:11px;color:var(--t3);transition:color .6s ease}
+.zone.on{color:var(--t1)}
+.z0{left:0;width:33.333%;background:rgba(30,75,226,.035)}
+.z1{left:33.333%;width:33.334%;background:rgba(30,75,226,.09)}
+.z2{left:66.667%;width:33.333%;background:rgba(30,75,226,.2)}
+.dot{position:absolute;top:17px;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--blue);opacity:.4;border:0;padding:0;cursor:pointer;z-index:2;
+  transition:left var(--slow) var(--settle), opacity .5s ease, box-shadow .5s ease}
+.dot.sel{opacity:1;box-shadow:0 0 0 4px var(--paper), 0 0 0 5.5px var(--blue);z-index:3}
+.ghost{position:absolute;top:17px;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:1.5px dashed var(--blue);opacity:0;transition:left var(--slow) var(--settle), opacity .5s ease;pointer-events:none}
+.ticks{position:relative;height:16px;margin-top:6px}
+.ticks span{position:absolute;transform:translateX(-50%);font-family:var(--f-mono);font-size:11px;color:var(--t3)}
+.ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
+
+/* the selected instance and what its system does */
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:40px 64px;margin:44px 0 0;padding-top:28px;border-top:1px solid var(--hair);align-items:start}
+.who{display:flex;gap:14px;align-items:center}
+.who img{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none}
+.who img[hidden]{display:none}
+.name{margin:0;font-size:clamp(26px,3.2vw,38px);font-weight:600;letter-spacing:-.035em;line-height:1.05}
+.why{margin:12px 0 0;font-size:16px;color:var(--t2);min-height:1.5em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0}
+.chip{display:inline-flex;align-items:baseline;gap:8px;height:32px;padding:0 12px;border:1px solid var(--hair);border-radius:8px;background:none;font-size:13px;color:var(--t2);line-height:30px}
+.chip b{font-family:var(--f-mono);font-size:12px;font-weight:500;color:var(--t1)}
+button.chip{cursor:pointer;transition:border-color .3s ease}
+button.chip:hover{border-color:var(--t3)}
+.mind{margin:30px 0 0}
+.mind label{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:12px;color:var(--t3)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:8px 0 0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,var(--blue) 0 var(--p,0%),var(--hair) var(--p,0%))}
+input[type=range]::-moz-range-track{height:2px;background:var(--hair)}
+input[type=range]::-moz-range-progress{height:2px;background:var(--blue)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-8px;border-radius:50%;background:var(--paper);border:1.5px solid var(--blue)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--paper);border:1.5px solid var(--blue)}
+.sum{margin:18px 0 0;font-family:var(--f-mono);font-size:13px;color:var(--t2)}
+.sum b{color:var(--t1);font-weight:500}
+figure{margin:0}
+figure svg{display:block;width:100%;height:auto;border-radius:14px;background:#fff;box-shadow:0 0 0 1px var(--hair)}
+figcaption{margin:12px 0 0;font-size:14px;color:var(--t2);min-height:1.4em}
+
+/* name an action */
+.own{margin:120px 0 0;padding-top:28px;border-top:1px solid var(--hair)}
+.own h2{margin:0 0 18px;font-size:clamp(26px,3.2vw,38px);font-weight:600;letter-spacing:-.035em;line-height:1.05}
+.own input[type=text]{width:100%;max-width:640px;padding:6px 0;border:0;border-bottom:1px solid var(--hair);background:none;font-size:clamp(20px,2.4vw,26px);font-weight:500;letter-spacing:-.02em;outline:none}
+.own input[type=text]:focus{border-bottom-color:var(--blue)}
+.own input::placeholder{color:var(--t3)}
+.reasons{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:6px;font-size:14px;color:var(--t2)}
+.reasons li span{display:inline-block;width:56px;font-family:var(--f-mono);font-size:11px;color:var(--t3)}
+
+.fade{transition:opacity .45s ease}
+.fade.out{opacity:0}
+@media (max-width: 760px){
+  .qs{grid-template-columns:1fr;gap:18px}
+  .detail{grid-template-columns:1fr}
+  .lab b{font-size:12.5px}
+}
+@media (prefers-reduced-motion: reduce){ *{transition-duration:.01s !important} }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="mono">mind · the minding algorithm · v3</div>
+  <h1>Each system weighs its own.</h1>
+  <div class="formula"><b>weight</b> = stake × (1 − minded)</div>
+
+  <div class="qs" aria-label="Stake: three questions, 0 to 2 each">
+    <div><b>Undo</b><ol><li><span>0</span>One tap</li><li><span>1</span>With effort, or partly</li><li><span>2</span>Never</li></ol></div>
+    <div><b>Reach</b><ol><li><span>0</span>Only me</li><li><span>1</span>People I chose</li><li><span>2</span>Strangers, companies, machines</li></ol></div>
+    <div><b>Time</b><ol><li><span>0</span>A moment</li><li><span>1</span>Until I stop it</li><li><span>2</span>Indefinitely</li></ol></div>
+  </div>
+
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="mono sys-note fade" id="sysNote"></div>
+
+  <div class="bar" id="bar">
+    <div class="labels" id="labels"></div>
+    <div class="track" id="track">
+      <div class="zone z0">Light</div><div class="zone z1">Careful</div><div class="zone z2">Heavy</div>
+      <div class="ghost" id="ghost"></div>
+    </div>
+    <div class="ticks"><span>0</span><span style="left:33.333%">1/3</span><span style="left:66.667%">2/3</span><span style="left:100%">1</span></div>
+  </div>
+
+  <div class="detail">
+    <div>
+      <div class="who"><img id="pic" alt="" hidden><h2 class="name" id="name"></h2></div>
+      <p class="why" id="why"></p>
+      <div class="chips" id="chips"></div>
+      <div class="mind">
+        <label for="minded"><span>minded</span><span id="mv">0.00</span></label>
+        <input type="range" id="minded" min="0" max="1" step="0.01" value="0">
+      </div>
+      <div class="sum" id="sum"></div>
+    </div>
+    <figure>
+      <svg id="pic2" viewBox="0 0 420 260" role="img" aria-label="What this system does at this weight"></svg>
+      <figcaption id="cap"></figcaption>
+    </figure>
+  </div>
+
+  <section class="own" aria-labelledby="ownH">
+    <h2 id="ownH">Name an action</h2>
+    <input type="text" id="act" placeholder="e.g. Post a photo of my kid" autocomplete="off" spellcheck="false">
+    <div class="chips" id="ownChips"></div>
+    <ul class="reasons" id="reasons"></ul>
+    <div class="bar" style="margin-top:44px">
+      <div class="labels" id="ownLabels"></div>
+      <div class="track" id="ownTrack">
+        <div class="zone z0">Light</div><div class="zone z1">Careful</div><div class="zone z2">Heavy</div>
+      </div>
+      <div class="ticks"><span>0</span><span style="left:33.333%">1/3</span><span style="left:66.667%">2/3</span><span style="left:100%">1</span></div>
+    </div>
+  </section>
+</main>
+
+<script src="../shared/minding.js"></script>
+<script>
+(() => {
+  const M = window.Minding, $ = id => document.getElementById(id);
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- the systems: each compares only its own instances ---------- */
+  const SYSTEMS = [
+    { id: 'page', name: 'A settings page', note: 'friction · the controls on one page', form: 'push', items: [
+      { name: 'Like', s: '0 1 0', why: 'One tap takes it back.' },
+      { name: 'Repost', s: '0 1 1', why: 'It stays on your profile until you undo it.' },
+      { name: 'Location · Close friends', s: '1 1 1', why: 'They see where you last were.' },
+      { name: 'Location · Friends', s: '1 2 1', why: 'Hundreds see where you last were.' },
+      { name: 'Accept all cookies', s: '1 2 1', why: 'Sites you never visit follow you.' },
+      { name: 'Train AI on my posts', s: '2 2 2', why: 'Opting out later doesn’t undo training.' },
+    ]},
+    { id: 'repost', name: 'Reposts', note: 'repost · four posts in one feed', form: 'hold', items: [
+      { name: 'Mountains in haze', who: 'tomas_r', img: 'p08', s: '0 1 0', why: 'A view anyone could share.' },
+      { name: 'White orchids', who: 'nora.w', img: 'p15', s: '0 1 1', why: 'It stays on your profile.' },
+      { name: 'Her sister at a picnic', who: 'ines.m', img: 'p01', s: '0 2 1', why: '1,204 followers will see her sister.' },
+      { name: 'A private group chat', who: 'kai.d', s: '1 2 2', why: 'Written for 5 people. 1,204 will see it.' },
+    ]},
+    { id: 'terms', name: 'Terms of service', note: 'condense · reading line · one agreement, fifteen clauses', form: 'line', items: [
+      { name: 'Eligibility and accounts', k: 0, why: 'Routine.' },
+      { name: 'Subscriptions', k: 1, why: 'They renew automatically.' },
+      { name: 'Changes to these Terms', k: 2, why: 'In our sole discretion.' },
+      { name: 'Location data', k: 3, why: 'Precise geolocation, in the background.' },
+      { name: 'Disputes', k: 3, why: 'You waive any right to a jury trial.' },
+    ]},
+  ];
+  for (const sys of SYSTEMS) for (const it of sys.items) { it.stake = it.k != null ? it.k / 3 : M.stake(it.s); it.m = 0; }
+
+  let sys = SYSTEMS[0], cur = sys.items[sys.items.length - 1];
+
+  /* ---------- placing labels above a bar without overlap ---------- */
+  function place(labelsEl, trackEl, entries) {
+    // entries: { el, x (0–1) }; rows are stacked upward so nearby labels never collide
+    const W = trackEl.clientWidth, rows = [];
+    const sorted = [...entries].sort((a, b) => a.x - b.x);
+    for (const e of sorted) {
+      const w = e.el.offsetWidth, left = Math.min(W - w, e.x * W);
+      let r = 0; while (rows[r] != null && rows[r] > left - 18) r++;
+      rows[r] = left + w; e.row = r; e.left = left;
+    }
+    const RH = 28;
+    for (const e of entries) {
+      e.el.style.left = e.left + 'px'; e.el.style.bottom = (e.row * RH) + 'px';
+      e.el.style.setProperty('--stem', (e.row * RH + 10) + 'px');
+      e.el.style.setProperty('--sx', Math.max(0, e.x * W - e.left).toFixed(1) + 'px');   // the stem always drops to the dot
+    }
+    labelsEl.style.height = (Math.max(1, rows.length) * RH) + 'px';
+  }
+
+  /* ---------- the system bar ---------- */
+  const tabs = $('tabs'), labels = $('labels'), track = $('track'), ghost = $('ghost');
+  tabs.innerHTML = SYSTEMS.map(s => `<button class="tab" role="tab" data-id="${s.id}">${s.name}</button>`).join('');
+  tabs.addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; pickSystem(SYSTEMS.find(s => s.id === b.dataset.id)); });
+
+  let nodes = [];
+  function pickSystem(s) {
+    sys = s;
+    tabs.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.id === s.id)));
+    $('sysNote').textContent = s.note;
+    labels.innerHTML = ''; track.querySelectorAll('.dot').forEach(d => d.remove());
+    nodes = s.items.map(it => {
+      const lab = document.createElement('button'); lab.className = 'lab'; lab.innerHTML = `<b>${it.name}</b>`;
+      const dot = document.createElement('button'); dot.className = 'dot'; dot.setAttribute('aria-label', it.name);
+      lab.addEventListener('click', () => pick(it)); dot.addEventListener('click', () => pick(it));
+      labels.appendChild(lab); track.appendChild(dot);
+      return { it, lab, dot };
+    });
+    pick(s.items.reduce((a, b) => (b.stake >= a.stake ? b : a)));   // start on the heaviest of this system
+  }
+
+  function pick(it) {
+    cur = it;
+    $('minded').value = it.m;
+    for (const n of nodes) { const on = n.it === it; n.lab.classList.toggle('sel', on); n.dot.classList.toggle('sel', on); }
+    $('name').textContent = it.name;
+    $('why').textContent = it.why;
+    if (it.img) { $('pic').src = `../mind-v5/img/${it.img}.jpg`; $('pic').hidden = false; } else $('pic').hidden = true;
+    const p = it.s ? M.parse(it.s) : null;
+    $('chips').innerHTML = p
+      ? `<span class="chip">Undo <b>${p.u}</b></span><span class="chip">Reach <b>${p.r}</b></span><span class="chip">Time <b>${p.t}</b></span>`
+      : `<span class="chip">Clause stake <b>${it.k} of 3</b></span>`;
+    update();
+  }
+
+  $('minded').addEventListener('input', e => { cur.m = +e.target.value; update(); });
+
+  function update() {
+    const w = M.weight(cur.stake, cur.m), bd = M.band(w);
+    const m = cur.m;
+    $('mv').textContent = m.toFixed(2);
+    $('minded').style.setProperty('--p', (m * 100) + '%');
+    $('sum').innerHTML = `${cur.stake.toFixed(2)} × (1 − ${m.toFixed(2)}) = <b>${w.toFixed(2)} · ${M.BANDS[bd]}</b>`;
+    for (const n of nodes) n.dot.style.left = (M.weight(n.it.stake, n.it.m) * 100) + '%';
+    ghost.style.left = (cur.stake * 100) + '%';
+    ghost.style.opacity = m > 0.01 ? 0.6 : 0;
+    track.querySelectorAll('.zone').forEach((z, i) => z.classList.toggle('on', i === bd));
+    place(labels, track, nodes.map(n => ({ el: n.lab, x: M.weight(n.it.stake, n.it.m) })));
+    draw(w, bd);
+  }
+
+  /* ---------- what the system does at this weight (same rules as the v2 prototypes) ---------- */
+  const svg = $('pic2'), B = '#1E4BE2';
+  let t0 = performance.now(), wNow = 0, wDraw = 0, bandNow = 0, raf = 0;
+  function draw(w, bd) { wNow = w; bandNow = bd; if (!raf) raf = requestAnimationFrame(tick); }
+  function tick(now) {
+    raf = 0;
+    wDraw += (wNow - wDraw) * (reduce ? 1 : 0.08);           // the picture eases to the new weight
+    const t = (now - t0) / 1000, f = sys.form;
+    svg.innerHTML = f === 'push' ? push(wDraw, t) : f === 'hold' ? hold(wDraw, t) : line(wDraw);
+    $('cap').textContent = caption(f, wNow, bandNow);
+    if (!reduce && (f === 'push' || f === 'hold' || Math.abs(wNow - wDraw) > 0.002)) raf = requestAnimationFrame(tick);
+  }
+
+  // friction v2: rings at every weight; w sets visibility (0.25 + 0.75w), thickness, reach and push
+  function push(w, t) {
+    const cx = 210, cy = 130, bw = 76, bh = 32, LAMBDA = 24, SPEED = 26;
+    const vis = 0.25 + 0.75 * w, fall = 60 * (0.45 + 0.75 * w), sw = 0.8 + 3.2 * w;
+    let out = '';
+    const off = (t * SPEED) % LAMBDA;
+    for (let i = 0; i < 6; i++) {
+      const d = 8 + i * LAMBDA + off, a = vis * Math.exp(-d / fall) * Math.min(1, (d - 6) / 10);
+      if (a < 0.02) continue;
+      out += `<rect x="${cx - bw / 2 - d}" y="${cy - bh / 2 - d}" width="${bw + 2 * d}" height="${bh + 2 * d}" rx="${bh / 2 + d}" fill="none" stroke="${B}" stroke-width="${sw.toFixed(2)}" stroke-dasharray="${(0.6 + 2 * w).toFixed(1)} ${(4 - 1.5 * w).toFixed(1)}" stroke-linecap="round" opacity="${a.toFixed(3)}"/>`;
+    }
+    out += `<rect x="${cx - bw / 2}" y="${cy - bh / 2}" width="${bw}" height="${bh}" rx="${bh / 2}" fill="${B}"/>`;
+    // the hand reaches for it; the cursor is held back by the push
+    const p = (10 + 38 * w) + 70 * w * w * w * 0.8, hx = cx + bw / 2 + 14, cxr = hx + p * 0.9;
+    out += `<circle cx="${hx}" cy="${cy + 52}" r="3" fill="none" stroke="${B}" stroke-width="1.2" opacity=".5"/>`;
+    out += `<line x1="${hx + 6}" y1="${cy + 52}" x2="${cxr - 8}" y2="${cy + 52}" stroke="${B}" stroke-width="1" stroke-dasharray="2 3" opacity=".6"/>`;
+    out += `<circle cx="${cxr}" cy="${cy + 52}" r="6" fill="${B}"/>`;
+    return out;
+  }
+  // repost v2: a light post is a tap or a short hold; careful and heavy ones ask a longer hold and open a wider gap
+  function shape(w) {
+    const TAP = 0.2, SLIP = 0.35, HOLD = 1.4, CRACK = 12, PX = 180, TOP = M.force(5 / 6), f = M.force(w);
+    if (f === 0) { const slip = clamp((w - TAP) / (M.LIGHT - TAP)), h = SLIP * slip; return { hold: h < 0.08 ? 0 : h, gap: CRACK * slip }; }
+    const k = Math.pow(Math.min(1, f / TOP), 0.6), crack = CRACK * (1 + f);
+    return { hold: SLIP + (HOLD - SLIP) * k, gap: crack + (PX * w - crack) * Math.min(1, f / 0.25) };
+  }
+  function hold(w, t) {
+    const s = shape(w), cy = 130, x0 = 40, x1 = 380, half = (x1 - x0) / 2, g = Math.min(s.gap * 0.9, 170);
+    let out = '';
+    // the post, split by the gap the hold opens
+    out += `<rect x="${x0}" y="${cy - 70}" width="${half - g / 2}" height="104" rx="6" fill="${B}" opacity=".14"/>`;
+    out += `<rect x="${x0 + half + g / 2}" y="${cy - 70}" width="${half - g / 2}" height="104" rx="6" fill="${B}" opacity=".14"/>`;
+    // the hold: a ring that fills over the hold time, looping
+    const T = Math.max(0.6, s.hold), p = s.hold ? Math.min(1, (t % (T + 0.9)) / T) : 0, R = 16, C = 2 * Math.PI * R, rx = 210, ry = cy + 78;
+    out += `<circle cx="${rx}" cy="${ry}" r="${R}" fill="none" stroke="${B}" stroke-width="1.2" opacity=".25"/>`;
+    if (s.hold) out += `<circle cx="${rx}" cy="${ry}" r="${R}" fill="none" stroke="${B}" stroke-width="2.4" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${rx} ${ry})" stroke-linecap="round"/>`;
+    out += `<circle cx="${rx}" cy="${ry}" r="5" fill="${B}"/>`;
+    return out;
+  }
+  // terms: the line only grows; left unread, the heaviest clause sets the gap before Accept (up to 78% of the screen)
+  function line(w) {
+    let out = '';
+    const x0 = 60, x1 = 360, top = 30;
+    const rows = [300, 280, 296, 220, 300, 260];
+    rows.forEach((len, i) => { out += `<rect x="${x0}" y="${top + i * 14}" width="${len}" height="4" rx="2" fill="${B}" opacity=".18"/>`; });
+    const th = 1 + 14 * w;                                      // what this clause adds to the line, drawn large
+    out += `<rect x="0" y="${top + 6 * 14 + 4}" width="420" height="${th.toFixed(1)}" fill="${B}"/>`;
+    const gy = top + 6 * 14 + 4 + th + 18, gh = Math.max(0.06, 0.78 * w) * 110;
+    out += `<rect x="${x0}" y="${gy}" width="300" height="4" rx="2" fill="${B}" opacity=".18"/>`;
+    out += `<rect x="0" y="${gy + 14}" width="420" height="${gh.toFixed(1)}" fill="${B}" opacity=".9"/>`;
+    out += `<rect x="${x0}" y="${gy + 14 + gh + 10}" width="96" height="14" rx="7" fill="${B}" opacity=".35"/>`;
+    return out;
+  }
+  function caption(f, w, bd) {
+    if (f === 'push') return ['Faint, thin rings. A nudge.', 'Clear rings, a firm push. The reason lights up.', 'Wide, heavy rings, a hard push. It says what it costs.'][bd];
+    if (f === 'hold') { const s = shape(w); return s.hold ? `Hold ${s.hold.toFixed(2)} s.` + (bd ? ' It names who will see it.' : '') : 'A tap.'; }
+    return `Adds to the line. Left unread, it opens the gap to ${Math.round(Math.max(0.06, 0.78 * w) * 100)}% of the screen.`;
+  }
+
+  /* ---------- name an action: rules answer the three questions; tap a score to change it ---------- */
+  const RULES = {
+    u: [
+      [2, /\b(delete|erase|permanent|forever|irrevocabl|train|ai\b|sell|biometric|face ?id|fingerprint|dna|screenshot|sign|contract|waive|pay|send money|transfer)/i, 'Once it is out, it can’t be taken back.'],
+      [0, /\b(like|heart|react|save|bookmark|mute|follow|draft|archive|hide)/i, 'One tap takes it back.'],
+      [1, /./, 'It can be undone, with effort or only in part.'],
+    ],
+    r: [
+      [2, /\b(public|everyone|strangers?|compan|ad partners|advertis|brokers?|cookies?|track|ai\b|train|terms|agree|third.part|government|employer|post\b|tweet|publish)/i, 'It reaches people or machines you didn’t choose.'],
+      [0, /\b(only me|private note|note to self|save|bookmark|draft|mute|hide)/i, 'Only you.'],
+      [1, /./, 'People you chose.'],
+    ],
+    t: [
+      [2, /\b(forever|permanent|license|train|ai\b|terms|agree|history|biometric|dna|screenshot|record|contract|waive)/i, 'It lasts with no end date.'],
+      [0, /\b(like|react|view|look|story|stories|mute|peek|preview)/i, 'A moment.'],
+      [1, /./, 'Until you stop it.'],
+    ],
+  };
+  const NAMES = { u: 'Undo', r: 'Reach', t: 'Time' };
+  const own = { u: 1, r: 1, t: 1, why: { u: '', r: '', t: '' }, set: { u: false, r: false, t: false } };
+  const ownLab = document.createElement('div'); ownLab.className = 'lab sel'; ownLab.style.cursor = 'default';
+  const ownDot = document.createElement('div'); ownDot.className = 'dot sel';
+  $('ownLabels').appendChild(ownLab); $('ownTrack').appendChild(ownDot);
+  const WHY_FOR = { u: ['One tap takes it back.', 'It can be undone, with effort or only in part.', 'Once it is out, it can’t be taken back.'],
+                    r: ['Only you.', 'People you chose.', 'It reaches people or machines you didn’t choose.'],
+                    t: ['A moment.', 'Until you stop it.', 'It lasts with no end date.'] };
+  function score(text) {
+    for (const q of ['u', 'r', 't']) {
+      if (own.set[q]) continue;                             // a score you changed stays yours
+      const hit = RULES[q].find(([, re]) => re.test(text));
+      own[q] = hit[0]; own.why[q] = hit[2];
+    }
+    drawOwn();
+  }
+  function drawOwn() {
+    const text = $('act').value.trim() || $('act').placeholder.replace(/^e\.g\. /, '');
+    const s = (own.u + own.r + own.t) / 6, bd = M.band(s);
+    $('ownChips').innerHTML = ['u', 'r', 't'].map(q => `<button class="chip" data-q="${q}" aria-label="${NAMES[q]} ${own[q]}, tap to change">${NAMES[q]} <b>${own[q]}</b></button>`).join('');
+    $('reasons').innerHTML = ['u', 'r', 't'].map(q => `<li><span>${NAMES[q].toLowerCase()}</span>${own.why[q] || WHY_FOR[q][own[q]]}${own.set[q] ? ' <span class="mono">· yours</span>' : ''}</li>`).join('');
+    ownLab.innerHTML = `<b>${text.replace(/</g, '&lt;').slice(0, 48)}</b>`;
+    ownDot.style.left = (s * 100) + '%';
+    $('ownTrack').querySelectorAll('.zone').forEach((z, i) => z.classList.toggle('on', i === bd));
+    place($('ownLabels'), $('ownTrack'), [{ el: ownLab, x: s }]);
+  }
+  $('ownChips').addEventListener('click', e => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    const q = c.dataset.q; own[q] = (own[q] + 1) % 3; own.set[q] = true; own.why[q] = WHY_FOR[q][own[q]];
+    drawOwn();
+  });
+  let typing = 0;
+  $('act').addEventListener('input', () => {
+    clearTimeout(typing);
+    typing = setTimeout(() => { own.set = { u: false, r: false, t: false }; score($('act').value || $('act').placeholder); }, 220);
+  });
+
+  /* ---------- start ---------- */
+  const start = () => { pickSystem(SYSTEMS[0]); score($('act').placeholder); };
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(start);
+  addEventListener('resize', () => { update(); drawOwn(); });
+})();
+</script>
+</body>
+</html>

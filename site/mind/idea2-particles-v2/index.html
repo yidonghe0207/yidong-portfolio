@@ -1,0 +1,392 @@
+<!doctype html>
+<!-- Idea 2 · Terms that condense, v2. Each clause carries its own weight: stake × (1 − minded), from ../shared/minding.js.
+     Light clauses are already formed. Careful ones stay dust until read at reading pace; Heavy ones are denser dust, the reading
+     moves through them more slowly, and their gravest phrase is the last to form, settling brightest once the clause is read.
+     Accept weighs as much as the heaviest unread clause: read everything and it is already formed; skim, and it gathers only under a slow cursor.
+     Press W to show each clause's weight. Open in a browser (internet needed for Google Fonts). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mind · Condense</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/blue.css">
+<style>
+:root{
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background-color:var(--blue);color:var(--white);font-family:var(--f-ui);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(10,25,110,.45) 100%)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--white);outline-offset:3px}
+#dust{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2}
+
+.col{position:relative;z-index:1;width:min(640px, calc(100% - 40px));margin:0 auto;padding:20vh 0 42vh}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.02em}
+h1{margin:16px 0 64px;font-size:clamp(44px,7.4vw,84px);font-weight:600;letter-spacing:-.045em;line-height:1}
+.sec{padding:28px 0 32px;border-top:1px solid var(--hair-on-blue)}
+.sec h4{margin:0 0 12px;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.sec p{margin:0;font-size:16px;line-height:1.75;font-weight:450}
+
+/* the browser lays the text out; the grains show it */
+.gl .tx{color:transparent}
+
+.final{margin-top:72px;padding-top:44px;border-top:1px solid var(--hair-on-blue)}
+.accept{display:inline-flex;align-items:center;height:84px;padding:0 38px;border-radius:999px;border:1px solid transparent;background:transparent;
+  font-size:28px;font-weight:600;letter-spacing:-.025em;cursor:default;transition:border-color 1.2s ease, background .35s ease}
+.accept.formed{border-color:rgba(245,247,255,.85);cursor:pointer}
+.accept.formed:hover{background:rgba(245,247,255,.08)}
+.accept.done{background:var(--white);border-color:var(--white)}
+.gl .accept.done .tx{color:var(--blue)}
+@media (max-width:560px){ .accept{height:64px;padding:0 24px;font-size:21px} }
+</style>
+</head>
+<body>
+<canvas id="dust" aria-hidden="true"></canvas>
+<main class="col">
+  <div class="eyebrow tx">mind · Terms of Service · effective 1 December 2026</div>
+  <h1 class="tx">Terms of Service</h1>
+  <div id="terms"></div>
+  <div class="final">
+    <button class="accept" id="accept" disabled><span class="tx" id="acceptTx">Accept Terms and Conditions</span></button>
+  </div>
+</main>
+
+<script src="../shared/terms.js"></script>
+<script src="../shared/noise.glsl.js"></script>
+<script src="../shared/minding.js"></script>
+<script>
+(() => {
+  const M = window.Minding;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  document.getElementById('terms').innerHTML = MIND_TERMS.map((c, i) => `
+    <section class="sec" data-i="${i}"><h4 class="tx">${i + 1}. ${esc(c.t)}</h4><p class="tx">${mindMarkup(c.text)}</p></section>`).join('');
+
+  // film grain on the field, drawn once
+  (() => {
+    const n = document.createElement('canvas'); n.width = n.height = 180;
+    const g = n.getContext('2d'), img = g.createImageData(180, 180);
+    for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 20; }
+    g.putImageData(img, 0, 0);
+    document.body.style.backgroundImage = `url(${n.toDataURL()})`;
+  })();
+
+  /* ---------- the system: each clause weighs stake × (1 − minded) ---------- */
+  const secEls = [...document.querySelectorAll('.sec')];
+  const clauses = MIND_TERMS.map((t, i) => {
+    const s = M.stake(t.stake / 3), h = M.force(s);
+    return { i, s, h, hs: h * h, light: M.band(s) === 0, att: M.attention(), el: secEls[i], rows: [], glow: 0, w: s };
+  });
+  // Accept weighs as much as the heaviest clause still unread
+  let A = 1, Aw = clauses[0];
+  const heaviest = () => clauses.reduce((b, c) => (c.w > b.w ? c : b), clauses[0]);
+  clauses.forEach(c => M.tag(c.el, () => ({ s: c.s, m: c.att.m })));
+
+  const accept = document.getElementById('accept'), acceptTx = document.getElementById('acceptTx');
+  M.tag(accept, () => ({ s: Aw.s, m: Aw.att.m }));
+  let done = false;
+  accept.addEventListener('click', () => { if (!accept.classList.contains('formed')) return; done = true; accept.classList.add('done'); acceptTx.textContent = 'Accepted'; });
+
+  const cv = document.getElementById('dust');
+  const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+  if (!gl) { document.querySelectorAll('.tx').forEach(e => e.style.color = 'inherit'); accept.classList.add('formed'); accept.disabled = false; return; }
+  document.documentElement.classList.add('gl');
+
+  /* ---------- shaders ---------- */
+  const BINS = 64;
+  const vs = `
+  precision highp float;
+  attribute vec2 aHome; attribute float aLine; attribute float aLv; attribute float aSeed; attribute float aX;
+  uniform vec2 uRes; uniform float uScroll; uniform float uTime; uniform float uDpr; uniform float uN;
+  uniform sampler2D uState;
+  varying float vA;
+  ${GLSL_SNOISE}
+  float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+  void main(){
+    float u = (aLine + 0.5) / uN;
+    vec4 st = texture2D(uState, vec2(u, 0.25));     // row gathered, hidden, key phrase gathered, settled glow
+    vec4 sw = texture2D(uState, vec2(u, 0.75));     // live force of the clause, force of its stake squared
+    float hide = st.g, glow = st.a, hv = sw.r, hs = sw.g;
+    // the gravest phrase of a weighty row gathers last
+    float s = aLv > 2.5 ? st.b : st.r;
+    float k = 1.0 - s;
+    float r1 = h1(aSeed), r2 = h1(aSeed + 1.3), r3 = h1(aSeed + 2.7), r4 = h1(aSeed + 4.1), r5 = h1(aSeed + 5.9);
+    // dust rises off the letters like warm air; the heavier the clause still weighs, the slower and lower it hangs
+    float travel = fract(uTime * (0.028 + 0.045 * r1) * (1.0 - 0.5 * hv) + r2);
+    float len = (50.0 + 190.0 * r3 * r3) * (1.0 - 0.45 * hv);
+    float rise = pow(travel, 1.35) * len;
+    float sway = snoise(vec3(aHome.x * 0.004 + r4 * 3.0, (aHome.y - rise) * 0.007, uTime * 0.1));
+    float drift = snoise(vec3(aHome * 0.0025, uTime * 0.05 + 9.0));
+    vec2 off = vec2((r4 - 0.5) * (4.0 + 30.0 * travel) + sway * 26.0 * travel + drift * 10.0 * travel, -rise);
+    vec2 pos = aHome + off * pow(k, 1.15);
+    pos.y -= uScroll;
+    vec2 clip = pos / uRes * 2.0 - 1.0;
+    gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+    // what a phrase costs sets how bright it settles; once a weighty clause is read, its gravest phrase settles brightest
+    float lv = aLv < 0.0 ? 3.0 : aLv;
+    float bright = lv < 0.5 ? 0.8 : (lv < 1.5 ? 0.88 : (lv < 2.5 ? 0.96 : 1.0));
+    float key = (aLv > 2.5) ? 1.0 : 0.0;
+    bright += key * (0.3 * glow - 0.1 * hs);
+    float size = mix((0.9 + 1.1 * r5) * (1.0 - 0.45 * travel), 1.2 + 0.1 * lv + key * 0.45 * glow, s);
+    gl_PointSize = uDpr * size;
+    float dustA = 0.9 * pow(sin(3.14159 * travel), 0.6) * (0.5 + 0.5 * r4) * (0.75 + 0.25 * bright);
+    float grainA = bright * (0.82 + 0.18 * r1) * (0.92 + 0.08 * sin(uTime * 1.3 + aSeed * 40.0));
+    // extra grains thicken the dust of a heavy clause and thin out as its weight falls; they never settle
+    vA = mix(dustA, grainA, s) * (1.0 - hide) * mix(1.0, hv * k, aX);
+  }`;
+  const fs = `precision mediump float; varying float vA;
+  void main(){ if (vA < 0.01) discard; gl_FragColor = vec4(0.961, 0.969, 1.0, min(vA, 1.0)); }`;
+  function sh(type, src) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  const A_ = n => gl.getAttribLocation(prog, n), U = n => gl.getUniformLocation(prog, n);
+  const aHome = A_('aHome'), aLine = A_('aLine'), aLv = A_('aLv'), aSeed = A_('aSeed'), aX = A_('aX');
+  const uRes = U('uRes'), uScroll = U('uScroll'), uTime = U('uTime'), uDpr = U('uDpr'), uN = U('uN'), uState = U('uState');
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);   // grains add light, like sand catching it
+  const vbo = gl.createBuffer();
+  const stateTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, stateTex);
+  [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST));
+  [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE));
+
+  /* ---------- turn the laid-out text into grains ---------- */
+  let lines = [], rows = [], count = 0, NTEX = 1, state = null, finalGeom = null;
+  const bins = new Float32Array(BINS);
+  function build() {
+    const keep = lines.map(l => ({ c: l.c, ck: l.ck, read: l.read, hold: l.hold }));
+    const sy = scrollY, sx = scrollX;
+    const words = [];
+    lines = [];
+    clauses.forEach(c => (c.rows = []));
+    [...document.querySelectorAll('.tx')].forEach(el => {
+      const cs = getComputedStyle(el), isFinal = el === acceptTx;
+      const sec = el.closest('.sec'), cl = sec ? clauses[+sec.dataset.i] : null;
+      const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const byTop = new Map();
+      for (let node; (node = walker.nextNode());) {
+        const s = node.textContent, re = /\S+/g; let m;
+        while ((m = re.exec(s))) {
+          const r = document.createRange(); r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length);
+          const rect = r.getClientRects()[0]; if (!rect) continue;
+          const top = Math.round(rect.top + sy);
+          let li = byTop.get(top);
+          if (li === undefined) {
+            li = lines.length; byTop.set(top, li);
+            const light = !cl || cl.light, k = keep[li] || {};
+            // light text is already formed: it does not ask to be read slowly
+            const L = { top, bottom: top + rect.height, l: 1e9, r: -1e9, final: isFinal, cl, light,
+              c: light ? 1 : k.c || 0, ck: light ? 1 : k.ck || 0, read: !!k.read, hold: k.hold || 0, key: false };
+            lines.push(L); if (cl) cl.rows.push(L);
+          }
+          const L = lines[li]; L.l = Math.min(L.l, rect.left + sx); L.r = Math.max(L.r, rect.right + sx);
+          const k = node.parentElement && node.parentElement.closest('.k');
+          if (k && +k.dataset.lv === 3) L.key = true;
+          words.push({ text: m[0], x: rect.left + sx, y: rect.top + sy, h: rect.height, font, ls: cs.letterSpacing, li, final: isFinal, lv: k ? +k.dataset.lv : 0 });
+        }
+      }
+    });
+    if (!words.length) return;
+    rows = lines.filter(l => !l.final).sort((a, b) => a.top - b.top);
+    const minX = Math.floor(Math.min(...words.map(w => w.x))) - 4, minY = Math.floor(Math.min(...words.map(w => w.y))) - 4;
+    const maxX = Math.ceil(Math.max(...lines.map(l => l.r))) + 8, maxY = Math.ceil(Math.max(...words.map(w => w.y + w.h))) + 4;
+    const cw = Math.min(4096, maxX - minX), ch = maxY - minY;
+    const oc = document.createElement('canvas'); oc.width = cw; oc.height = ch;
+    const o = oc.getContext('2d', { willReadFrequently: true });
+    o.fillStyle = '#000'; o.textBaseline = 'alphabetic';
+    const rowLine = new Int32Array(ch).fill(-1);
+    // a second canvas marks where the consequential words are, and how consequential
+    const kc = document.createElement('canvas'); kc.width = cw; kc.height = ch;
+    const ko = kc.getContext('2d', { willReadFrequently: true }); ko.textBaseline = 'alphabetic';
+    for (const w of words) {
+      o.font = w.font; if ('letterSpacing' in o) o.letterSpacing = w.ls === 'normal' ? '0px' : w.ls;
+      const m = o.measureText(w.text);
+      const asc = m.fontBoundingBoxAscent || w.h * 0.8, desc = m.fontBoundingBoxDescent || w.h * 0.2;
+      const bx = w.x - minX, by = w.y - minY + (w.h - (asc + desc)) / 2 + asc;
+      o.fillText(w.text, bx, by);
+      if (w.lv) { ko.font = o.font; if ('letterSpacing' in ko) ko.letterSpacing = o.letterSpacing; ko.fillStyle = `rgb(${w.lv * 80},0,0)`; ko.fillText(w.text, bx, by); }
+      for (let y = Math.max(0, Math.floor(w.y - minY)); y < Math.min(ch, Math.ceil(w.y - minY + w.h)); y++) rowLine[y] = w.li;
+    }
+    const fl = lines.filter(l => l.final);
+    finalGeom = fl.length ? { l: Math.min(...fl.map(l => l.l)), r: Math.max(...fl.map(l => l.r)) } : null;
+    const data = o.getImageData(0, 0, cw, ch).data, kdata = ko.getImageData(0, 0, cw, ch).data, pts = [];
+    const R = Math.random;
+    for (let y = 0; y < ch; y++) {
+      const li = rowLine[y]; if (li < 0) continue;
+      const L = lines[li], h = L.cl ? L.cl.h : 0;
+      for (let x = 0; x < cw; x++) {
+        const i = (y * cw + x) * 4, a = data[i + 3];
+        const lv = kdata[i + 3] > 40 ? Math.round(kdata[i] / 80) : 0;
+        if (a < (lv ? 50 : 90)) continue;                       // consequential words keep more of their grain
+        const hx = x + minX + 0.5, hy = y + minY + 0.5;
+        if (L.final) {
+          const b = Math.min(BINS - 1, Math.max(0, Math.floor((hx - finalGeom.l) / (finalGeom.r - finalGeom.l) * BINS)));
+          pts.push(hx, hy, lines.length + b, -1, R() * 1000, 0);
+        } else {
+          pts.push(hx, hy, li, lv, R() * 1000, 0);
+          // and are denser: extra grains between the pixels, more the higher the stake
+          for (let e = 1; e < lv; e++) pts.push(hx + (R() - 0.5) * 0.9, hy + (R() - 0.5) * 0.9, li, lv, R() * 1000, 0);
+          // a heavy clause's dust is thicker than its letters
+          if (!L.light && R() < 0.9 * h) pts.push(hx + (R() - 0.5) * 1.4, hy + (R() - 0.5) * 1.4, li, lv, R() * 1000, 1);
+        }
+      }
+    }
+    count = pts.length / 6;
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STATIC_DRAW);
+    const S = 24;
+    gl.enableVertexAttribArray(aHome); gl.vertexAttribPointer(aHome, 2, gl.FLOAT, false, S, 0);
+    gl.enableVertexAttribArray(aLine); gl.vertexAttribPointer(aLine, 1, gl.FLOAT, false, S, 8);
+    gl.enableVertexAttribArray(aLv); gl.vertexAttribPointer(aLv, 1, gl.FLOAT, false, S, 12);
+    gl.enableVertexAttribArray(aSeed); gl.vertexAttribPointer(aSeed, 1, gl.FLOAT, false, S, 16);
+    gl.enableVertexAttribArray(aX); gl.vertexAttribPointer(aX, 1, gl.FLOAT, false, S, 20);
+    NTEX = lines.length + BINS;
+    state = new Uint8Array(NTEX * 2 * 4);
+  }
+
+  /* ---------- reading behaviour ---------- */
+  let px = -1e4, py = -1e4, pspeed = 0, lastMove = 0;
+  addEventListener('pointermove', e => {
+    const now = performance.now(), dt = Math.max(1, now - lastMove);
+    const v = Math.hypot(e.clientX - px, e.clientY - py) / dt * 1000;
+    pspeed = lastMove ? pspeed * 0.7 + Math.min(4000, v) * 0.3 : 0;
+    px = e.clientX; py = e.clientY; lastMove = now;
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { px = py = -1e4; });
+
+  const READ = 900;                         // px/s of scrolling: faster than this, the reading front does not move
+  const PACE = 260;                         // px/s: the fastest the reading front can travel through a weighty row
+  const GATHER = 0.75;                      // s: how long a read row takes to gather
+  const KEY = 1.2;                          // s: how much later the gravest phrase of a heavy row begins to gather
+  let front = -1;                           // page y the reading has reached
+  const SLOW = 380, RUSH = 1100, REACH = 90; // cursor
+  let W = 0, H = 0, dpr = 1, lastY = scrollY, sspeed = 0, formed = false;
+  function resize() {
+    dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); gl.viewport(0, 0, cv.width, cv.height);
+  }
+
+  // the reading front follows the eye (about 60% down the screen). Light rows and rows already read do not hold it;
+  // unread weighty rows hold it to reading pace, slower the more their clause is at stake.
+  function advance(y, dt) {
+    const want = y + H * 0.6, reading = sspeed < READ;
+    if (front < 0) front = rows.length ? rows[0].top : 0;
+    if (front < y) front = y;                // what was skimmed past stays dust
+    for (const L of rows) {                  // scrolled back up to it: the reading begins again there
+      if (L.top >= want) break;
+      if (!L.light && !L.read && L.bottom > y && L.bottom <= front) { front = Math.max(y, L.top); break; }
+    }
+    let budget = dt;
+    for (const L of rows) {
+      if (front >= want) break;
+      if (front >= L.bottom) continue;
+      if (front < L.top) front = Math.min(want, L.top);   // the space between rows is free
+      if (front >= want) break;
+      if (L.light || L.read) {
+        front = Math.min(want, L.bottom);
+        if (front >= L.bottom && reading) L.read = true;
+        continue;
+      }
+      if (!reading || budget <= 0) break;
+      const rate = PACE * (1 - 0.55 * L.cl.h);
+      const step = Math.min(L.bottom - front, want - front, rate * budget);
+      front += step; budget -= step / rate;
+      if (front >= L.bottom - 1e-3) L.read = true; else break;
+    }
+    if (front < want && budget > 0 && !rows.some(L => L.bottom > front)) front = want;
+  }
+
+  let last = performance.now(), t = 0;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!reduce) t += dt;
+    const y = scrollY;
+    sspeed = sspeed * 0.8 + (Math.abs(y - lastY) / Math.max(dt, 1e-3)) * 0.2; lastY = y;
+    if (now - lastMove > 120) pspeed *= Math.exp(-dt * 6);
+
+    advance(y, dt);
+    for (const L of rows) {
+      if (L.light || !L.read) continue;
+      const hs = L.cl.hs, dur = GATHER * (1 + 1.4 * hs);    // heavier rows gather more slowly
+      if (L.c < 1) L.c = Math.min(1, L.c + dt / dur);
+      // the gravest phrase starts to gather a moment after the rest of its row
+      if (!L.key) L.ck = L.c;
+      else if (L.ck < 1) { L.hold += dt; if (L.hold >= KEY * hs) L.ck = Math.min(1, L.ck + dt / dur); }
+    }
+    // minded: how much of the clause has gathered by reading (only rises); weight follows
+    for (const c of clauses) {
+      if (!c.rows.length) continue;
+      if (!c.light) c.att.set(c.rows.reduce((a, L) => a + Math.min(L.c, L.ck), 0) / c.rows.length);
+      else c.att.set(c.rows.filter(L => L.read).length / c.rows.length);
+      c.w = M.weight(c.s, c.att.m);
+      if (c.att.m >= 0.999 && c.glow < 1) c.glow = Math.min(1, c.glow + dt / 2.5);
+    }
+    Aw = heaviest(); A = Aw.w;
+
+    if (finalGeom && !formed) {
+      const fA = M.force(A), ease = (1 - fA) * (1 - fA);
+      const r = acceptTx.getBoundingClientRect();
+      const binW = (finalGeom.r - finalGeom.l) / BINS;
+      let sum = 0, low = 1;
+      if (M.band(A) === 0) {
+        // nothing heavy is left unread: it is already formed
+        for (let b = 0; b < BINS; b++) { bins[b] = Math.min(1, bins[b] + dt / 1.6); sum += bins[b]; low = Math.min(low, bins[b]); }
+      } else {
+        // otherwise it gathers under a slow cursor: faster and more forgiving the less weight remains
+        const lim = SLOW * (1 + 3 * ease), reach = REACH * (1 + (1 - fA)), rate = 0.7 * 1.6 * (0.45 + 1.8 * ease);
+        const inside = px > r.left - 50 && px < r.right + 50 && py > r.top - 50 && py < r.bottom + 50;
+        const slow = inside && pspeed < lim, rush = inside && fA > 0.5 && pspeed > RUSH;
+        for (let b = 0; b < BINS; b++) {
+          const bx = r.left + (b + 0.5) * binW, d = Math.abs(bx - px);
+          if (slow && d < reach) bins[b] = Math.min(1, bins[b] + dt * rate * (1 - d / reach) * Math.sqrt(1 - pspeed / lim));
+          else if (rush && d < reach * 1.4) bins[b] = Math.max(0, bins[b] - dt * 1.6);
+          sum += bins[b]; low = Math.min(low, bins[b]);
+        }
+      }
+      if (sum / BINS > 0.96 && low > 0.7) { formed = true; bins.fill(1); accept.disabled = false; accept.classList.add('formed'); }
+    }
+
+    const R1 = NTEX * 4;
+    for (let i = 0; i < lines.length; i++) {
+      const L = lines[i], c = L.cl;
+      state[i * 4] = L.c * 255; state[i * 4 + 1] = 0; state[i * 4 + 2] = L.ck * 255; state[i * 4 + 3] = c ? c.glow * c.hs * 255 : 0;
+      state[R1 + i * 4] = c && !L.light ? M.force(c.w) * 255 : 0; state[R1 + i * 4 + 1] = c ? c.hs * 255 : 0;
+    }
+    for (let b = 0; b < BINS; b++) { const i = lines.length + b; state[i * 4] = state[i * 4 + 2] = bins[b] * 255; state[i * 4 + 1] = done ? 255 : 0; }
+    gl.bindTexture(gl.TEXTURE_2D, stateTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, NTEX, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, state);
+
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(uRes, W, H); gl.uniform1f(uScroll, y); gl.uniform1f(uTime, t); gl.uniform1f(uDpr, dpr); gl.uniform1f(uN, NTEX);
+    gl.uniform1i(uState, 0);
+    gl.drawArrays(gl.POINTS, 0, count);
+    requestAnimationFrame(frame);
+  }
+
+  // read-only view of the live numbers, for checking the system from the console
+  window.__condense = () => ({ front, A, formed, count,
+    clauses: clauses.map(c => ({ i: c.i, s: +c.s.toFixed(2), m: +c.att.m.toFixed(3), w: +c.w.toFixed(3), glow: +c.glow.toFixed(2) })),
+    rows: rows.map(L => ({ top: L.top, bottom: L.bottom, i: L.cl ? L.cl.i : -1, key: L.key, read: L.read, c: +L.c.toFixed(3), ck: +L.ck.toFixed(3) })) });
+
+  let rt = 0;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { resize(); build(); }, 150); });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { resize(); build(); requestAnimationFrame(frame); });
+})();
+</script>
+</body>
+</html>

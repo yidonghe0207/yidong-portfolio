@@ -1,0 +1,369 @@
+<!doctype html>
+<!-- The minding algorithm · an interactive version of the stake model.
+     Weight = Stake × (1 − Minded). Every action sits on one bar from 0 to 1, in three bands.
+     Pick an action to see why it sits where it does: score its three questions, then raise Minded
+     and watch its weight slide back toward Light. Same look as the other MIND prototypes.
+     Open in a browser (internet needed for Google Fonts). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mind · The minding algorithm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/blue.css">
+<style>
+:root{
+  --paper:#FBFBFD;
+  --t1:var(--blue); --t2:rgba(30,75,226,.74); --t3:rgba(30,75,226,.46); --hair:rgba(30,75,226,.14);
+  --b1:rgba(30,75,226,.035); --b2:rgba(30,75,226,.09); --b3:rgba(30,75,226,.2);
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --settle:cubic-bezier(.22,.9,.24,1);
+  --slow:1.1s;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background-color:var(--paper);color:var(--t1);font-family:var(--f-ui);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+.wrap{width:min(1080px, calc(100% - 40px));margin:0 auto;padding:16vh 0 18vh}
+.eyebrow,.mono{font-family:var(--f-mono);font-size:12px;color:var(--t3);letter-spacing:.01em}
+h1{margin:16px 0 28px;font-size:clamp(44px,7.4vw,84px);font-weight:600;letter-spacing:-.045em;line-height:1}
+.lede{max-width:640px;margin:0;font-size:17px;line-height:1.7;color:var(--t2)}
+.lede sup a{color:var(--t3);text-decoration:none;font-family:var(--f-mono);font-size:11px}
+
+/* the equation, live */
+.eq{margin:72px 0 0;padding:28px 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:.35em;font-size:clamp(24px,3.4vw,40px);font-weight:500;letter-spacing:-.03em}
+.eq .term{display:inline-flex;flex-direction:column;gap:6px}
+.eq .term b{font-weight:600}
+.eq .term .mono{font-size:12px;letter-spacing:0}
+.eq .w b{color:var(--blue)}
+.eq .op{color:var(--t3);font-weight:400}
+
+/* the bar */
+.bar{margin:80px 0 0;padding:0 14px}
+.bands{display:grid;grid-template-columns:1fr 1fr 1fr;margin-bottom:14px}
+.bands div{display:flex;flex-direction:column;gap:4px}
+.bands b{font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--t3);transition:color .6s ease}
+.bands b.on{color:var(--t1)}
+.track{position:relative;height:44px}
+.zone{position:absolute;top:14px;height:16px}
+.zone:nth-child(1){left:0;width:33.333%;background:var(--b1)}
+.zone:nth-child(2){left:33.333%;width:33.334%;background:var(--b2)}
+.zone:nth-child(3){left:66.667%;width:33.333%;background:var(--b3)}
+.tick{position:absolute;top:36px;transform:translateX(-50%);font-family:var(--f-mono);font-size:11px;color:var(--t3)}
+.tick:first-of-type{transform:none}
+.tick.end{transform:translateX(-100%)}
+.dot{position:absolute;top:22px;width:var(--d);height:var(--d);margin:calc(var(--d) / -2) 0 0 calc(var(--d) / -2);border-radius:50%;
+  background:var(--blue);opacity:var(--o);border:0;padding:0;cursor:pointer;
+  transition:left var(--slow) var(--settle), width var(--slow) var(--settle), height var(--slow) var(--settle), margin var(--slow) var(--settle), opacity .6s ease}
+.dot.sel{opacity:1;box-shadow:0 0 0 6px var(--paper), 0 0 0 7px var(--blue)}
+.ring{position:absolute;top:22px;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:1.5px dashed var(--t3);pointer-events:none;
+  transition:left var(--slow) var(--settle), opacity .6s ease}
+.trail{position:absolute;top:21.5px;height:1px;background:var(--t3);pointer-events:none;transition:left var(--slow) var(--settle), width var(--slow) var(--settle), opacity .6s ease}
+.replaying .dot,.replaying .trail{transition:width var(--slow) var(--settle), height var(--slow) var(--settle), margin var(--slow) var(--settle), opacity .6s ease}
+.labels{position:relative;margin-top:22px;transition:height .6s var(--settle)}
+.lab{position:absolute;top:0;display:flex;flex-direction:column;gap:3px;padding:0;border:0;background:none;cursor:pointer;text-align:left;white-space:nowrap;
+  transition:left var(--slow) var(--settle), top var(--slow) var(--settle), color .5s ease;color:var(--t3)}
+.lab b{font-size:14px;font-weight:500;letter-spacing:-.01em}
+.lab .mono{font-size:11px}
+.lab.sel{color:var(--t1)}
+.lab.sel .mono{color:var(--t2)}
+.lab:hover{color:var(--t2)}
+.add{margin-top:20px;padding:0;border:0;background:none;cursor:pointer;font-size:14px;color:var(--t3)}
+.add:hover{color:var(--t1)}
+
+/* minded */
+.minded{margin:56px 0 0;display:grid;grid-template-columns:200px 1fr auto;gap:28px;align-items:center}
+.minded h3{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.minded h3 .mono{display:block;margin-top:6px;font-weight:400}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--hair)}
+input[type=range]::-moz-range-track{height:1px;background:var(--hair)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--blue)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--blue)}
+.replay{padding:0;border:0;background:none;cursor:pointer;font-size:14px;color:var(--t2);white-space:nowrap}
+.replay:hover{color:var(--t1)}
+
+/* the selected action */
+.panel{margin:88px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:64px;padding-top:28px;border-top:1px solid var(--hair)}
+.name{margin:0 0 6px;font-size:clamp(26px,3vw,34px);font-weight:600;letter-spacing:-.035em;line-height:1.1}
+.name input{width:100%;padding:0;border:0;border-bottom:1px solid var(--hair);background:none;font-weight:600;letter-spacing:-.035em;outline:none}
+.name input::placeholder{color:var(--t3)}
+.fact{margin:14px 0 6px;font-size:16px;line-height:1.7;color:var(--t2);max-width:440px}
+.src a{color:var(--t3)}
+.q{margin:30px 0 0}
+.q h4{display:flex;justify-content:space-between;margin:0 0 10px;font-size:14px;font-weight:600;letter-spacing:-.01em}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--hair)}
+.seg button{padding:10px 12px 0 0;border:0;background:none;cursor:pointer;text-align:left;font-size:13.5px;line-height:1.4;color:var(--t3);
+  border-top:2px solid transparent;margin-top:-1px;transition:color .5s ease, border-color .5s ease}
+.seg button .mono{display:block;margin-bottom:4px}
+.seg button[aria-pressed="true"]{color:var(--t1);border-top-color:var(--blue)}
+.seg button:hover{color:var(--t2)}
+.sum{margin-top:26px}
+
+.band{margin:0 0 8px;font-size:clamp(26px,3vw,34px);font-weight:600;letter-spacing:-.035em;line-height:1.1}
+.bandtx{margin:0;font-size:16px;line-height:1.7;color:var(--t2);max-width:440px}
+.forms{margin:30px 0 0;display:grid;gap:0}
+.form{display:grid;grid-template-columns:72px 1fr 92px;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--hair)}
+.form b{font-size:14px;font-weight:500}
+.form .v{text-align:right}
+.meter{position:relative;height:28px}
+.meter i{position:absolute;left:0;top:50%;display:block;background:var(--blue);transition:all var(--slow) var(--settle)}
+.m-push i{height:1px;width:var(--x)}
+.m-push i::after{content:"";position:absolute;right:-4px;top:-3.5px;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.m-time i{height:6px;margin-top:-3px;width:var(--x);opacity:.85}
+.m-line i{width:100%;height:var(--x);transform:translateY(-50%)}
+.m-gap i{height:20px;margin-top:-10px;width:30%}
+.m-gap i + i{left:calc(30% + var(--x))}
+.m-gap{overflow:hidden}
+.m-grain i{inset:2px 0;top:2px;width:100%;
+  background:radial-gradient(circle, var(--blue) 0 1.1px, transparent 1.6px) 0 0 / var(--x) var(--x);opacity:var(--o, .9)}
+
+/* rules */
+.rules{margin:96px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:40px;padding-top:28px;border-top:1px solid var(--hair)}
+.rules h5{margin:10px 0 8px;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.rules p{margin:0;font-size:14.5px;line-height:1.65;color:var(--t2)}
+.sources{margin:72px 0 0;padding-top:20px;border-top:1px solid var(--hair);display:grid;gap:6px}
+.sources a{color:var(--t3)}
+
+@media (max-width: 760px){
+  .panel,.rules{grid-template-columns:1fr;gap:44px}
+  .minded{grid-template-columns:1fr;gap:10px}
+  .bands b{font-size:13px}
+}
+@media (prefers-reduced-motion: reduce){ :root{--slow:0s} }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="eyebrow">mind · stake model</div>
+  <h1>The minding algorithm</h1>
+  <p class="lede">Platforms already weigh every action, for themselves. In 2018 Facebook’s feed ranking scored a like as 1 point and a significant comment as 30.<sup><a href="#s1">1</a></sup> On screen, every click still looks the same. The minding algorithm weighs each action for the person instead, and lets that weight show.</p>
+
+  <div class="eq" aria-live="polite">
+    <span class="term w"><b id="eqW">0.00</b><span class="mono">weight</span></span>
+    <span class="op">=</span>
+    <span class="term"><b id="eqS">0.00</b><span class="mono">stake</span></span>
+    <span class="op">× (1 −</span>
+    <span class="term"><b id="eqM">0.00</b><span class="mono">minded</span></span>
+    <span class="op">)</span>
+  </div>
+
+  <section class="bar" aria-label="Every action on one bar">
+    <div class="bands">
+      <div><b data-band="0">Light</b><span class="mono">W ≤ 1/3</span></div>
+      <div><b data-band="1">Careful</b><span class="mono">1/3 &lt; W ≤ 2/3</span></div>
+      <div><b data-band="2">Heavy</b><span class="mono">W &gt; 2/3</span></div>
+    </div>
+    <div class="track" id="track">
+      <div class="zone"></div><div class="zone"></div><div class="zone"></div>
+      <span class="tick" style="left:0">0</span><span class="tick" style="left:33.333%">1/3</span><span class="tick" style="left:66.667%">2/3</span><span class="tick end" style="left:100%">1</span>
+      <div class="trail" id="trail"></div>
+      <div class="ring" id="ring"></div>
+    </div>
+    <div class="labels" id="labels"></div>
+    <button class="add" id="add">+ Score your own action</button>
+  </section>
+
+  <section class="minded">
+    <h3>Minded<span class="mono">read · stayed · pressed on</span></h3>
+    <input type="range" id="minded" min="0" max="1" step="0.01" value="0" aria-label="Minded, from 0 to 1">
+    <button class="replay" id="replay">Read it through →</button>
+  </section>
+
+  <section class="panel">
+    <div>
+      <div class="mono">01 · stake</div>
+      <h2 class="name" id="name"></h2>
+      <p class="fact" id="fact"></p>
+      <div class="mono src" id="src"></div>
+      <div id="qs"></div>
+      <div class="mono sum" id="sum"></div>
+    </div>
+    <div>
+      <div class="mono">02 · what the interface does</div>
+      <h2 class="band" id="band"></h2>
+      <p class="bandtx" id="bandtx"></p>
+      <div class="forms" id="forms"></div>
+    </div>
+  </section>
+
+  <section class="rules">
+    <div><span class="mono">1</span><h5>Most clicks stay light.</h5><p>Below one third the interface does nothing, so attention is spent only where it counts.</p></div>
+    <div><span class="mono">2</span><h5>Weight falls as attention rises.</h5><p>Read the clause and the push lets go.</p></div>
+    <div><span class="mono">3</span><h5>Show why, not only that.</h5><p>When the interface pushes back, the consequence surfaces with it.</p></div>
+  </section>
+
+  <footer class="sources mono">
+    <span id="s1">1 · “Five points for anger, one for a like,” The Washington Post, Oct 26, 2021, on the WSJ Facebook Files. <a href="https://www.boston.com/news/technology/2021/10/26/five-points-for-anger-one-for-a-like-how-facebooks-formula-fostered-rage-and-misinformation/" target="_blank" rel="noopener">boston.com</a></span>
+    <span>Push and settle values are the ones used in III Push back; the other forms are to be wired to the same weight.</span>
+  </footer>
+</main>
+
+<script>
+const Q = [
+  { k:'u', q:'Undo', ask:'Can it be taken back?', opts:['One tap','With effort, or only partly','Never'] },
+  { k:'r', q:'Reach', ask:'Who does it touch?', opts:['Only me','People I chose','Strangers, companies, machines'] },
+  { k:'t', q:'Time', ask:'How long does it last?', opts:['A moment','Until I stop it','Indefinitely'] },
+];
+const BANDS = [
+  { n:'Light', tx:'Nothing changes. At most a short hold, to catch a slip.' },
+  { n:'Careful', tx:'The control resists gently. The words that matter rise to the surface.' },
+  { n:'Heavy', tx:'Strong resistance until you press on. The consequence shows before the push lets go.' },
+];
+const A = [
+  { id:'like', name:'Like a post', u:0, r:1, t:0, fact:'The poster sees it. Tap again to take it back.', src:[] },
+  { id:'repost', name:'Repost on Instagram', u:0, r:1, t:1, fact:'One tap puts the post in your followers’ feeds, with no confirmation. Tapping again undoes it; the risk is the slip.',
+    src:[['The Star, Dec 2025','https://www.thestar.com.my/tech/tech-news/2025/12/08/its-not-just-you-users-struggle-with-the-instagram-repost-button'],['Buffer','https://buffer.com/resources//repost-on-instagram/']] },
+  { id:'map', name:'Share location', short:'Share location', fact:'On Instagram Map, friends you choose see your last active location until you turn it off.', u:1, r:1, t:1,
+    src:[['Engadget, Aug 2025','https://www.engadget.com/social-media/adam-mosseri-says-people-are-confused-about-how-the-instagram-map-works-184736070.html']] },
+  { id:'cookies', name:'Accept all cookies', u:1, r:2, t:1, fact:'Partners track you across sites. You can change it later; what was collected stays.',
+    src:[['TechRadar','https://www.techradar.com/news/google-rolls-out-less-confusing-cookie-pop-ups-after-eu-intervention']] },
+  { id:'ai', name:'Allow AI training', u:2, r:2, t:2, fact:'On LinkedIn, opting out “does not affect training that has already taken place.”',
+    src:[['TechCrunch, Sep 2024','https://techcrunch.com/2024/09/18/linkedin-scraped-user-data-for-training-before-updating-its-terms-of-service']] },
+  { id:'terms', name:'Agree to Terms', u:2, r:2, t:2, fact:'Weighs as much as its heaviest unread clause, such as a “perpetual and irrevocable” license to what you post.',
+    src:[['A fictional clause written for the prototypes',null]] },
+];
+A.forEach(a => { a.m = 0; a.base = { u:a.u, r:a.r, t:a.t }; });
+
+const stake = a => (a.u + a.r + a.t) / 6;
+const weight = a => stake(a) * (1 - a.m);
+const bandOf = w => w <= 1/3 + 1e-9 ? 0 : w <= 2/3 + 1e-9 ? 1 : 2;
+const f2 = v => v.toFixed(2);
+
+const $ = id => document.getElementById(id);
+const track = $('track'), labels = $('labels');
+let sel = 'terms';
+const cur = () => A.find(a => a.id === sel);
+
+function ensureNodes(a){
+  if (a.dot) return;
+  a.dot = document.createElement('button'); a.dot.className = 'dot'; a.dot.setAttribute('aria-label', a.name);
+  a.dot.onclick = () => select(a.id); track.appendChild(a.dot);
+  a.lab = document.createElement('button'); a.lab.className = 'lab';
+  a.lab.innerHTML = '<b></b><span class="mono"></span>';
+  a.lab.onclick = () => select(a.id); labels.appendChild(a.lab);
+}
+
+function layout(){
+  const W = track.clientWidth;
+  // dots
+  A.forEach(a => {
+    ensureNodes(a);
+    const w = weight(a);
+    a.dot.style.left = (w * 100) + '%';
+    a.dot.style.setProperty('--d', (10 + w * 20) + 'px');
+    a.dot.style.setProperty('--o', (0.28 + 0.5 * w).toFixed(2));
+    a.dot.classList.toggle('sel', a.id === sel);
+    a.lab.querySelector('b').textContent = a.short || a.name || 'Your action';
+    a.lab.querySelector('.mono').textContent = 'W ' + f2(w);
+    a.lab.classList.toggle('sel', a.id === sel);
+  });
+  // labels: sorted by position, greedy rows so none overlap
+  const rows = [], ROW = 44, GAP = 18;
+  [...A].sort((x, y) => weight(x) - weight(y)).forEach(a => {
+    const lw = a.lab.offsetWidth, x = weight(a) * W;
+    const left = Math.max(0, Math.min(W - lw, x - lw / 2));
+    let r = rows.findIndex(end => left >= end + GAP);
+    if (r < 0) { r = rows.length; rows.push(0); }
+    rows[r] = left + lw;
+    a.lab.style.left = left + 'px'; a.lab.style.top = (r * ROW) + 'px';
+  });
+  labels.style.height = (rows.length * ROW) + 'px';
+  // origin ring and trail for the selected action: how far attention has carried it
+  const c = cur(), s = stake(c), w = weight(c);
+  $('ring').style.left = (s * 100) + '%';
+  $('ring').style.opacity = c.m > 0.005 ? 1 : 0;
+  $('trail').style.left = (w * 100) + '%';
+  $('trail').style.width = ((s - w) * 100) + '%';
+  $('trail').style.opacity = c.m > 0.005 ? 1 : 0;
+}
+
+function renderPanel(){
+  const c = cur(), s = stake(c), w = weight(c), b = bandOf(w);
+  $('eqW').textContent = f2(w); $('eqS').textContent = f2(s); $('eqM').textContent = f2(c.m);
+  document.querySelectorAll('.bands b').forEach(el => el.classList.toggle('on', +el.dataset.band === b));
+  $('band').textContent = BANDS[b].n; $('bandtx').textContent = BANDS[b].tx;
+  $('sum').textContent = `stake = (${c.u} + ${c.r} + ${c.t}) ÷ 6 = ${f2(s)}`;
+  $('minded').value = c.m;
+  renderForms(w);
+}
+
+function renderHead(){
+  const c = cur();
+  const nm = $('name');
+  if (c.custom) {
+    nm.innerHTML = '<input id="nameIn" placeholder="Name an action" maxlength="40">';
+    const inp = $('nameIn'); inp.value = c.name;
+    inp.oninput = () => { c.name = inp.value; c.short = inp.value; layout(); };
+  } else nm.textContent = c.name;
+  $('fact').textContent = c.fact;
+  $('src').innerHTML = c.src.map(([t, u]) => u ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t).join(' · ');
+  $('qs').innerHTML = Q.map(q => `<div class="q"><h4><span>${q.q} · ${q.ask}</span></h4><div class="seg" role="group" aria-label="${q.q}">` +
+    q.opts.map((o, i) => `<button data-k="${q.k}" data-v="${i}" aria-pressed="${c[q.k] === i}"><span class="mono">${i}</span>${o}</button>`).join('') + '</div></div>').join('');
+  $('qs').querySelectorAll('button').forEach(bt => bt.onclick = () => {
+    c[bt.dataset.k] = +bt.dataset.v;
+    bt.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === bt));
+    update();
+  });
+}
+
+const FORMS = [
+  { k:'push', n:'Push', cls:'m-push', val: f => f ? Math.round(78 * f) + ' px' : 'none', x: f => (f * 100) + '%' },
+  { k:'settle', n:'Settle', cls:'m-time', val: f => f ? (0.8 + 2.6 * f).toFixed(1) + ' s' : 'none', x: f => f ? ((0.8 + 2.6 * f) / 3.4 * 100) + '%' : '0%' },
+  { k:'hold', n:'Hold', cls:'m-time', val: (f, w) => w >= 0.25 ? (1.4 * w).toFixed(1) + ' s' : 'a tap', x: (f, w) => w >= 0.25 ? (w * 100) + '%' : '0%' },
+  { k:'line', n:'Line', cls:'m-line', val: f => Math.round(1 + 27 * f) + ' px', x: f => (1 + 27 * f) + 'px' },
+  { k:'gap', n:'Gap', cls:'m-gap', val: f => f ? Math.round(78 * f) + 'vh' : 'closed', x: f => (f * 40) + '%' },
+  { k:'grain', n:'Grain', cls:'m-grain', val: f => f ? (f > 0.8 ? 'dense' : 'gathering') : 'loose', x: f => (14 - 9 * f) + 'px' },
+];
+function renderForms(w){
+  const f = w > 1/3 + 1e-9 ? w : 0;   // rule 1: below one third, nothing
+  const box = $('forms');
+  if (!box.children.length) box.innerHTML = FORMS.map(m => `<div class="form"><b>${m.n}</b><div class="meter ${m.cls}" data-k="${m.k}"><i></i>${m.k === 'gap' ? '<i></i>' : ''}</div><span class="mono v" data-v="${m.k}"></span></div>`).join('');
+  FORMS.forEach(m => {
+    box.querySelector(`[data-k="${m.k}"]`).style.setProperty('--x', m.x(f, w));
+    box.querySelector(`[data-v="${m.k}"]`).textContent = m.val(f, w);
+  });
+  box.querySelector('[data-k="grain"]').style.setProperty('--o', (0.25 + 0.75 * f).toFixed(2));
+}
+
+function update(){ layout(); renderPanel(); }
+function select(id){ sel = id; renderHead(); update(); }
+
+$('minded').oninput = e => { stopReplay(); cur().m = +e.target.value; update(); };
+
+$('add').onclick = () => {
+  let c = A.find(a => a.custom);
+  if (!c) { c = { id:'custom', custom:true, name:'', u:1, r:1, t:1, m:0, fact:'Score it with the three questions and see where it lands.', src:[] }; A.push(c); }
+  select('custom');
+  setTimeout(() => $('nameIn') && $('nameIn').focus(), 50);
+};
+
+// read it through: Minded rises slowly from 0 to 1, and the weight slides back toward Light
+let raf = 0;
+function stopReplay(){ if (raf) cancelAnimationFrame(raf); raf = 0; document.body.classList.remove('replaying'); }
+$('replay').onclick = () => {
+  stopReplay();
+  const c = cur(); c.m = 0; update();
+  document.body.classList.add('replaying');
+  const t0 = performance.now(), DUR = 5200;
+  const step = now => {
+    const k = Math.min(1, (now - t0) / DUR);
+    c.m = Math.round((k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2) * 100) / 100;
+    update();
+    if (k < 1) raf = requestAnimationFrame(step); else stopReplay();
+  };
+  raf = requestAnimationFrame(step);
+};
+
+addEventListener('resize', layout);
+document.fonts && document.fonts.ready.then(layout);
+select(sel);
+</script>
+</body>
+</html>

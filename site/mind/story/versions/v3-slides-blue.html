@@ -1,0 +1,546 @@
+<!doctype html>
+<!-- MIND · the story (exhibition, 12/11). One argument per screen, told with motion and diagrams.
+     Chapters: Why · Evidence · Principles · How · Try. Each screen snaps; arrows, space, wheel or swipe move between them.
+     A screen's animation plays each time it is entered (class .on), so the story can loop at the table.
+     One colour, as in the pieces: cobalt on paper, paper on cobalt.
+     The cobalt screens are MIND speaking: they open onto the same flowing halftone field as the cover.
+     Layout: one grid for every screen. The statement sits top left; the diagram takes the space below it.
+     Opened inside the site (iframe) or on its own. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>mind · story</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/blue.css">
+<link rel="stylesheet" href="../../shared/halftone.css">
+<style>
+:root{
+  --paper:var(--white);          /* the pieces' paper, a breath of blue */
+  --ink:var(--blue);             /* one colour throughout, as in the pieces */
+  --ink2:rgba(30,75,226,.55);
+  --line:rgba(30,75,226,.16);
+  --fg:var(--ink); --fg2:var(--ink2); --hair:var(--line);
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --f-voice:"Instrument Serif", Georgia, serif;
+  --settle:cubic-bezier(.22,.9,.24,1);
+  --gut:max(20px, 6vw);
+  --top:clamp(92px, 15vh, 150px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--paper)}
+body{color:var(--fg);font-family:var(--f-ui);-webkit-font-smoothing:antialiased;overflow:hidden}
+a{color:inherit}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+em{font-family:var(--f-voice);font-style:italic;font-weight:400;letter-spacing:0}
+.mono{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.01em;color:var(--fg2)}
+
+/* the field behind the cobalt screens (same flow as the cover, at the index page's quiet level) */
+#field{position:fixed;inset:0;width:100%;height:100%;display:block;background:var(--blue)}
+
+/* ---------- the deck: one grid for every screen ---------- */
+#deck{position:relative;height:100%;height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+#deck::-webkit-scrollbar{display:none}
+.s{position:relative;height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;
+  display:grid;grid-template-rows:auto 1fr;gap:clamp(28px,5vh,56px);
+  padding:var(--top) var(--gut) clamp(64px,10vh,104px);background:var(--paper);color:var(--fg)}
+.s[data-tone="cobalt"]{background:transparent;color:var(--white);--fg:var(--white);--fg2:var(--on-blue);--hair:var(--hair-on-blue)}
+.s.solo{grid-template-rows:1fr;align-items:center}
+.h{margin:0;max-width:16em;font-weight:500;font-size:clamp(38px,5.4vw,84px);letter-spacing:-.045em;line-height:1;text-wrap:balance}
+.h em{letter-spacing:-.01em}
+.body{position:relative;min-height:0}
+
+/* words that arrive one by one: guided reading */
+.w{display:inline-block;opacity:0;filter:blur(8px);transform:translateY(.14em);
+  transition:opacity .8s var(--settle), filter .8s var(--settle), transform .8s var(--settle)}
+.on .w{opacity:1;filter:none;transform:none;transition-delay:calc(var(--d,0s) + var(--i) * var(--step,.1s))}
+/* things that arrive after the words */
+.later{opacity:0;transform:translateY(10px);transition:opacity 1s var(--settle), transform 1s var(--settle)}
+.on .later{opacity:1;transform:none;transition-delay:var(--d,0s)}
+
+/* ---------- the frame: chapters, progress, next ---------- */
+.top{position:fixed;z-index:10;left:0;right:0;top:0;display:flex;align-items:center;gap:26px;height:60px;padding:0 var(--gut);
+  color:var(--fg);pointer-events:none}
+.top > *{pointer-events:auto}
+body[data-tone="cobalt"] .top{--fg:var(--white);--fg2:var(--on-blue)}
+.mark{font-family:var(--f-voice);font-style:italic;font-size:26px;line-height:1;text-decoration:none;color:var(--fg);transition:color .6s ease}
+.chap{display:flex;gap:20px;list-style:none;margin:0;padding:0}
+.chap a{font-family:var(--f-mono);font-size:11.5px;text-decoration:none;color:var(--fg2);opacity:.75;transition:color .6s ease, opacity .6s ease}
+.chap a[aria-current="true"]{color:var(--fg);opacity:1}
+.top .sp{flex:1}
+.skip{font-family:var(--f-mono);font-size:11.5px;text-decoration:none;color:var(--fg2);transition:color .6s ease}
+.skip:hover{color:var(--fg)}
+.prog{position:fixed;z-index:11;left:0;top:0;height:2px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--blue);transition:transform .9s var(--settle), background-color .6s ease}
+body[data-tone="cobalt"] .prog{background:var(--white)}
+.next{position:fixed;z-index:10;right:var(--gut);bottom:max(22px, env(safe-area-inset-bottom));width:44px;height:44px;margin-right:-12px;border:0;background:none;cursor:pointer;color:var(--fg2);
+  display:grid;place-items:center;transition:opacity .6s ease, color .6s ease}
+body[data-tone="cobalt"] .next{color:var(--on-blue)}
+.next svg{animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(4px);opacity:1}}
+body.at-end .next{opacity:0;pointer-events:none}
+
+/* ---------- today's controls, drawn at a readable size (in the one blue) ---------- */
+.ctl{font-size:clamp(14px,1.2vw,18px);color:var(--ink);line-height:1.3}
+.pill{display:inline-flex;align-items:center;justify-content:center;height:2.6em;padding:0 1.15em;border-radius:999px;font-weight:550;white-space:nowrap;
+  background:var(--ink);color:#fff;transition:transform .2s ease}
+.pill.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.chk{display:inline-flex;align-items:center;gap:.7em;font-weight:500}
+.box{width:1.25em;height:1.25em;border-radius:.3em;box-shadow:inset 0 0 0 1.5px rgba(30,75,226,.45);display:grid;place-items:center;background:#fff;transition:background-color .25s ease, box-shadow .25s ease}
+.box svg{width:.75em;height:.75em;opacity:0;transition:opacity .25s ease}
+.pressed .box{background:var(--ink);box-shadow:none}
+.pressed .box svg{opacity:1}
+.setting{display:flex;align-items:center;gap:1.2em;max-width:19em;font-weight:500}
+.tog{flex:none;width:2.6em;height:1.5em;border-radius:999px;background:var(--ink);position:relative}
+.tog::after{content:"";position:absolute;top:.2em;right:.2em;width:1.1em;height:1.1em;border-radius:50%;background:#fff}
+.stack{display:grid;gap:.9em;justify-items:start}
+.amt{font-size:2em;font-weight:600;letter-spacing:-.03em;line-height:1}
+.amt small{font-size:.42em;font-weight:500;letter-spacing:0;color:var(--ink2);margin-left:.4em}
+.seg{display:flex;gap:.35em}
+.seg i{font-style:normal;padding:.55em .85em;border-radius:.6em;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2);font-size:.88em;white-space:nowrap}
+.seg i.sel{box-shadow:inset 0 0 0 1.5px var(--ink);color:var(--ink);font-weight:600}
+.post{display:grid;width:13.5em;border-radius:.9em;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--line)}
+.post .ht{height:6.4em}
+.post .icons{display:flex;gap:1em;padding:.7em .85em}
+.post svg,.ico{width:1.35em;height:1.35em;fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease}
+.t.pressed{transform:scale(.93)}
+svg.t.pressed{stroke-width:2.6}
+
+/* ---------- 01 · every day, we tap: a specimen sheet of six ordinary taps ---------- */
+.sheet{display:grid;grid-template-columns:repeat(3, minmax(0,1fr));grid-template-rows:repeat(2, minmax(0,1fr));height:100%;border-top:1px solid var(--hair)}
+.cell{position:relative;display:grid;grid-template-rows:auto 1fr;padding:16px 0 0;border-bottom:1px solid var(--hair)}
+.cell + .cell{padding-left:clamp(16px,2vw,28px)}
+.cell:nth-child(3n+1){padding-left:0}
+.cell:not(:nth-child(3n+1)){border-left:1px solid var(--hair)}
+.cell .ctl{align-self:center;justify-self:center}
+.cell .mono{transition:color .6s ease}
+.cell.done .mono{color:var(--ink)}
+.finger{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;pointer-events:none;z-index:2;
+  background:rgba(30,75,226,.14);box-shadow:0 0 0 1.5px rgba(30,75,226,.35);opacity:0;
+  transition:transform .6s var(--settle), opacity .5s ease}
+.finger.down{animation:press .34s ease}
+@keyframes press{50%{scale:.7}}
+
+/* ---------- 02 · every tap carries a stake: three rulers, one example each ---------- */
+.rows{display:grid;align-content:end;height:100%}
+.row{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1.25fr);align-items:baseline;gap:24px;padding:clamp(18px,3.2vh,34px) 0;border-top:1px solid var(--hair)}
+.row:last-child{border-bottom:1px solid var(--hair)}
+.row h3{margin:0;font-weight:500;font-size:clamp(28px,3.3vw,50px);letter-spacing:-.04em;line-height:1}
+.row .q{font-size:clamp(20px,1.9vw,28px);color:var(--ink2);line-height:1.1}
+.ex{display:grid;gap:12px;justify-items:start}
+.chip{display:inline-flex;align-items:center;gap:.6em;height:2.3em;padding:0 .95em 0 .7em;border-radius:999px;background:#fff;box-shadow:0 0 0 1px var(--line);font-size:13.5px;font-weight:550;color:var(--ink)}
+.chip .tog{font-size:.74em}
+.chip .ico{width:1.2em;height:1.2em}
+.cost{font-size:clamp(17px,1.45vw,21px);font-weight:450;letter-spacing:-.012em;line-height:1.3;color:var(--ink)}
+.row > *{opacity:0;transform:translateY(10px);transition:opacity 1s var(--settle), transform 1s var(--settle)}
+.on .row > *{opacity:1;transform:none;transition-delay:calc(.5s + var(--r) * .9s + var(--c) * .22s)}
+
+/* ---------- 03 · they weigh the same: a balance that never tips ---------- */
+.bal{position:relative;height:100%;display:grid;place-items:center}
+.rig{position:relative;width:min(980px,100%);height:clamp(190px,30vh,260px)}
+.beam{position:absolute;left:0;right:0;top:46%;height:1.5px;background:var(--white);transform-origin:50% 50%;transform:rotate(-3deg);transition:transform 2.6s var(--settle)}
+.on .beam{transform:rotate(0);transition-delay:1.5s}
+.fulcrum{position:absolute;left:50%;top:46%;width:0;height:0;margin:1px 0 0 -10px;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:18px solid var(--white)}
+.pan{position:absolute;bottom:100%;display:grid;justify-items:center;gap:18px;transform:translateX(-50%)}
+.pan.l{left:12%}.pan.r{left:88%}
+.pan .pill{height:52px;padding:0 24px;font-size:16px;gap:10px;background:transparent;color:var(--white);box-shadow:inset 0 0 0 1.5px var(--white);
+  opacity:0;transform:translateY(-40px);transition:opacity .8s var(--settle), transform 1.4s var(--settle)}
+.pan .pill svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.on .pan.l .pill{opacity:1;transform:none;transition-delay:.3s}
+.on .pan.r .pill{opacity:1;transform:none;transition-delay:.8s}
+.cap{position:absolute;top:calc(46% + 44px);width:min(330px,40%);font-size:clamp(18px,1.6vw,24px);font-weight:450;letter-spacing:-.02em;line-height:1.22;text-wrap:balance}
+.cap.l{left:12%;transform:translateX(-50%);text-align:center}
+.cap.r{left:88%;transform:translateX(-50%);text-align:center}
+.cap.l .w{--d:1.2s}.cap.r .w{--d:2.1s}
+
+/* ---------- 04 · how do we mind ---------- */
+.ask{margin:0;isolation:isolate;font-weight:500;font-size:clamp(40px,5.2vw,92px);letter-spacing:-.05em;line-height:1.06}
+.ask .l1{white-space:nowrap}
+.ask .l2{display:block;margin-top:.5em;white-space:nowrap}
+.mindw{position:relative;color:var(--blue);letter-spacing:-.01em;padding:0 .04em}
+.mindw::before{content:"";position:absolute;left:-.06em;right:-.06em;bottom:.1em;height:.44em;z-index:-1;
+  background:radial-gradient(circle, var(--blue) 0 1.6px, transparent 1.9px) 0 0 / 6px 6px;opacity:.38;
+  transform:scaleX(0);transform-origin:0 50%;transition:transform 1.6s var(--settle)}
+.on .mindw::before{transform:scaleX(1);transition-delay:.9s}
+/* the picker: one word in the slot, its neighbours faint above and below, like an alarm-clock wheel */
+.wheel{position:relative;display:inline-block;vertical-align:baseline;width:var(--ww,3em);height:1.06em;transition:width 1s var(--settle)}
+.wheel .win{position:absolute;left:0;right:-.3em;top:-.95em;bottom:-.95em;
+  -webkit-mask:linear-gradient(transparent, #000 40%, #000 60%, transparent);mask:linear-gradient(transparent, #000 40%, #000 60%, transparent)}
+.wheel span{position:absolute;left:0;top:.95em;line-height:1.06;white-space:nowrap;color:var(--blue);
+  font-family:var(--f-voice);font-style:italic;font-weight:400;letter-spacing:-.005em;transform-origin:0 50%;
+  transition:transform 1s var(--settle), opacity 1s var(--settle)}
+
+/* ---------- 05 · the word: senses gathered over time ---------- */
+.s.ety{grid-template-rows:auto auto;align-content:center;gap:clamp(48px,11vh,120px)}
+.word{margin:0;font-family:var(--f-voice);font-style:italic;font-weight:400;font-size:clamp(120px,19vw,300px);line-height:.8;letter-spacing:-.01em;color:var(--blue)}
+.tl{position:relative;display:grid;grid-template-columns:repeat(6, minmax(0,1fr));list-style:none;margin:0;padding:28px 0 0}
+.tl::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--hair)}
+.tl::after{content:"";position:absolute;left:0;top:0;height:1.5px;width:100%;margin-top:-.25px;background:var(--ink);transform:scaleX(0);transform-origin:0 50%;transition:transform 3s var(--settle)}
+.on .tl::after{transform:scaleX(1);transition-delay:.8s}
+.tl li{position:relative;display:grid;gap:8px;padding-right:16px}
+.tl li::before{content:"";position:absolute;left:0;top:-32px;width:9px;height:9px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.tl li.gap::before{background:var(--blue);box-shadow:none}
+.tl .sense{font-size:clamp(16px,1.45vw,21px);font-weight:450;letter-spacing:-.015em;line-height:1.25}
+.tl li.gap .sense{color:var(--blue)}
+.tl li{opacity:0;transform:translateY(8px);transition:opacity .9s var(--settle), transform .9s var(--settle)}
+.on .tl li{opacity:1;transform:none;transition-delay:calc(.9s + var(--k) * .45s)}
+
+/* ---------- 06 · the claim ---------- */
+.claim{margin:0;max-width:15em;font-weight:500;font-size:clamp(38px,5.6vw,92px);letter-spacing:-.05em;line-height:1.02;text-wrap:balance;--step:.15s}
+.claim em{letter-spacing:-.01em}
+
+/* ---------- placeholders for the chapters still to build ---------- */
+.todo .h{color:var(--ink2);opacity:.6}
+.todo .body{display:flex;align-items:end}
+
+@media (max-width:760px){
+  :root{--top:88px}
+  .s{padding:var(--top) 20px 72px;gap:22px}
+  .top{gap:16px;height:56px}
+  .chap li:not(.cur){display:none}
+  .h{font-size:clamp(34px,9.6vw,44px)}
+  .ctl{font-size:11px}
+  .sheet{grid-template-columns:repeat(2, minmax(0,1fr));grid-template-rows:repeat(3, minmax(0,1fr))}
+  .cell{padding:10px 0 0}
+  .cell:nth-child(n){padding-left:0;border-left:0}
+  .cell:nth-child(2n){padding-left:12px;border-left:1px solid var(--hair)}
+  .cell .mono{font-size:10px}
+  .seg i{padding:.5em .55em}
+  .post{width:12em}.post .ht{height:5.2em}
+  .setting{gap:.8em;max-width:14em}
+  .rows{align-content:center}
+  .row{grid-template-columns:1fr;gap:8px;padding:18px 0}
+  .row h3{font-size:30px}
+  .row .q{font-size:20px}
+  .ex{grid-auto-flow:column;justify-content:start;align-items:center;gap:10px}
+  .chip{font-size:11.5px}
+  .cost{font-size:15px}
+  .rig{height:250px}
+  .pan .pill{height:42px;padding:0 16px;font-size:13px}
+  .pan.l{left:20%}.pan.r{left:76%}
+  .cap{width:46%;font-size:15px}
+  .cap.l{left:20%}.cap.r{left:76%}
+  .ask{font-size:clamp(34px,10vw,46px)}
+  .ask .l1{white-space:normal}
+  .ask .l2{margin-top:.6em}
+  .word{font-size:34vw}
+  .tl{grid-template-columns:1fr;gap:14px;padding:0 0 0 24px}
+  .tl::before,.tl::after{left:4px;right:auto;top:4px;bottom:4px;width:1px;height:auto}
+  .tl::after{width:1.5px;transform:scaleY(0);transform-origin:50% 0}
+  .on .tl::after{transform:scaleY(1)}
+  .tl li{grid-template-columns:6.2em 1fr;align-items:baseline;gap:10px}
+  .tl li::before{left:-24px;top:5px}
+  .tl .sense{font-size:16px}
+  .claim{font-size:clamp(34px,9.6vw,46px)}
+}
+@media (prefers-reduced-motion: reduce){
+  *{transition-duration:.01s !important;transition-delay:0s !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+<div class="prog" id="prog" aria-hidden="true"></div>
+<header class="top">
+  <a class="mark" id="home" href="../../">mind</a>
+  <ul class="chap" id="chap"></ul>
+  <span class="sp"></span>
+  <a class="skip" href="#try" id="skip">Skip to try →</a>
+</header>
+
+<main id="deck">
+
+  <!-- Why · 01 · we tap -->
+  <section class="s" data-ch="Why" id="tap" aria-label="Every day, we tap">
+    <h1 class="h" data-words>Every day, we tap.</h1>
+    <div class="body">
+      <div class="sheet" id="taps">
+        <div class="cell"><span class="mono">terms of service</span>
+          <span class="ctl"><span class="chk t"><span class="box"><svg viewBox="0 0 10 10"><path d="M2 5.2l2 2L8 3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>I agree to the Terms</span></span></div>
+        <div class="cell"><span class="mono">cookies</span>
+          <span class="ctl"><span class="pill ghost">Manage</span>&ensp;<span class="pill t">Accept all</span></span></div>
+        <div class="cell" data-skip="1"><span class="mono">generative AI · on by default</span>
+          <span class="ctl"><span class="setting">Data for Generative AI Improvement <span class="tog t"></span></span></span></div>
+        <div class="cell"><span class="mono">pay in 4</span>
+          <span class="ctl stack"><span class="amt">$25.00<small>today</small></span><span class="pill t">Pay now</span></span></div>
+        <div class="cell"><span class="mono">live location</span>
+          <span class="ctl stack"><span class="seg"><i>15 min</i><i>1 hour</i><i class="sel">8 hours</i></span><span class="pill t">Share</span></span></div>
+        <div class="cell"><span class="mono">a friend’s post</span>
+          <span class="ctl"><span class="post">
+            <span class="ht fine"><span class="th"><img src="../../mind-v5/img/p15.jpg" alt=""></span></span>
+            <span class="icons">
+              <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+              <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg>
+              <svg viewBox="0 0 24 24" class="t"><path d="M7 7h10l-3-3M17 17H7l3 3M17 7v4M7 17v-4"/></svg>
+              <svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>
+            </span></span></span></div>
+        <div class="finger" id="finger" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Why · 02 · each tap carries a stake -->
+  <section class="s" data-ch="Why" aria-label="Every tap carries a stake">
+    <h1 class="h" data-words>Every tap carries a stake.</h1>
+    <div class="body rows">
+      <div class="row" style="--r:0">
+        <h3 style="--c:0">Undoability</h3><em class="q" style="--c:1">Can it be taken back?</em>
+        <div class="ex" style="--c:2"><span class="chip"><span class="tog"></span>AI training</span><span class="cost">Opting out does not undo past training.</span></div>
+      </div>
+      <div class="row" style="--r:1">
+        <h3 style="--c:0">Reach</h3><em class="q" style="--c:1">Who else does it touch?</em>
+        <div class="ex" style="--c:2"><span class="chip"><svg class="ico" viewBox="0 0 24 24"><path d="M7 7h10l-3-3M17 17H7l3 3M17 7v4M7 17v-4"/></svg>Repost</span><span class="cost">Every follower sees it.</span></div>
+      </div>
+      <div class="row" style="--r:2">
+        <h3 style="--c:0">Permanence</h3><em class="q" style="--c:1">How long does it last?</em>
+        <div class="ex" style="--c:2"><span class="chip"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>Share · 8 hours</span><span class="cost">Where you are, all evening.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Why · 03 · they weigh the same -->
+  <section class="s" data-ch="Why" data-tone="cobalt" aria-label="Interfaces make every action weigh the same">
+    <h1 class="h" data-words style="--d:3.4s">Interfaces make every action weigh the same.</h1>
+    <div class="body bal">
+      <div class="rig" aria-hidden="false">
+        <div class="beam">
+          <span class="pan l"><span class="pill"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Like</span></span>
+          <span class="pan r"><span class="pill">I agree</span></span>
+        </div>
+        <span class="fulcrum"></span>
+        <p class="cap l" data-words>One tap to like a photo.</p>
+        <p class="cap r" data-words>One tap to grant a worldwide license to everything you post.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Why · 04 · how do we mind -->
+  <section class="s solo" data-ch="Why" aria-label="How do we mind the consequences before we act?">
+    <p class="ask">
+      <span class="l1"><span data-words>How do we</span> <span class="w mindw" style="--i:3"><em>mind</em></span> <span data-words style="--d:.44s">the consequences</span></span>
+      <span class="l2"><span data-words style="--d:.8s">before we</span> <span class="wheel later" id="wheel" style="--d:1.2s"><span class="win"></span></span><span class="later" style="--d:1.2s">?</span></span>
+    </p>
+  </section>
+
+  <!-- Why · 05 · the word -->
+  <section class="s ety" data-ch="Why" aria-label="mind: senses gathered over time">
+    <p class="word later" style="--d:.1s">mind</p>
+    <ol class="tl">
+      <li style="--k:0"><span class="mono">Old English</span><span class="sense"><em>gemynd</em>, memory</span></li>
+      <li style="--k:1"><span class="mono">1550s</span><span class="sense">to heed</span></li>
+      <li style="--k:2"><span class="mono">c. 1600</span><span class="sense">to object: “do you mind?”</span></li>
+      <li style="--k:3"><span class="mono">1690s</span><span class="sense">to look after</span></li>
+      <li style="--k:4"><span class="mono">1737</span><span class="sense">“mind the step”</span></li>
+      <li style="--k:5" class="gap"><span class="mono">late 1960s</span><span class="sense">“Mind the Gap”</span></li>
+    </ol>
+  </section>
+
+  <!-- Why · 06 · the claim -->
+  <section class="s solo" data-ch="Why" data-tone="cobalt" aria-label="To mind is to give each action weight in proportion to what is at stake">
+    <p class="claim" data-words>To <em>mind</em> is to give each action <em>weight</em> in proportion to what is at <em>stake</em>.</p>
+  </section>
+
+  <!-- chapters still to build -->
+  <section class="s todo" data-ch="Evidence" aria-label="High stakes, one tap"><h2 class="h">High stakes, one tap.</h2><div class="body"><span class="mono">Evidence</span></div></section>
+  <section class="s todo" data-ch="Principles" aria-label="Careful, not scary"><h2 class="h">Careful, not scary.</h2><div class="body"><span class="mono">Principles</span></div></section>
+  <section class="s todo" data-ch="Principles" aria-label="Who decides what matters?"><h2 class="h">Who decides what matters?</h2><div class="body"><span class="mono">Principles</span></div></section>
+  <section class="s todo" data-ch="How" aria-label="The minding algorithm"><h2 class="h">weight = stake × (1 − minded)</h2><div class="body"><span class="mono">How</span></div></section>
+  <section class="s todo" data-ch="How" aria-label="Stake"><h2 class="h">Stake</h2><div class="body"><span class="mono">How</span></div></section>
+  <section class="s todo" data-ch="How" aria-label="Minded"><h2 class="h">The more you mind, the lighter it gets.</h2><div class="body"><span class="mono">How</span></div></section>
+  <section class="s todo" data-ch="How" aria-label="Each system weighs its own"><h2 class="h">Each system weighs its own.</h2><div class="body"><span class="mono">How</span></div></section>
+  <section class="s todo" data-ch="Try" id="try" aria-label="Try">
+    <h2 class="h"><a data-go="friction" href="../../#friction">Friction</a> · <a data-go="repost" href="../../#repost">Repost</a> · <a data-go="reading-line" href="../../#reading-line">Reading line</a> · <a data-go="condense" href="../../#condense">Condense</a></h2><div class="body"><span class="mono">Try</span></div></section>
+  <section class="s todo" data-ch="Try" aria-label="Name an action"><h2 class="h">Name an action.</h2><div class="body"><span class="mono">Try</span></div></section>
+</main>
+
+<button class="next" id="next" aria-label="Next"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l5 5 5-5"/></svg></button>
+
+<script src="../../shared/noise.glsl.js"></script>
+<script>
+(() => {
+  const inFrame = window.parent !== window;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const deck = document.getElementById('deck');
+  const slides = [...deck.querySelectorAll('.s')];
+  const CHAPTERS = ['Why', 'Evidence', 'Principles', 'How', 'Try'];
+
+  /* words that arrive one by one */
+  for (const el of document.querySelectorAll('[data-words]')) {
+    let i = 0;
+    const walk = node => {
+      for (const n of [...node.childNodes]) {
+        if (n.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          n.textContent.split(/(\s+)/).forEach(t => {
+            if (!t) return;
+            if (/^\s+$/.test(t)) frag.append(' ');
+            else { const s = document.createElement('span'); s.className = 'w'; s.style.setProperty('--i', i++); s.textContent = t; frag.append(s); }
+          });
+          n.replaceWith(frag);
+        } else if (n.nodeType === 1 && n.tagName === 'EM') { n.classList.add('w'); n.style.setProperty('--i', i++); }
+        else if (n.nodeType === 1) walk(n);
+      }
+    };
+    walk(el);
+  }
+
+  /* chapters */
+  const chap = document.getElementById('chap');
+  chap.innerHTML = CHAPTERS.map(c => `<li><a href="#" data-c="${c}">${c}</a></li>`).join('');
+  chap.addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); go(slides.findIndex(s => s.dataset.ch === a.dataset.c)); });
+
+  /* which screen is on */
+  let cur = -1;
+  const players = new Map();      // slide → { start, stop }
+  function setCurrent(i) {
+    if (i === cur || i < 0) return;
+    const prev = slides[cur]; cur = i; const s = slides[i];
+    if (prev) { prev.classList.remove('on'); players.get(prev)?.stop(); }
+    s.classList.add('on'); players.get(s)?.start();
+    document.body.dataset.tone = s.dataset.tone || 'paper';
+    document.body.classList.toggle('at-end', i === slides.length - 1);
+    document.getElementById('prog').style.transform = `scaleX(${(i + 1) / slides.length})`;
+    for (const li of chap.children) {
+      const on = li.firstChild.dataset.c === s.dataset.ch;
+      li.classList.toggle('cur', on); li.firstChild.setAttribute('aria-current', on);
+    }
+  }
+  const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting && e.intersectionRatio > 0.55) setCurrent(slides.indexOf(e.target)); }, { root: deck, threshold: [0.56] });
+  slides.forEach(s => io.observe(s));
+  function go(i) { i = Math.max(0, Math.min(slides.length - 1, i)); deck.scrollTo({ top: slides[i].offsetTop, behavior: reduce ? 'auto' : 'smooth' }); }
+  document.getElementById('next').addEventListener('click', () => go(cur + 1));
+  document.getElementById('skip').addEventListener('click', e => { e.preventDefault(); go(slides.findIndex(s => s.id === 'try')); });
+  function key(k) { if (['ArrowDown', 'PageDown', ' '].includes(k)) { go(cur + 1); return true; } if (['ArrowUp', 'PageUp'].includes(k)) { go(cur - 1); return true; } return false; }
+  addEventListener('keydown', e => { if (key(e.key)) e.preventDefault(); });
+  addEventListener('message', e => { if (e.source === window.parent && e.data && e.data.mind === 'key') key(e.data.key); });
+  /* links into the pieces: inside the site, ask it; on its own, just follow the link */
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-go]'); if (!a || !inFrame) return;
+    e.preventDefault(); window.parent.postMessage({ mind: 'go', id: a.dataset.go }, '*');
+  });
+  document.getElementById('home').addEventListener('click', e => {
+    if (inFrame) { e.preventDefault(); window.parent.postMessage({ mind: 'go', id: 'home' }, '*'); }
+  });
+
+  /* ---------- 01 · the taps: a finger moves through today's interfaces, quick and effortless ---------- */
+  (() => {
+    const slide = document.getElementById('tap'), stage = document.getElementById('taps'), finger = document.getElementById('finger');
+    const cells = [...stage.querySelectorAll('.cell')];
+    let timer = 0, k = 0, alive = false;
+    const wait = ms => new Promise(r => { timer = setTimeout(r, ms); });
+    function at(el) { const a = el.getBoundingClientRect(), b = stage.getBoundingClientRect(); return [a.left - b.left + a.width / 2, a.top - b.top + a.height / 2]; }
+    function reset() { cells.forEach(c => { c.classList.remove('done'); c.querySelectorAll('.t').forEach(x => x.classList.remove('pressed')); }); finger.style.opacity = 0; }
+    async function run() {
+      const me = ++k;
+      reset(); await wait(1600);
+      while (alive && me === k) {
+        for (const c of cells) {
+          if (!alive || me !== k) return;
+          const target = c.querySelector('.t');
+          const [x, y] = at(target);
+          finger.style.opacity = 1; finger.style.transform = `translate(${x}px, ${y}px)`;
+          await wait(620);
+          if (!alive || me !== k) return;
+          if (!c.dataset.skip) { finger.classList.remove('down'); void finger.offsetWidth; finger.classList.add('down'); target.classList.add('pressed'); }
+          c.classList.add('done');
+          await wait(c.dataset.skip ? 600 : 420);
+        }
+        finger.style.opacity = 0;
+        await wait(3600);
+        if (!alive || me !== k) return;
+        reset(); await wait(1000);
+      }
+    }
+    players.set(slide, {
+      start() { alive = true; if (reduce) { cells.forEach(c => { c.classList.add('done'); c.querySelectorAll('.t').forEach(x => x.classList.add('pressed')); }); return; } run(); },
+      stop() { alive = false; k++; clearTimeout(timer); reset(); },
+    });
+  })();
+
+  /* ---------- 04 · the wheel: before we … (an alarm-clock picker that keeps turning) ---------- */
+  (() => {
+    const wheel = document.getElementById('wheel'), win = wheel.firstElementChild, slide = wheel.closest('.s');
+    const WORDS = ['scroll', 'tap', 'accept', 'allow', 'pay', 'share', 'repost', 'agree', 'swipe', 'send'];
+    win.innerHTML = WORDS.map(w => `<span>${w}</span>`).join('');
+    const items = [...win.children];
+    let pos = 0, timer = 0;
+    function place() {
+      const n = items.length;
+      items.forEach((el, i) => {
+        let d = ((i - pos) % n + n) % n; if (d > n / 2) d -= n;          // nearest way round
+        const off = Math.abs(d) > 1;
+        el.style.transform = `translateY(${d * 0.82}em) scale(${d === 0 ? 1 : 0.62})`;
+        el.style.opacity = off ? 0 : (d === 0 ? 1 : 0.2);
+        el.style.transitionDuration = Math.abs(d) > 2 ? '0s' : '';
+      });
+      const fs = parseFloat(getComputedStyle(wheel).fontSize) || 1;
+      wheel.style.setProperty('--ww', (items[pos].offsetWidth / fs + 0.04).toFixed(3) + 'em');
+    }
+    place(); document.fonts && document.fonts.ready.then(place); addEventListener('resize', place);
+    players.set(slide, {
+      start() { clearInterval(timer); if (reduce) return; timer = setInterval(() => { pos = (pos + 1) % items.length; place(); }, 1700); },
+      stop() { clearInterval(timer); },
+    });
+  })();
+
+  /* ---------- the field behind the cobalt screens: the cover's flow, quiet, drawn only while a cobalt screen is in view ---------- */
+  (() => {
+    const cv = document.getElementById('field');
+    const gl = cv.getContext('webgl', { antialias: false, alpha: false });
+    if (!gl || !window.GLSL_SNOISE) return;
+    const fs = `
+    precision highp float;
+    uniform vec2 uSize; uniform float uDpr; uniform float uTime;
+    ${window.GLSL_SNOISE}
+    const vec3 BLUE = vec3(0.118, 0.294, 0.886);
+    const vec3 DOT = vec3(0.961, 0.969, 1.0);
+    float flow(vec2 c, float t){
+      vec2 q = c / 520.0;
+      vec2 w = vec2(snoise(vec3(q * 1.3, t)), snoise(vec3(q * 1.3 + 7.1, t)));
+      return snoise(vec3(q * 1.1 + w * 0.55, t * 1.4)) * 0.6 + snoise(vec3(q * 2.6 - w * 0.4, t * 1.9 + 3.0)) * 0.4;
+    }
+    void main(){
+      vec2 p = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
+      float C = 7.0;
+      vec2 id = floor(p / C), c = (id + 0.5) * C;
+      float v = smoothstep(-0.15, 0.85, flow(c, uTime * 0.045)) * 0.42;
+      float r = C * 0.58 * sqrt(v), aa = 0.7 / uDpr;
+      float cov = v < 0.02 ? 0.0 : 1.0 - smoothstep(r - aa, r + aa, length(p - c));
+      gl_FragColor = vec4(mix(BLUE, DOT, cov * 0.38), 1.0);
+    }`;
+    const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, mk(gl.VERTEX_SHADER, 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }'));
+    gl.attachShader(prog, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const uS = gl.getUniformLocation(prog, 'uSize'), uD = gl.getUniformLocation(prog, 'uDpr'), uT = gl.getUniformLocation(prog, 'uTime');
+    let W = 0, H = 0, dpr = 1, raf = 0, t = 40, last = performance.now();
+    const seen = new Set();
+    function resize() { dpr = Math.min(1.5, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); gl.viewport(0, 0, cv.width, cv.height); draw(last); }
+    function draw(now) {
+      raf = 0; const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      if (!reduce) t += dt;
+      gl.uniform2f(uS, W, H); gl.uniform1f(uD, dpr); gl.uniform1f(uT, t);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (seen.size && !reduce) raf = requestAnimationFrame(draw);
+    }
+    const watch = new IntersectionObserver(es => {
+      for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
+      if (seen.size && !raf) { last = performance.now(); raf = requestAnimationFrame(draw); }
+    }, { root: deck, threshold: 0 });
+    slides.filter(s => s.dataset.tone === 'cobalt').forEach(s => watch.observe(s));
+    addEventListener('resize', resize); resize();
+  })();
+
+  setCurrent(0);
+})();
+</script>
+</body>
+</html>

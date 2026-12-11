@@ -1,0 +1,510 @@
+<!doctype html>
+<!-- Mind your scroll · Reading line + Condense, merged (12/10). What you scroll past, you carry.
+     Plan: ../../research/merge-scroll-1210.md. reading-line/ and condense/ stay as they were.
+
+     The whole agreement is grain (Condense). One line is the reading front: above it the words have gathered, below it they are still dust.
+     The front follows the eye (60% down the screen) but never faster than its clause allows: paceOf(w) = 380 − 260w px/s.
+     Scroll faster and the line falls behind, rising up the screen. Once it reaches the top edge it is dragged forward:
+       rows the front reaches at its own pace   gather into words; key phrases form last, and larger the higher their level (1.2 / 1.6 / 2.3em)
+       rows it is dragged past                  stay dust. In a clause that is more than light (stake > 1/3) their key phrases come loose
+                                                and fall onto the line, which thickens by what that clause still weighs
+     Weight per clause: w = stake × (1 − minded) (../shared/minding.js). Minded grows while the eye sits in a reached clause at reading pace.
+     The line carries Σ w × (share of the clause's key grain on it); 60% of all the stakes it could carry is full thickness.
+     Scroll back to a skipped row and read it at pace (half a second on screen above the eye line): its phrases fly back from the line,
+     the row gathers, and the line thins. Mind can lighten what you carry.
+     Before Accept, the gap is as tall as the heaviest clause still on the line. Accept is always a plain click. Clicking it
+     drops the line, with its grain, under the words as an underline, and the gap closes. Scrolling is never held, slowed or blocked.
+     Two looks (?theme=cobalt, or the floating pill): blue grain on white, or white grain on cobalt. Under the line the words invert.
+     Press W to show each clause's weight. Open through a local server or in a browser (Google Fonts needs internet). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mind your scroll</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/blue.css">
+<script src="../shared/controls.js"></script>
+<script>
+  MindControls.define([{ id: 'theme', options: [['paper', 'White'], ['cobalt', 'Blue']], value: 'paper' }],
+    (id, v) => { if (id === 'theme' && window.__scrollTheme) window.__scrollTheme(v); });
+</script>
+<style>
+:root{
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --paper:#FBFBFD;
+  --field:var(--paper); --fg:var(--blue); --hair:rgba(30,75,226,.14);
+  --cobalt-layer:0; --paper-layer:1;
+  color-scheme: light;
+}
+:root[data-theme="cobalt"]{
+  --field:var(--blue); --fg:var(--white); --hair:var(--hair-on-blue);
+  --cobalt-layer:1; --paper-layer:0;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+html{background-color:var(--field);transition:background-color .5s ease}
+body{color:var(--fg);font-family:var(--f-ui);-webkit-font-smoothing:antialiased;background-image:var(--grain-paper, none)}
+[data-theme="cobalt"] body{background-image:var(--grain-cobalt, none)}
+body::before,body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;transition:opacity .5s ease}
+body::before{opacity:var(--cobalt-layer);background:radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(10,25,110,.45) 100%)}
+body::after{opacity:var(--paper-layer);background:radial-gradient(120% 90% at 50% 40%, transparent 60%, rgba(30,75,226,.05) 100%)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--fg);outline-offset:4px}
+#dust{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2}
+
+.col{position:relative;z-index:1;width:min(640px, calc(100% - 40px));margin:0 auto;padding:20vh 0 0}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.02em}
+h1{margin:16px 0 64px;font-size:clamp(44px,7.4vw,84px);font-weight:600;letter-spacing:-.045em;line-height:1}
+.sec{padding:28px 0 32px;border-top:1px solid var(--hair);transition:border-color .5s ease}
+.sec h4{margin:0 0 12px;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.sec p{margin:0;font-size:16px;line-height:1.75;font-weight:450}
+/* key phrases are laid out at the size they stand up to once read (Reading line's steps); as dust the size does not show */
+.k{line-height:1.2}
+.k[data-lv="1"]{font-size:1.2em;font-weight:550}
+.k[data-lv="2"]{font-size:1.6em;font-weight:620;letter-spacing:-.015em}
+.k[data-lv="3"]{font-size:2.3em;font-weight:700;letter-spacing:-.03em}
+
+/* the browser lays the text out; the grain shows it */
+.gl .tx{color:transparent}
+
+.gap{height:6vh}
+.end{position:relative;z-index:1;width:min(640px, calc(100% - 40px));margin:0 auto;padding:24px 0 40vh}
+.accept{display:block;max-width:100%;padding:0;border:0;background:none;cursor:pointer;text-align:left;
+  font-size:clamp(28px,4vw,42px);font-weight:600;letter-spacing:-.035em;line-height:1.15}
+.accept[aria-pressed="true"]{cursor:default}
+</style>
+</head>
+<body>
+<canvas id="dust" aria-hidden="true"></canvas>
+<main class="col">
+  <div class="eyebrow tx">mind · Terms of Service · effective 1 December 2026</div>
+  <h1 class="tx">Terms of Service</h1>
+  <div id="terms"></div>
+</main>
+<div class="gap" id="gap" aria-hidden="true"></div>
+<div class="end">
+  <button class="accept" id="accept" aria-pressed="false"><span class="tx" id="acceptTx">Accept Terms and Conditions</span></button>
+</div>
+
+<script src="../shared/terms.js"></script>
+<script src="../shared/noise.glsl.js"></script>
+<script src="../shared/minding.js"></script>
+<script>
+(() => {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';   // a reload starts at the top, not with everything skipped
+  scrollTo(0, 0);
+  const M = window.Minding;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const clamp = v => Math.max(0, Math.min(1, v));
+  document.getElementById('terms').innerHTML = MIND_TERMS.map((c, i) => `
+    <section class="sec" data-i="${i}"><h4 class="tx">${i + 1}. ${esc(c.t)}</h4><p class="tx">${mindMarkup(c.text)}</p></section>`).join('');
+
+  // film grain on the field, as in Condense
+  (() => {
+    const grain = (px) => {
+      const n = document.createElement('canvas'); n.width = n.height = 180;
+      const g = n.getContext('2d'), img = g.createImageData(180, 180);
+      for (let i = 0; i < img.data.length; i += 4) px(img.data, i, Math.random());
+      g.putImageData(img, 0, 0);
+      return `url(${n.toDataURL()})`;
+    };
+    const root = document.documentElement.style;
+    root.setProperty('--grain-cobalt', grain((d, i, r) => { d[i] = d[i + 1] = d[i + 2] = r * 255; d[i + 3] = 20; }));
+    root.setProperty('--grain-paper', grain((d, i, r) => { d[i] = 20; d[i + 1] = 40; d[i + 2] = 130; d[i + 3] = r * r * r * 11; }));
+  })();
+
+  /* ---------- the system: each clause weighs stake × (1 − minded) ---------- */
+  const secEls = [...document.querySelectorAll('.sec')];
+  const clauses = MIND_TERMS.map((t, i) => {
+    const plain = t.t + ' ' + t.text.replace(/\[\[\d:([^\]]+)\]\]/g, '$1');
+    const s = M.stake(t.stake / 3);
+    return { i, s, heavy: s > M.LIGHT + 1e-6, att: M.attention(M.readTime(plain)), el: secEls[i], w: s, top: 0, bottom: 0, kTotal: 0, carried: 0 };
+  });
+  clauses.forEach(c => M.tag(c.el, () => ({ s: c.s, m: c.att.m })));
+  const NORM = 0.6 * clauses.reduce((a, c) => a + (c.heavy ? c.s : 0), 0);   // carrying 60% of what could be carried: full thickness
+  let carriedTop = 0;                                                       // the heaviest clause still on the line
+
+  const accept = document.getElementById('accept'), acceptTx = document.getElementById('acceptTx');
+  const gapEl = document.getElementById('gap'), col = document.querySelector('.col');
+  M.tag(accept, () => ({ s: carriedTop, m: 0 }));
+  let accepted = false, closing = null, clickAt = 0;
+
+  const cv = document.getElementById('dust');
+  const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+  if (!gl) {
+    document.querySelectorAll('.tx').forEach(e => e.style.color = 'inherit');
+    accept.addEventListener('click', () => { accept.setAttribute('aria-pressed', 'true'); acceptTx.textContent = 'Terms accepted'; });
+    return;
+  }
+  document.documentElement.classList.add('gl');
+
+  /* ---------- shaders: the grain ---------- */
+  const vs = `
+  precision highp float;
+  attribute vec2 aHome; attribute float aLine; attribute float aLv; attribute float aSeed;
+  uniform vec2 uRes; uniform float uScroll; uniform float uTime; uniform float uDpr; uniform float uN;
+  uniform sampler2D uState; uniform float uPaper; uniform float uFade;
+  uniform float uLineTop; uniform float uLineTh; uniform float uShift; uniform float uFinalDy;
+  varying float vA; varying vec3 vC;
+  ${GLSL_SNOISE}
+  float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+  void main(){
+    float u = (aLine + 0.5) / uN;
+    vec4 st = texture2D(uState, vec2(u, 0.25));     // how far the row has gathered: body, key phrases of level 1, 2, 3
+    vec4 sw = texture2D(uState, vec2(u, 0.75));     // live weight of its clause; -; how far its key phrases have fallen onto the line
+    float wl = sw.r, fall = sw.b;
+    float isFinal = step(aLv, -0.5);
+    float extra = step(3.5, aLv);                    // dust-only grains: a heavier clause is a thicker cloud
+    float lvRaw = aLv - 4.0 * extra;
+    float s = st.r;
+    if (isFinal < 0.5 && extra < 0.5) s = lvRaw < 0.5 ? st.r : (lvRaw < 1.5 ? st.g : (lvRaw < 2.5 ? st.b : st.a));
+    float k = 1.0 - s;
+    float r1 = h1(aSeed), r2 = h1(aSeed + 1.3), r3 = h1(aSeed + 2.7), r4 = h1(aSeed + 4.1), r5 = h1(aSeed + 5.9);
+    // dust rises off the letters like warm air; the heavier the clause, the farther it lifts
+    float agit = 0.6 + 0.9 * wl, reach = 0.65 + 0.8 * wl;
+    float travel = fract(uTime * (0.028 + 0.045 * r1) + r2);
+    float len = (50.0 + 190.0 * r3 * r3) * reach;
+    float rise = pow(travel, 1.35) * len;
+    float sway = snoise(vec3(aHome.x * 0.004 + r4 * 3.0, (aHome.y - rise) * 0.007, uTime * 0.1));
+    float drift = snoise(vec3(aHome * 0.0025, uTime * 0.05 + 9.0));
+    vec2 off = vec2(((r4 - 0.5) * (4.0 + 30.0 * travel) + sway * 26.0 * travel) * agit + drift * 10.0 * travel, -rise);
+    vec2 pos = aHome + off * pow(k, 1.15);
+    pos.y += isFinal * uFinalDy - uScroll + (1.0 - isFinal) * uShift;
+    // skipped: a key phrase comes loose grain by grain, falls onto the line and rides it; read back, it flies home
+    float canFall = (1.0 - isFinal) * (1.0 - extra) * step(0.5, lvRaw);
+    float fp = canFall * smoothstep(0.0, 1.0, clamp(fall * 1.6 - r2 * 0.6, 0.0, 1.0));
+    vec2 onLine = vec2(aHome.x + snoise(vec3(aSeed * 0.013, uTime * 0.12, 3.0)) * 6.0, uLineTop + (0.1 + 0.8 * r3) * max(uLineTh, 1.0));
+    pos = mix(pos, onLine, fp);
+    pos.x += sin(fp * 3.14159) * (r4 - 0.5) * 48.0;
+    vec2 clip = pos / uRes * 2.0 - 1.0;
+    gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+    // consequential words settle larger and deeper, more so in a heavier clause
+    float lv = isFinal > 0.5 ? 0.0 : lvRaw;
+    float bright = isFinal > 0.5 ? 1.0 : 0.8 + (lv / 3.0) * (0.06 + 0.2 * wl);
+    float settled = isFinal > 0.5 ? 1.5 : 1.2 + lv * (0.03 + 0.12 * wl);
+    float size = mix((0.9 + 1.1 * r5) * (1.0 - 0.45 * travel), settled, s);
+    gl_PointSize = uDpr * mix(size, 1.5, fp);
+    float dustA = 0.9 * pow(sin(3.14159 * travel), 0.6) * (0.5 + 0.5 * r4) * (0.75 + 0.25 * bright) * (0.8 + 0.35 * wl);
+    float grainA = bright * (0.82 + 0.18 * r1) * (0.92 + 0.08 * sin(uTime * 1.3 + aSeed * 40.0));
+    vA = extra > 0.5 ? dustA * wl * k : mix(dustA, grainA, s);
+    float vK = s * (lv / 3.0) * (0.45 + 0.55 * wl);
+    float inkA = extra > 0.5 ? 0.62 * vA : mix(0.62 * dustA, min(1.0, grainA * (1.3 + 0.2 * vK)), s);
+    vA = mix(vA, inkA, uPaper);
+    vA = mix(vA, 0.95, fp);
+    vec3 ink = mix(vec3(0.118, 0.294, 0.886), vec3(0.067, 0.188, 0.659), vK);   // #1E4BE2, deepening toward #1130A8
+    vec3 light = vec3(0.961, 0.969, 1.0);
+    vec3 inv = mix(vec3(0.118, 0.294, 0.886), vec3(0.984, 0.984, 0.992), uPaper);   // under the line the words turn to the page colour
+    float inBand = step(uLineTop, pos.y) * step(pos.y, uLineTop + uLineTh) * step(fp, 0.5);
+    vC = mix(mix(light, ink, uPaper), inv, inBand);
+    vA *= uFade;
+  }`;
+  const fs = `precision mediump float; varying float vA; varying vec3 vC;
+  void main(){ if (vA < 0.01) discard; gl_FragColor = vec4(vC, vA); }`;
+  // the line: a band of grain, full width, as thick as what it carries
+  const bvs = `
+  precision highp float;
+  attribute vec2 aC; uniform vec2 uRes; uniform float uTop; uniform float uTh;
+  varying vec2 vP;
+  void main(){
+    vec2 p = vec2(aC.x * uRes.x, uTop + aC.y * uTh);
+    vP = vec2(p.x, aC.y * uTh);
+    vec2 clip = p / uRes * 2.0 - 1.0;
+    gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+  }`;
+  const bfs = `
+  precision highp float;
+  varying vec2 vP; uniform float uDense; uniform float uPaper; uniform float uFade;
+  float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  void main(){
+    float a = step(h(floor(vP)), uDense);
+    vec3 c = mix(vec3(0.961, 0.969, 1.0), vec3(0.118, 0.294, 0.886), uPaper);
+    gl_FragColor = vec4(c, a * uFade);
+  }`;
+  function sh(type, src) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  function program(v, f) {
+    const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const U = {}, A = {};
+    for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; U[n] = gl.getUniformLocation(p, n); }
+    for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); i++) { const n = gl.getActiveAttrib(p, i).name; A[n] = gl.getAttribLocation(p, n); }
+    return { p, U, A };
+  }
+  const P = program(vs, fs), B = program(bvs, bfs);
+  const maxAttr = gl.getParameter(gl.MAX_VERTEX_ATTRIBS);
+  function useAttribs(list) {   // list: [location, size, stride, offset]
+    for (let i = 0; i < maxAttr; i++) gl.disableVertexAttribArray(i);
+    for (const [loc, size, stride, off] of list) if (loc >= 0) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, off); }
+  }
+  gl.enable(gl.BLEND);
+  let theme = MindControls.get('theme') || 'paper', shown = theme, fade = 1;
+  function look() {
+    // grain lays ink (or light) over the page; straight alpha, cleared to the grain colour so edges never darken
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    if (shown === 'paper') gl.clearColor(0.118, 0.294, 0.886, 0); else gl.clearColor(0.961, 0.969, 1.0, 0);
+  }
+  look();
+  window.__scrollTheme = v => { theme = v; };
+  const vbo = gl.createBuffer(), bandBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, bandBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1]), gl.STATIC_DRAW);
+  const stateTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, stateTex);
+  [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST));
+  [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE));
+
+  /* ---------- turn the laid-out text into grain, row by row ---------- */
+  let lines = [], count = 0, NTEX = 1, state = null, gapPx = 0, gapBuilt = 0;
+  const fresh = () => ({ reached: false, skipped: false, R: 0, T: 0, Tk: 0, c: 0, k: [0, 0, 0, 0], f: 0 });
+  function build() {
+    const keep = lines.map(l => l.st);
+    const sy = scrollY, sx = scrollX;
+    const words = [];
+    lines = [];
+    clauses.forEach(c => { const r = c.el.getBoundingClientRect(); c.top = r.top + sy; c.bottom = r.bottom + sy; c.kTotal = 0; });
+    for (const el of document.querySelectorAll('.tx')) {
+      const cs = getComputedStyle(el), isFinal = el === acceptTx;
+      const sec = el.closest('.sec'), ci = sec ? +sec.dataset.i : -1;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let row = null, prevRight = -1e9;
+      for (let node; (node = walker.nextNode());) {
+        const host = node.parentElement, hs = getComputedStyle(host);
+        const font = `${hs.fontStyle} ${hs.fontWeight} ${hs.fontSize} ${hs.fontFamily}`;
+        const k = host.closest('.k'), lv = k ? +k.dataset.lv : 0;
+        const s = node.textContent, re = /\S+/g; let m;
+        while ((m = re.exec(s))) {
+          const r = document.createRange(); r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length);
+          const rect = r.getClientRects()[0]; if (!rect) continue;
+          // a word that starts left of the one before it has wrapped: a new row. Big phrases on the same row stay in it.
+          if (!row || rect.left < prevRight - 2) {
+            row = { top: rect.top + sy, bottom: rect.bottom + sy, st: null, final: isFinal, ci, kcount: 0 };
+            row.st = keep[lines.length] || fresh();
+            lines.push(row);
+          }
+          row.top = Math.min(row.top, rect.top + sy); row.bottom = Math.max(row.bottom, rect.bottom + sy);
+          prevRight = rect.right;
+          words.push({ text: m[0], x: rect.left + sx, y: rect.top + sy, w: rect.width, h: rect.height, font, ls: hs.letterSpacing, li: lines.length - 1, final: isFinal, lv });
+        }
+      }
+    }
+    if (!words.length) return;
+    const minX = Math.floor(Math.min(...words.map(w => w.x))) - 6, minY = Math.floor(Math.min(...words.map(w => w.y))) - 6;
+    const maxX = Math.ceil(Math.max(...words.map(w => w.x + w.w))) + 10, maxY = Math.ceil(Math.max(...words.map(w => w.y + w.h))) + 6;
+    const cw = Math.min(4096, maxX - minX), ch = maxY - minY;
+    const oc = document.createElement('canvas'); oc.width = cw; oc.height = ch;
+    const o = oc.getContext('2d', { willReadFrequently: true });
+    o.fillStyle = '#000'; o.textBaseline = 'alphabetic';
+    const owner = new Int16Array(cw * ch).fill(-1);   // which word each pixel belongs to
+    words.forEach((w, wi) => {
+      o.font = w.font; if ('letterSpacing' in o) o.letterSpacing = w.ls === 'normal' ? '0px' : w.ls;
+      const mt = o.measureText(w.text);
+      const asc = mt.fontBoundingBoxAscent || w.h * 0.8, desc = mt.fontBoundingBoxDescent || w.h * 0.2;
+      o.fillText(w.text, w.x - minX, w.y - minY + (w.h - (asc + desc)) / 2 + asc);
+      const x0 = Math.max(0, Math.floor(w.x - minX) - 2), x1 = Math.min(cw, Math.ceil(w.x + w.w - minX) + 3);
+      const y0 = Math.max(0, Math.floor(w.y - minY) - 3), y1 = Math.min(ch, Math.ceil(w.y + w.h - minY) + 3);
+      for (let y = y0; y < y1; y++) for (let x = x0, i = y * cw + x0; x < x1; x++, i++) if (owner[i] < 0) owner[i] = wi;
+    });
+    const data = o.getImageData(0, 0, cw, ch).data, pts = [];
+    for (let y = 0, i = 0; y < ch; y++) {
+      for (let x = 0; x < cw; x++, i++) {
+        const wi = owner[i]; if (wi < 0) continue;
+        const w = words[wi], a = data[i * 4 + 3];
+        if (a < (w.lv ? 50 : 90)) continue;
+        const L = lines[w.li], hx = x + minX + 0.5, hy = y + minY + 0.5;
+        if (w.final) { pts.push(hx, hy, w.li, -1, Math.random() * 1000); continue; }
+        pts.push(hx, hy, w.li, w.lv, Math.random() * 1000);
+        if (w.lv) L.kcount++;
+        if (w.lv === 3) { pts.push(hx + (Math.random() - 0.5) * 0.9, hy + (Math.random() - 0.5) * 0.9, w.li, 3, Math.random() * 1000); L.kcount++; }
+        const pExtra = L.ci >= 0 ? 0.75 * clauses[L.ci].s : 0;   // extra dust, by stake
+        if (Math.random() < pExtra) pts.push(hx + (Math.random() - 0.5) * 0.9, hy + (Math.random() - 0.5) * 0.9, w.li, w.lv + 4, Math.random() * 1000);
+      }
+    }
+    for (const L of lines) if (L.ci >= 0) clauses[L.ci].kTotal += L.kcount;
+    count = pts.length / 5;
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STATIC_DRAW);
+    NTEX = lines.length;
+    state = new Uint8Array(NTEX * 2 * 4);
+    gapBuilt = gapPx;
+  }
+
+  /* ---------- the weight → form mapping, continuous in live w (from Condense) ---------- */
+  const paceOf = w => 380 - 260 * w;               // px/s: the fastest the line moves through this clause
+  const readOf = w => 1300 - 850 * w;              // px/s of scrolling that still counts as reading
+  const durOf = w => 0.45 + 1.6 * w;               // s: how long a reached row takes to gather
+  const ease = (x, w) => Math.pow(clamp(x), 1 + 0.8 * w);
+  const keyDelay = (lv, w) => (lv / 3) * w * 2.6;  // s after the row: heavier phrases in heavier clauses form last
+  const keyDur = w => durOf(w) * (1 + 0.5 * w);
+  const ease3 = p => p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+  const wOf = L => (L.ci >= 0 ? clauses[L.ci].w : 0);
+
+  const THIN = 1, GAP_MAX = 0.78, GAP_MIN = 0.06;
+  let front = -1, lineTop = 0, th = THIN, gapGoal = GAP_MIN, gapVh = GAP_MIN, gapV = 0;
+  let W = 0, H = 0, dpr = 1, lastY = 0, sspeed = 0, freeze = false, shift = 0;
+  function resize() {
+    dpr = Math.min(1.25, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); gl.viewport(0, 0, cv.width, cv.height);
+    gapPx = gapVh * H;
+  }
+  function setGap(vh) { gapVh = vh; gapPx = vh * H; gapEl.style.height = gapPx.toFixed(2) + 'px'; }
+
+  accept.addEventListener('click', () => {
+    if (accepted) return;
+    accepted = true;
+    accept.setAttribute('aria-pressed', 'true');
+    acceptTx.textContent = 'Terms accepted';
+    document.documentElement.style.overflowAnchor = 'none';   // the page keeps the words in place while the gap closes
+    build();
+    for (const L of lines) if (L.final) Object.assign(L.st, { T: 9, c: 1 });
+    clickAt = last;
+    closing = { from: lineTop, G: gapPx };
+  });
+
+  let last = performance.now(), t = 0, fps = 0;
+  function frame(now) { tick(now); requestAnimationFrame(frame); }
+  function tick(now) {
+    if (now <= last) return;                      // a frame from the past (only when frames are also stepped by hand)
+    const rdt = (now - last) / 1000, dt = Math.min(0.05, rdt), rdtc = Math.min(0.1, rdt); last = now;
+    fps = fps ? fps * 0.95 + (1 / Math.max(rdt, 1e-3)) * 0.05 : 60;
+    if (!reduce) t += dt;
+    const y = scrollY;
+    sspeed = sspeed * 0.8 + (Math.abs(y - lastY) / Math.max(dt, 1e-3)) * 0.2; lastY = y;
+    const small = W < 600, TOP = small ? 44 : 60, THICK = small ? 26 : 36;
+    const want = y + H * 0.6;
+    const ar = acceptTx.getBoundingClientRect();
+
+    if (!freeze && !accepted) {
+      // minded: time with the eye line in a reached clause, at that clause's reading pace
+      for (const c of clauses) {
+        if (front > c.top && want > c.top && want < c.bottom + H * 0.25 && sspeed < readOf(c.w)) c.att.add(dt);
+        c.w = M.weight(c.s, c.att.m);
+      }
+      // the line follows the eye at the pace its clause allows; left behind at the top edge, it is dragged
+      const cap = ar.top + y - 24 - th;               // the line stops just above the words that accept
+      if (front < 0) front = Math.min(want, (lines[0] ? lines[0].bottom : 0) + 1);
+      const next = lines.find(L => !L.final && !L.st.reached && !L.st.skipped);
+      const wf = next ? wOf(next) : 0;
+      let natural = want > front ? Math.min(want, front + paceOf(wf) * dt) : front;
+      natural = Math.min(natural, cap);
+      front = Math.max(front, Math.min(cap, Math.max(natural, y + TOP)));
+
+      for (const L of lines) {
+        const S = L.st;
+        if (L.final) {                                // Accept is always there: it gathers as soon as it is on screen
+          if (L.top + gapPx - gapBuilt - y < H) S.T += dt;
+          S.c = Math.max(S.c, ease(S.T / 0.9, 0));
+          continue;
+        }
+        if (!S.reached && !S.skipped && L.bottom <= front) { if (L.bottom <= natural + 0.5) S.reached = true; else S.skipped = true; }
+        const w = wOf(L), heavy = L.ci >= 0 && clauses[L.ci].heavy;
+        if (S.skipped) {
+          // read back: half a second on screen above the eye line, at this clause's reading pace
+          const mid = (L.top + L.bottom) / 2 - y;
+          if (mid > H * 0.05 && mid < H * 0.62 && sspeed < readOf(w)) S.R += dt;
+          if (S.R > 0.5) { S.skipped = false; S.reached = true; S.T = 0; S.Tk = 0; }
+        }
+        if (S.skipped) { if (heavy) S.f = reduce ? 1 : Math.min(1, S.f + dt / 0.9); continue; }
+        S.f = reduce ? 0 : Math.max(0, S.f - dt / 1.2);
+        if (!S.reached) continue;
+        S.T += dt;
+        if (sspeed < readOf(w)) S.Tk += dt;          // key phrases keep forming only while you are still reading
+        S.c = Math.max(S.c, ease(S.T / durOf(w), w));
+        for (let lv = 1; lv <= 3; lv++) S.k[lv] = Math.max(S.k[lv], ease((S.Tk - keyDelay(lv, w)) / keyDur(w), w));
+      }
+    } else if (accepted) {
+      for (const L of lines) if (L.final) L.st.c = 1;
+    }
+
+    // what the line carries: each clause's live weight × the share of its key grain on the line
+    for (const c of clauses) c.carried = 0;
+    for (const L of lines) if (L.ci >= 0 && L.kcount) clauses[L.ci].carried += L.kcount * L.st.f;
+    let sum = 0; carriedTop = 0;
+    for (const c of clauses) { c.carried = c.heavy && c.kTotal ? c.w * c.carried / c.kTotal : 0; sum += c.carried; carriedTop = Math.max(carriedTop, c.carried); }
+    const thGoal = THIN + (THICK - THIN) * Math.min(1, sum / NORM);
+    th += (thGoal - th) * (reduce ? 1 : 1 - Math.exp(-dt / 0.6));
+
+    // the gap before Accept: as tall as the heaviest clause still on the line (critically damped, never past it)
+    if (!accepted) {
+      gapGoal = Math.max(GAP_MIN, GAP_MAX * carriedTop);
+      if (reduce) setGap(gapGoal);
+      else { const K = 5; gapV += (-K * (gapVh - gapGoal) - 2 * Math.sqrt(K) * gapV) * dt; const g = gapVh + gapV * dt; if (Math.abs(g - gapVh) > 1e-5) setGap(g); }
+    }
+
+    // where the line is drawn
+    if (closing) {
+      const el = now - clickAt;
+      const e1 = reduce ? 1 : ease3(clamp(el / 900)), target = ar.bottom + 10;
+      lineTop = closing.from + (target - closing.from) * e1;
+      const p2 = reduce ? 1 : clamp((el - 900) / 1500);
+      shift = closing.G * ease3(p2);
+      col.style.transform = shift > 0.01 && p2 < 1 ? `translate3d(0, ${shift.toFixed(2)}px, 0)` : '';
+      if (p2 >= 1) {
+        const keepTop = acceptTx.getBoundingClientRect().top;
+        setGap(0); col.style.transform = ''; shift = 0;
+        scrollBy(0, acceptTx.getBoundingClientRect().top - keepTop);
+        document.documentElement.style.overflowAnchor = '';
+        closing = null;
+      }
+    } else if (accepted) lineTop = ar.bottom + 10;
+    else lineTop = front - y;
+
+    // state → texture
+    const R2 = NTEX * 4;
+    for (let i = 0; i < lines.length; i++) {
+      const S = lines[i].st, o = i * 4;
+      state[o] = S.c * 255; state[o + 1] = S.k[1] * 255; state[o + 2] = S.k[2] * 255; state[o + 3] = S.k[3] * 255;
+      state[R2 + o] = clamp(wOf(lines[i])) * 255; state[R2 + o + 1] = 0; state[R2 + o + 2] = S.f * 255; state[R2 + o + 3] = 0;
+    }
+    gl.bindTexture(gl.TEXTURE_2D, stateTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, NTEX, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, state);
+
+    if (shown !== theme) { fade = Math.max(0, fade - rdtc / 0.22); if (!fade) { shown = theme; look(); } }
+    else fade = Math.min(1, fade + rdtc / 0.28);
+    const F = fade * fade * (3 - 2 * fade), paper = shown === 'paper' ? 1 : 0;
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
+    // the line first, then the grain over it (words under the line invert)
+    gl.useProgram(B.p);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bandBuf);
+    useAttribs([[B.A.aC, 2, 8, 0]]);
+    gl.uniform2f(B.U.uRes, W, H); gl.uniform1f(B.U.uTop, lineTop); gl.uniform1f(B.U.uTh, th);
+    gl.uniform1f(B.U.uDense, th < 1.6 ? 1 : 0.82); gl.uniform1f(B.U.uPaper, paper); gl.uniform1f(B.U.uFade, F);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    gl.useProgram(P.p);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    useAttribs([[P.A.aHome, 2, 20, 0], [P.A.aLine, 1, 20, 8], [P.A.aLv, 1, 20, 12], [P.A.aSeed, 1, 20, 16]]);
+    const U = P.U;
+    gl.uniform1f(U.uPaper, paper); gl.uniform1f(U.uFade, F);
+    gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uScroll, y); gl.uniform1f(U.uTime, t); gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uN, NTEX);
+    gl.uniform1f(U.uLineTop, lineTop); gl.uniform1f(U.uLineTh, th); gl.uniform1f(U.uShift, shift); gl.uniform1f(U.uFinalDy, gapPx - gapBuilt);
+    gl.uniform1i(U.uState, 0);
+    gl.drawArrays(gl.POINTS, 0, count);
+  }
+
+  // read-only probe for testing; freeze() holds the reading state still while the dust keeps moving
+  window.__scroll = () => ({
+    count, front, lineTop, th, gapVh, accepted, fps, sspeed, carriedTop,
+    clauses: clauses.map(c => ({ i: c.i, s: +c.s.toFixed(2), m: +c.att.m.toFixed(2), w: +c.w.toFixed(2), carried: +c.carried.toFixed(3), kTotal: c.kTotal })),
+    rows: { all: lines.length, reached: lines.filter(L => L.st.reached).length, skipped: lines.filter(L => L.st.skipped).length },
+  });
+  window.__scroll.freeze = v => { freeze = !!v; };
+  window.__scroll.step = (ms = 16.7) => tick(last + ms);   // test only: advance one frame by hand (a hidden tab gets no frames)
+
+  let rt = 0;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { resize(); setGap(gapVh); build(); }, 150); });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { resize(); setGap(GAP_MIN); build(); lastY = scrollY; requestAnimationFrame(frame); });
+})();
+</script>
+</body>
+</html>

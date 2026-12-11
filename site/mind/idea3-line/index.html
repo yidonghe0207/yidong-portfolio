@@ -1,0 +1,142 @@
+<!doctype html>
+<!-- Idea 3 · The reading line, and the gap.
+     A line spans the whole page and travels down it as you read. Every phrase it passes stays marked,
+     larger the more it costs you. The line thickens the whole way down. At the end of the terms it stops,
+     right before the button, and opens: the further you scroll, the wider the gap between what you read
+     and what you agree to. Open in a browser (internet needed for Google Fonts). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mind · Reading line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/blue.css">
+<style>
+:root{
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  /* spring with a whisper of overshoot */
+  --spring:linear(0, .0065 1%, .0243 2%, .0511 3%, .0848 4%, .1236 5%, .1662 6%, .2113 7%, .2577 8%, .3048 9%, .3518 10%, .443 12%, .5286 14%, .6063 16%, .6753 18%, .7355 20%, .7872 22%, .8309 24%, .8673 26%, .8973 28%, .9218 30%, .9414 32%, .957 34%, .9692 36%, .9786 38%, .9858 40%, .9911 42%, .9951 44%, .9979 46%, .9999 48%, 1.0012 50%, 1.0022 52%, 1.0026 56%, 1.0024 60%, 1.0019 64%, 1.0012 70%, 1.0006 76%, 1.0002 84%, 1);
+  --settle:cubic-bezier(.22,.9,.24,1);   /* no overshoot for anything that moves the layout */
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background-color:var(--blue);color:var(--white);font-family:var(--f-ui);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(10,25,110,.45) 100%)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--white);outline-offset:3px}
+
+.col{position:relative;z-index:1;width:min(640px, calc(100% - 40px));margin:0 auto;padding:22vh 0 0}
+.eyebrow{font-family:var(--f-mono);font-size:12px;color:var(--on-blue-2);letter-spacing:.01em}
+h1{margin:16px 0 72px;font-size:clamp(44px,7.4vw,84px);font-weight:600;letter-spacing:-.045em;line-height:1}
+.sec{padding:28px 0 34px;border-top:1px solid var(--hair-on-blue)}
+.sec h4{display:flex;gap:14px;align-items:baseline;margin:0 0 12px;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.sec h4 span{font-family:var(--f-mono);font-size:12px;font-weight:400;color:var(--on-blue-2)}
+.sec p{margin:0;font-size:16.5px;line-height:1.75;color:var(--on-blue)}
+
+/* proportionality: once the line has passed a phrase, it stays marked, larger the more it costs */
+.k{color:var(--on-blue);font-weight:400;font-size:1em;line-height:1.2;
+  transition:font-size .9s var(--settle), font-weight .9s var(--settle), color .6s ease, letter-spacing .9s var(--settle)}
+.k.swept{color:var(--white);animation:clear .7s ease both}
+.k.swept[data-lv="1"]{font-size:1.2em;font-weight:550}
+.k.swept[data-lv="2"]{font-size:1.6em;font-weight:620;letter-spacing:-.015em}
+.k.swept[data-lv="3"]{font-size:2.3em;font-weight:700;letter-spacing:-.03em}
+@keyframes clear{from{filter:blur(3px)}to{filter:blur(0)}}
+
+/* the gap the line opens into, between the terms and the button */
+.gap{height:78vh}
+.end{position:relative;z-index:1;width:min(640px, calc(100% - 40px));margin:0 auto;padding:48px 0 26vh}
+.accept{display:inline-flex;align-items:center;gap:14px;height:60px;padding:0 10px 0 26px;border-radius:999px;border:0;background:var(--white);color:var(--blue);cursor:pointer;font-size:17px;font-weight:600;letter-spacing:-.01em;
+  transition:transform .5s var(--spring), opacity .3s}
+.accept i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--blue);color:var(--white);font-style:normal;transition:transform .5s var(--spring)}
+.accept:hover i{transform:translateX(3px)}
+.accept:active{transform:scale(.97)}
+.accept.done{opacity:.6}
+
+/* the line itself: the full width of the page */
+.rule{position:fixed;left:0;right:0;top:0;z-index:5;pointer-events:none;background:var(--white);will-change:transform,height;transform-origin:0 0}
+@media (prefers-reduced-motion: reduce){ .k{transition:none} .k.swept{animation:none} }
+</style>
+</head>
+<body>
+<div class="rule" id="rule" aria-hidden="true"></div>
+<main class="col">
+  <div class="eyebrow">mind · Terms of Service · effective 1 December 2026</div>
+  <h1>Terms of Service</h1>
+  <div id="terms"></div>
+</main>
+<div class="gap" id="gap" aria-hidden="true"></div>
+<div class="end">
+  <button class="accept" id="accept">Accept Terms and Conditions <i aria-hidden="true">→</i></button>
+</div>
+
+<script src="../shared/terms.js"></script>
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  document.getElementById('terms').innerHTML = MIND_TERMS.map((c, i) =>
+    `<section class="sec"><h4><span>${String(i + 1).padStart(2, '0')}</span>${esc(c.t)}</h4><p>${mindMarkup(c.text)}</p></section>`).join('');
+
+  // film grain on the field
+  (() => {
+    const n = document.createElement('canvas'); n.width = n.height = 180;
+    const g = n.getContext('2d'), img = g.createImageData(180, 180);
+    for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 20; }
+    g.putImageData(img, 0, 0);
+    document.body.style.backgroundImage = `url(${n.toDataURL()})`;
+  })();
+
+  const accept = document.getElementById('accept');
+  accept.addEventListener('click', () => { accept.classList.add('done'); accept.firstChild.textContent = 'Accepted '; });
+
+  const rule = document.getElementById('rule'), gap = document.getElementById('gap');
+  const keys = [...document.querySelectorAll('.k')];
+
+  // springs keep the line's motion soft without letting it fall behind
+  const spring = (k, d) => ({ x: 0, v: 0, k, d, step(target, dt) { const a = -this.k * (this.x - target) - this.d * this.v; this.v += a * dt; this.x += this.v * dt; return this.x; } });
+  const topS = spring(320, 36), botS = spring(320, 36);
+  const TOP = 64, THIN = 1, THICK = 28;
+  let first = true, last = performance.now();
+
+  function frame(now) {
+    const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
+    const vh = innerHeight, sy = scrollY;
+    const END = vh * 0.6;                                   // where the line docks, on screen
+    const gapTop = gap.getBoundingClientRect().top + sy;    // end of the terms, in the page
+    const gapH = gap.offsetHeight;
+    const dock = Math.max(1, gapTop - END);                 // scroll position at which the line reaches the end of the terms
+
+    let top, bottom;
+    if (sy <= dock) {
+      // reading: the line travels down the screen and grows heavier the whole way
+      const p = Math.max(0, sy / dock);
+      const y = TOP + p * (END - TOP);
+      const th = THIN + (THICK - THIN) * Math.pow(p, 2.2);
+      top = y; bottom = y + th;
+    } else {
+      // the gap: its top stays with the end of the terms, its bottom stays where you read; it opens as you scroll
+      top = gapTop - sy;
+      bottom = Math.min(top + gapH, END + THICK);
+      bottom = Math.max(bottom, top + THICK);
+    }
+    if (first || reduce) { topS.x = top; botS.x = bottom; first = false; }
+    const t = topS.step(top, dt), b = Math.max(t + THIN, botS.step(bottom, dt));
+    rule.style.transform = `translate3d(0, ${t.toFixed(2)}px, 0)`;
+    rule.style.height = (b - t).toFixed(2) + 'px';
+
+    for (const k of keys) {
+      if (k.classList.contains('swept')) continue;
+      const r = k.getBoundingClientRect();
+      if (r.top + r.height / 2 < t) k.classList.add('swept');
+    }
+    requestAnimationFrame(frame);
+  }
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(frame));
+})();
+</script>
+</body>
+</html>

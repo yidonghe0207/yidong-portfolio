@@ -1,0 +1,372 @@
+<!doctype html>
+<!-- MIND · the scenario's terms page (12/10): scroll-v2/ (Mind your scroll) dressed as the feed's own Terms of Use,
+     reached from the cookie banner's "Review the terms". Same reading line, same growing phrases, same empty gap; the page
+     is ink on white like the feed, and only MIND is cobalt: the line, the phrases it grew. No pill, no theme switch.
+     The terms name no company (shared/terms.js says "mind"; it is rewritten here to "we"). Agree, and a way back appears.
+
+     (from scroll-v2/) Mind your scroll v2 (12/10). Reading line, with one change: phrases grow by how fast you passed them.
+     (The fall into the gap, tried here on 12/10, was removed: it was something to watch, not something you did.)
+     Why this and not prototypes/scroll/: research/review-scroll-1210.md.
+
+     The page stays an ordinary, readable Terms of Service. One line, full width, moves down the page as you scroll (as in Reading line).
+     One measure drives everything: how fast you were scrolling at the moment the line passed a marked phrase.
+       skim = smoothstep(80, 900, scroll speed px/s)        0 when read, 1 when flung past
+       minded = 1 − skim; weight of a phrase = (level / 3) × skim
+       phrase size    1 + (max − 1) × (0.12 + 0.88 × skim), max 1.35 / 1.9 / 2.6em for levels 1 / 2 / 3: the less you minded it, the louder it is
+       the line       thickens by the weight of each phrase it passes; thins only if you go back and read
+       the gap        before Accept, as tall as the heaviest clause: stake × (level-weighted skim of its phrases)
+     Read slowly and the phrases barely grow, the line stays a hairline, the gap stays narrow.
+     The line is solid, as in Reading line. Accepting closes the gap.
+     In the gap (switch in the pill, or ?gap=empty / words / label). Default, decided 12/10: empty.
+       words  the phrases you scrolled past (weight ≥ 0.35, eight heaviest, reading order), at the size they grew to.
+              Click one to go back to it. Each time the line passes a phrase going down it is measured again, and only a
+              slower pass counts, so reading it shrinks the phrase, thins the line, takes it out of the gap, narrows the gap.
+              Nothing is there in advance: they are written when the line reaches the middle of the gap.
+       label  the same, under a small "Things you might have missed".
+       empty  nothing, as in Reading line.
+     Read carefully and the gap stays narrow and empty.
+     Two looks (?theme=cobalt, or the floating pill). Press W for clause weights. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Terms of Use</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/blue.css">
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --paper:#fff;
+  /* scroll-v2's type and its four tones, in the feed's ink instead of cobalt (here cobalt is only MIND's: the line, the phrases) */
+  --ink-rgb:12,12,13;
+  --t1:rgb(var(--ink-rgb)); --t2:rgba(var(--ink-rgb),.74); --t3:rgba(var(--ink-rgb),.46); --hair:rgba(var(--ink-rgb),.12);
+  --f-ui:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --spring:linear(0, .0065 1%, .0243 2%, .0511 3%, .0848 4%, .1236 5%, .1662 6%, .2113 7%, .2577 8%, .3048 9%, .3518 10%, .443 12%, .5286 14%, .6063 16%, .6753 18%, .7355 20%, .7872 22%, .8309 24%, .8673 26%, .8973 28%, .9218 30%, .9414 32%, .957 34%, .9692 36%, .9786 38%, .9858 40%, .9911 42%, .9951 44%, .9979 46%, .9999 48%, 1.0012 50%, 1.0022 52%, 1.0026 56%, 1.0024 60%, 1.0019 64%, 1.0012 70%, 1.0006 76%, 1.0002 84%, 1);
+  --settle:cubic-bezier(.22,.9,.24,1);
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background-color:var(--paper);color:var(--t1);font-family:var(--f-ui);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+
+.col{position:relative;z-index:1;width:min(640px, calc(100% - 40px));margin:0 auto;padding:28px 0 0}
+.back{display:inline-flex;align-items:center;gap:6px;margin:0 0 14vh -6px;padding:6px;color:var(--t1);text-decoration:none;font-size:14px;font-weight:600}
+.back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.back:hover{text-decoration:underline}
+.eyebrow{font-family:var(--f-mono);font-size:12px;color:var(--t3);letter-spacing:.01em}
+h1{margin:16px 0 72px;font-size:clamp(44px,7.4vw,84px);font-weight:600;letter-spacing:-.045em;line-height:1}
+.sec{padding:28px 0 34px;border-top:1px solid var(--hair)}
+.sec h4{display:flex;gap:14px;align-items:baseline;margin:0 0 12px;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.sec h4 .n{font-family:var(--f-mono);font-size:12px;font-weight:400}
+.sec p{margin:0;font-size:16.5px;line-height:1.75}
+
+/* text under the line turns to paper, exactly at the line's edges */
+@property --c{syntax:'<color>';inherits:false;initial-value:transparent}
+@property --ci{syntax:'<color>';inherits:false;initial-value:transparent}
+:root{--rt:-2px;--rb:-1px}
+.sec h4 span, .sec p, .k, .stakes .by, .stakes button span{
+  background:linear-gradient(to bottom, var(--c) 0 var(--rt), var(--ci) var(--rt) var(--rb), var(--c) var(--rb)) fixed;
+  -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent}
+.sec h4 .n{--c:var(--t3);--ci:var(--paper)}
+.sec h4 .tt{--c:var(--t1);--ci:var(--paper)}
+.sec p{--c:var(--t2);--ci:var(--paper)}
+
+/* a phrase grows as the line passes it, by how little you minded it: --z size, --fw weight, --ls tracking (set per phrase) */
+.k{--c:transparent;--ci:transparent;font-weight:400;font-size:1em;line-height:1.2;
+  transition:font-size .9s var(--settle), font-weight .9s var(--settle), --c .6s ease, --ci .6s ease, letter-spacing .9s var(--settle)}
+.k.swept{--c:var(--blue);--ci:var(--paper);font-size:calc(var(--z, 1) * 1em);font-weight:var(--fw, 500);letter-spacing:var(--ls, 0);animation:clear .7s ease both}
+@keyframes clear{from{filter:blur(3px)}to{filter:blur(0)}}
+
+.gap{height:78vh;position:relative;overflow:hidden;display:flex;align-items:center}
+/* what you are about to accept, written in the gap (as Repost's gap names who will see it). Same inversion as the terms:
+   cobalt on the page, paper where the line's band lies behind it */
+/* centred by the gap's flex, not a transform: a fixed text fill breaks inside a transformed box */
+.stakes{flex:none;width:min(640px, calc(100% - 40px));margin:0 auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 22px;
+  opacity:0;transition:opacity .9s ease}
+.stakes.on{opacity:1}
+.stakes .by{flex:0 0 100%;margin-bottom:10px;--c:var(--t3);--ci:var(--paper);font-family:var(--f-mono);font-size:12px;letter-spacing:.01em}
+/* each phrase as it grew in the text: same size, weight and tracking */
+.stakes button{padding:2px 0;border:0;background:none;cursor:pointer;text-align:left;
+  font-size:calc(var(--z, 1) * 16.5px);font-weight:var(--fw, 500);letter-spacing:var(--ls, 0);line-height:1.15;
+  transition:opacity .3s ease, font-size .9s var(--settle), font-weight .9s var(--settle), letter-spacing .9s var(--settle)}
+.stakes button:hover, .stakes button:focus-visible{opacity:.65}
+/* on agreeing, the words leave before the band closes over them */
+.stakes.off, .stakes.on.off{opacity:0;transition-duration:.35s;pointer-events:none}
+.stakes button span{--c:var(--t1);--ci:var(--paper)}
+.end{position:relative;z-index:6;width:min(640px, calc(100% - 40px));margin:0 auto;padding:40px 0 34vh}
+.accept{display:block;max-width:100%;padding:0;border:0;background:none;cursor:pointer;color:var(--t1);
+  font-size:clamp(28px,4vw,42px);font-weight:600;letter-spacing:-.035em;line-height:1.15;text-align:left}
+.home{display:inline-block;margin-top:22px;color:var(--t1);font-size:14px;font-weight:600;text-decoration:none;opacity:0;transition:opacity .6s ease}
+.home.on{opacity:1}
+.home:hover{text-decoration:underline}
+.accept span{background:linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat;transition:background-size .6s var(--spring)}
+.accept:hover span{background-size:100% 2px}
+.accept i{display:inline-block;margin-left:.3em;font-style:normal;transition:transform .6s var(--spring)}
+.accept:hover i{transform:translateX(6px)}
+.accept{position:relative}
+.accept .over{position:absolute;inset:0;color:var(--paper);pointer-events:none;clip-path:inset(100% 0 0 0)}
+.accept .over span{background:none}
+.accept[aria-pressed="true"]{cursor:default}
+.accept[aria-pressed="true"] i{transform:none;opacity:0;transition:opacity .6s ease}
+
+.rule{position:fixed;left:0;right:0;top:0;z-index:0;pointer-events:none;background:var(--blue);will-change:transform,height}
+
+html[data-theme="cobalt"]{--paper:var(--blue);--t1:var(--white);--t2:var(--on-blue);--t3:var(--on-blue-2);--hair:var(--hair-on-blue);color-scheme:dark}
+html[data-theme="cobalt"] .rule{background:var(--white)}
+html[data-theme="cobalt"] :focus-visible{outline-color:var(--white)}
+body{transition:background-color .6s ease}
+@media (prefers-reduced-motion: reduce){ .k{transition:none} .k.swept{animation:none} }
+/* the feed's guide, step 3 of 4 (12/10): only when the guide sent you here */
+.gcard{position:fixed;z-index:50;right:24px;top:24px;width:330px;padding:18px 20px 14px;border-radius:16px;background:var(--blue);color:#fff;
+  box-shadow:0 18px 50px -18px rgba(30,75,226,.6);font-family:"Geist", ui-sans-serif, system-ui, sans-serif;font-size:17px;line-height:1.3;letter-spacing:-.01em;transition:background-color .6s ease, color .6s ease}
+.gcard[hidden]{display:none}
+.gcard .gn{display:block;margin-bottom:8px;font-family:"Geist Mono", ui-monospace, monospace;font-size:12px;opacity:.7}
+.gcard p{margin:0;font-weight:500}
+.gcard em{font-family:"Instrument Serif", Georgia, serif;font-style:italic;font-weight:400;font-size:1.15em}
+.gcard .gb{display:flex;justify-content:flex-end;margin-top:14px}
+.gcard a{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;background:#fff;color:var(--blue);font-size:14px;font-weight:600;text-decoration:none}
+html[data-theme="cobalt"] .gcard{background:#fff;color:var(--blue)}
+html[data-theme="cobalt"] .gcard a{background:var(--blue);color:#fff}
+@media (max-width:1100px){ .gcard{top:auto;bottom:24px} }
+</style>
+</head>
+<body>
+<div class="rule" id="rule" aria-hidden="true"></div>
+<main class="col">
+  <a class="back" href="index.html"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Home</a>
+  <div class="eyebrow">Updated · effective 1 January 2027</div>
+  <h1>Terms of Use</h1>
+  <div id="terms"></div>
+</main>
+<div class="gap" id="gap"><div class="stakes" id="stakes" aria-live="polite"></div></div>
+<div class="end">
+  <button class="accept" id="accept" aria-pressed="false"><span id="acceptTx">Agree and continue</span><i aria-hidden="true">→</i><span class="over" id="over" aria-hidden="true"><span>Agree and continue</span><i>→</i></span></button>
+  <a class="home" id="home" href="index.html" tabindex="-1">Back to Home</a>
+</div>
+
+<aside class="gcard" id="gcard" aria-label="Guide" hidden>
+  <span class="gn">3 / 4</span>
+  <p>Scroll the Terms: fast, then slowly. What you skip grows. Then <em>Agree</em>, or go back.</p>
+  <div class="gb"><a href="index.html">Back to the feed →</a></div>
+</aside>
+<script>if (sessionStorage.getItem('mindGuide') === '2t') document.getElementById('gcard').hidden = false;</script>
+
+<script src="../shared/terms.js"></script>
+<script src="../shared/minding.js"></script>
+<script>
+  window.__gapMode = 'empty';
+  // the platform has no name here: the shared terms say "mind"; say "we"
+  const WE = [[/the mind applications/g, 'our applications'], [/authorize mind to/g, 'authorize us to'], [/grant mind and its affiliates/g, 'grant us and our affiliates'],
+    [/mind may use/g, 'we may use'], [/mind automatically collects/g, 'we automatically collect'], [/owned by or licensed to mind/g, 'owned by or licensed to us'],
+    [/between you and mind/g, 'between you and us'], [/You and mind agree/g, 'You and we agree'], [/mind may retain/g, 'we may retain'], [/MIND SHALL NOT/g, 'WE SHALL NOT']];
+  MIND_TERMS.forEach(c => { WE.forEach(([a, b]) => { c.text = c.text.replace(a, b); }); if (c.t === 'How you use mind') c.t = 'How you use the Service'; });
+</script>
+<script>
+(() => {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  scrollTo(0, 0);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  document.getElementById('terms').innerHTML = MIND_TERMS.map((c, i) =>
+    `<section class="sec" data-i="${i}"><h4><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="tt">${esc(c.t)}</span></h4><p>${mindMarkup(c.text)}</p></section>`).join('');
+
+
+  const accept = document.getElementById('accept'), acceptTx = document.getElementById('acceptTx');
+  const rule = document.getElementById('rule'), gap = document.getElementById('gap'), over = document.getElementById('over');
+  let accepted = false, closing = null;
+  const col = document.querySelector('.col');
+  const ease = p => p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+  accept.addEventListener('click', () => {
+    if (accepted) return;
+    accepted = true;
+    stakesEl.classList.add('off');
+    accept.setAttribute('aria-pressed', 'true');
+    acceptTx.textContent = 'Agreed'; over.firstElementChild.textContent = 'Agreed';
+    setTimeout(() => { const h = document.getElementById('home'); h.classList.add('on'); h.removeAttribute('tabindex'); }, 1600);
+    col.style.willChange = 'transform';
+    document.documentElement.style.overflowAnchor = 'none';
+    closing = { t0: performance.now(), G: gap.offsetHeight };
+  });
+
+  /* ---------- the one measure: how fast you passed each marked phrase ---------- */
+  const M = window.Minding;
+  const MAX = [1, 1.35, 1.9, 2.6];
+  // Mind, as set in the feed (Less … More): how much the phrases grow, the line thickens, the gap opens
+  const kept = sessionStorage.getItem('mind'), mv = kept !== null && isFinite(+kept) ? +kept : 0.5;
+  const MK = mv < 0.5 ? 0.4 + 1.2 * mv : 1 + 0.6 * (mv - 0.5);
+  const keys = [...document.querySelectorAll('.k')].map(el => ({ el, lv: +el.dataset.lv, ci: +el.closest('.sec').dataset.i, swept: false, skim: 0 }));
+  const keyW = k => (k.lv / 3) * k.skim;
+  const NORM = 0.5 * keys.reduce((a, k) => a + k.lv / 3, 0);   // passing half of all the marked weight at full speed: full thickness
+  const clauses = MIND_TERMS.map((t, i) => ({ el: document.querySelectorAll('.sec')[i], s: t.stake / 3, keys: keys.filter(k => k.ci === i) }));
+  // a clause's skim: its phrases' skim, weighted by level; a phrase not yet passed counts as not minded
+  const skimOf = c => { let a = 0, b = 0; for (const k of c.keys) { a += k.lv * (k.swept ? k.skim : 1); b += k.lv; } return b ? a / b : 1; };
+  clauses.forEach(c => M.tag(c.el, () => ({ s: c.s, m: 1 - skimOf(c) })));
+  const heaviest = () => clauses.reduce((a, c) => Math.max(a, c.s * skimOf(c)), 0);
+
+  /* ---------- the gap gives back the words you scrolled past, at the size they grew to; click one to go back to it ----------
+     Nothing is there in advance. They are written the moment the line reaches the middle of the gap, from what you did
+     on the way down: the phrases weighing 0.35 or more, the eight heaviest, in reading order.
+     Click one and the page scrolls back to it. Each time the line passes a phrase going down it is measured again, and
+     only a slower pass counts: read it, and it shrinks in the text and in the gap alike, the line thins, the gap narrows.
+     Nothing leaves the gap: scrolling past a phrase is not reading it, so what you passed stays named.
+     Switch: words / words under a small "Things you might have missed" / empty (as in Reading line). ?gap=words|label|empty */
+  const stakesEl = document.getElementById('stakes');
+  const OWE = 0.35;
+  let written = false, backSig = '';
+  const owed = () => keys.filter(k => k.swept && keyW(k) >= OWE);
+  function writeStakes() {
+    written = true;
+    const mode = window.__gapMode || 'empty';
+    if (mode === 'empty') { stakesEl.innerHTML = ''; stakesEl.classList.remove('on'); return; }
+    const list = owed().sort((a, b) => keyW(b) - keyW(a)).slice(0, 8).sort((a, b) => keys.indexOf(a) - keys.indexOf(b));
+    backSig = keys.map(k => k.skim.toFixed(3)).join(',');
+    stakesEl.innerHTML = (list.length && mode === 'label' ? `<div class="by">Things you might have missed</div>` : '') +
+      list.map(k => `<button type="button" data-k="${keys.indexOf(k)}" style="--z:${k.el.style.getPropertyValue('--z')};--fw:${k.el.style.getPropertyValue('--fw')};--ls:${k.el.style.getPropertyValue('--ls')}"><span>${esc(k.el.textContent)}</span></button>`).join('');
+    stakesEl.classList.toggle('on', list.length > 0);
+  }
+  // a phrase you went back and read shrinks in the gap as it did in the text; none leaves, each keeps its place
+  function updateBack() {
+    if (!written || (window.__gapMode || 'empty') === 'empty') return;
+    const sig = keys.map(k => k.skim.toFixed(3)).join(',');
+    if (sig === backSig) return;
+    backSig = sig;
+    for (const b of stakesEl.querySelectorAll('button')) {
+      const st = keys[+b.dataset.k].el.style;
+      for (const p of ['--z', '--fw', '--ls']) b.style.setProperty(p, st.getPropertyValue(p));
+    }
+  }
+  window.__gapRender = () => { if (written) writeStakes(); };
+  stakesEl.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || accepted) return;
+    // scroll back so the line, as thick as it now is, sits a little above the phrase (or at the top of its paragraph)
+    const k = keys[+b.dataset.k], p = k.el.closest('p');
+    const docY = Math.max(p.getBoundingClientRect().top + scrollY - 12, k.el.getBoundingClientRect().top + scrollY - 84);
+    const dock = Math.max(1, gap.getBoundingClientRect().top + scrollY - innerHeight * 0.6);
+    const y = (docY - TOP - th) / (1 + (innerHeight * 0.6 - TOP) / dock);
+    scrollTo({ top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth' });
+  });
+  M.tag(accept, () => ({ s: heaviest(), m: 0 }));
+
+  function sweep(k, pace) {
+    let skim = reduce ? 1 : smooth(80, 900, pace);
+    if (k.swept) { if (skim >= k.skim) return; }   // passed again: only reading it more slowly counts
+    k.skim = skim; k.swept = true;
+    const u = 0.12 + 0.88 * skim;
+    k.el.style.setProperty('--z', (1 + (MAX[k.lv] - 1) * u * MK).toFixed(3));
+    k.el.style.setProperty('--fw', Math.round(500 + 200 * (k.lv / 3) * (0.3 + 0.7 * skim)));
+    k.el.style.setProperty('--ls', (-0.03 * (k.lv / 3) * skim).toFixed(4) + 'em');
+    k.el.classList.add('swept');
+  }
+
+  /* ---------- the line, as in Reading line ---------- */
+  const root = document.documentElement;
+  const spring = (k, d) => ({ x: 0, v: 0, k, d, step(target, dt) { const a = -this.k * (this.x - target) - this.d * this.v; this.v += a * dt; this.x += this.v * dt; return this.x; } });
+  const topS = spring(320, 36), botS = spring(320, 36);
+  const TOP = 64, THIN = 1, THICK = 1 + 35 * MK;
+  const GAP_MAX = Math.min(0.92, 0.78 * MK), GAP_MIN = 0.06;
+  const gapS = spring(5, 2 * Math.sqrt(5)); gapS.x = GAP_MAX; gap.style.height = (GAP_MAX * 100).toFixed(2) + 'vh';
+  let first = true, last = performance.now();
+  let th = THIN, pace = 0, lastSy = scrollY, reached = false, gapGoal = GAP_MAX, gapSet = GAP_MAX;
+
+  function frame(now) { tick(now); requestAnimationFrame(frame); }
+  function tick(now) {
+    if (now <= last) return;
+    const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
+    const vh = innerHeight, sy = scrollY;
+    const END = vh * 0.6;
+    const gr = gap.getBoundingClientRect();
+    const gapTop = gr.top + sy, gapH = gr.height;
+
+    // scroll speed, smoothed over about a third of a second
+    pace += (Math.abs(sy - lastSy) / Math.max(dt, 1 / 240) - pace) * (1 - Math.exp(-dt / 0.35)); lastSy = sy;
+
+    let top, bottom, direct = false, lineY = null;
+    if (closing) {
+      const p = reduce ? 1 : Math.min(1, (now - closing.t0) / 1500), e = ease(p), off = closing.G * e;
+      const a = acceptTx.getBoundingClientRect(), mid = a.top + a.height * 0.55;
+      top = gr.top + off + (mid - gr.bottom) * e;
+      bottom = gr.bottom + (mid - gr.bottom) * e;
+      direct = true;
+      if (p < 1) col.style.transform = `translate3d(0, ${off.toFixed(2)}px, 0)`;
+      else {
+        const keep = acceptTx.getBoundingClientRect().top;
+        gap.style.height = '0px'; col.style.transform = '';
+        scrollBy(0, acceptTx.getBoundingClientRect().top - keep);
+        document.documentElement.style.overflowAnchor = '';
+        closing = null; top = bottom = acceptTx.getBoundingClientRect().top + a.height * 0.55;
+      }
+    } else if (accepted) {
+      const a = acceptTx.getBoundingClientRect(), mid = a.top + a.height * 0.55;
+      top = mid; bottom = mid;
+      if (gapH > 1) { top = Math.min(gr.top, mid); bottom = Math.max(gr.bottom, mid); }
+    } else {
+      const dock = Math.max(1, gapTop - END);
+      if (sy <= dock) {
+        const p = Math.max(0, sy / dock);
+        lineY = TOP + p * (END - TOP);
+        top = lineY; bottom = lineY + th;
+      } else {
+        top = gapTop - sy;
+        bottom = Math.max(top + th, Math.min(top + gapH, END + th));
+      }
+    }
+
+    // the line thickens by every marked phrase it has passed, by how little each was minded
+    let carried = 0;
+    for (const k of keys) if (k.swept) carried += keyW(k);
+    const thGoal = THIN + (THICK - THIN) * Math.min(1, carried / NORM);
+    th += (thGoal - th) * (reduce ? 1 : 1 - Math.exp(-dt / 0.8));
+    if (lineY != null) bottom = lineY + th;
+    if (!accepted && !reached && clauses[clauses.length - 1].el.getBoundingClientRect().top < (lineY == null ? top : lineY)) reached = true;
+
+    if (first || reduce || direct) { topS.x = top; botS.x = bottom; topS.v = botS.v = 0; first = false; }
+    const t = topS.step(top, dt), b = Math.max(t, botS.step(bottom, dt));
+    const h = b - t;
+    const hh = accepted && h < 0.6 ? 0 : Math.max(accepted ? 0 : THIN, h);
+    rule.style.transform = `translate3d(0, ${t.toFixed(2)}px, 0)`;
+    rule.style.height = hh.toFixed(2) + 'px';
+    const rt = accepted ? -2 : t, rb = accepted ? -1 : t + hh;
+    root.style.setProperty('--rt', rt.toFixed(2) + 'px'); root.style.setProperty('--rb', rb.toFixed(2) + 'px');
+
+    const ar = accept.getBoundingClientRect();
+    const ot = Math.min(ar.height, Math.max(0, t - ar.top)), ob = Math.min(ar.height, Math.max(0, t + hh - ar.top));
+    over.style.clipPath = ob > ot + 0.5 ? `inset(${ot.toFixed(1)}px 0 ${(ar.height - ob).toFixed(1)}px 0)` : 'inset(100% 0 0 0)';
+
+    // a phrase is measured each time the line passes it going down (after going back, again)
+    if (!accepted) for (const k of keys) {
+      const r = k.el.getBoundingClientRect(), above = r.top + r.height / 2 < t;
+      if (above && !k.above) sweep(k, pace);
+      k.above = above;
+    }
+
+    // the gap: once the last clause reaches the line, as tall as the heaviest clause
+    if (!accepted) {
+      if (reached) gapGoal = Math.max(GAP_MIN, GAP_MAX * heaviest());
+      // written when the line's band reaches the middle of the gap, not before
+      if (reached && !written && gr.top + gr.height / 2 < t + hh) writeStakes();
+      updateBack();
+      // never narrower than the words it holds
+      if (written && stakesEl.querySelector('button')) gapGoal = Math.max(gapGoal, (stakesEl.offsetHeight + 120) / vh);
+      const g = reduce ? (gapS.x = gapGoal) : gapS.step(gapGoal, dt);
+      if (Math.abs(g - gapSet) > 0.00005) { gapSet = g; gap.style.height = (g * 100).toFixed(3) + 'vh'; }
+    }
+
+  }
+
+  window.__scroll = () => ({ th, pace, reached, written, gap: gapSet, stakes: stakesEl.innerText,
+    keys: keys.map(k => [k.lv, k.swept ? +k.skim.toFixed(2) : null]) });
+  window.__scroll.step = (ms = 16.7) => tick(last + ms);   // test only: advance a frame by hand (a hidden tab gets none)
+  window.__scroll.sync = () => { last = performance.now() - 16; };   // test only: hand the clock back to real frames
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(frame));
+})();
+</script>
+</body>
+</html>
