@@ -421,9 +421,11 @@ body.reveal .feed, body.reveal > [role="toolbar"]{transition:opacity 1.1s ease}
   });
 })();
 
-/* iPhone (12/11): the press and hold is the interaction, so from the first touch the phone's own long press (selection,
-   callout, loupe) and double-tap zoom are kept off it; the hold itself runs on pointer events, which still arrive */
-document.addEventListener('touchstart', e => { const t = e.target; if (t.closest && t.closest('.core .icon, .icon.repost')) e.preventDefault(); }, { passive: false });
+/* iPhone (12/11): the press and hold is the interaction, so the phone's own long press (selection, callout, loupe) and
+   double-tap zoom are kept off it by CSS (touch.css, .icon), and a finger sliding on it does not move the page. The touch is
+   not cancelled at its start any more (second version), so the phone still gives a click on letting go: that click is
+   where the switch's tick lands (shared/haptic.js) */
+document.addEventListener('touchmove', e => { const t = e.target; if (t.closest && t.closest('.core .icon, .icon.repost')) e.preventDefault(); }, { passive: false });
 </script>
 <script src="../shared/haptic.js"></script>
 <script src="../shared/halftone-bake.js"></script>

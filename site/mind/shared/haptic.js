@@ -1,29 +1,67 @@
-/* A tap you can feel (12/11). window.mindHaptic(w), w the control's weight, 0 … 1.
-   Android: navigator.vibrate, 8 + 22 × w ms. iPhone Safari has no vibration for web pages, but since iOS 18 a switch
-   (<input type="checkbox" switch>) gives the system's light tick when it is toggled, and clicking its label toggles it:
-   so a hidden switch is toggled, once for a Light or Careful weight, twice from 0.5, three times from 0.85, 90 ms apart.
-   The phone allows it only during a tap (a user activation); outside one it does nothing. mindHaptic.later(w) waits for the
-   next one if there is none now (a hold completes while the finger is still down, with no activation: it ticks on release). */
+/* A tap you can feel. window.mindHaptic(w), w the control's weight, 0 … 1.
+   Android: navigator.vibrate, 8 + 22 × w ms, during a tap; mindHaptic.later(w) waits for the next release if there is none now.
+   iPhone Safari (12/11, second version): a web page cannot vibrate the phone. The one tick it can give is the system's own,
+   when a switch (<input type="checkbox" switch>) is toggled by the finger. Toggling one from code worked until iOS 26.4;
+   iOS 26.5 closed it (only a real tap on the switch ticks). So when a tap is going to be felt, an invisible switch is put
+   under the finger as the finger lifts: the tap's click lands on it, it toggles and ticks, and the click is passed on to
+   what was tapped. Whether a tap is going to be felt is asked before it lands: window.mindPredict(el) (set by the page:
+   a Careful or Heavy control's first tap), or a hold that has crossed (mindHaptic.later). One tick, whatever the weight.
+   Sources: github.com/howdoiusekeyboard/haptics (packages/core/src/engine.ts), github.com/flarum/framework/issues/4694 */
 (() => {
-  let lab = null, owed = 0;
-  const tick = () => {
-    if (!lab) {
-      lab = document.createElement('label'); lab.setAttribute('aria-hidden', 'true');
-      lab.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
-      const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1;
-      lab.appendChild(i); document.body.appendChild(lab);
-    }
-    lab.click();
-  };
+  const VIB = typeof navigator.vibrate === 'function';
+  const IOS = !VIB && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
   const active = () => !navigator.userActivation || navigator.userActivation.isActive;
+  let owed = 0;
+
   function mindHaptic(w = 0.3) {
-    if (!active()) return false;
-    if (navigator.vibrate) { navigator.vibrate(Math.round(8 + 22 * w)); return true; }
-    const n = w < 0.5 ? 1 : w < 0.85 ? 2 : 3;
-    for (let k = 0; k < n; k++) k ? setTimeout(tick, k * 90) : tick();
+    if (!VIB || !active()) return false;                  // on iPhone the tick is given by the switch below, not from here
+    navigator.vibrate(Math.round(8 + 22 * w));
     return true;
   }
   mindHaptic.later = w => { if (!mindHaptic(w)) owed = Math.max(owed, w || 0.3); };
-  addEventListener('pointerup', () => { if (owed) { const w = owed; owed = 0; setTimeout(() => mindHaptic(w), 0); } }, true);
+  mindHaptic.predict = null;
   window.mindHaptic = mindHaptic;
+
+  if (VIB) {
+    addEventListener('pointerup', () => { if (owed) { const w = owed; owed = 0; setTimeout(() => mindHaptic(w), 0); } }, true);
+    return;
+  }
+  if (!IOS && !new URLSearchParams(location.search).has('tick')) return;   // ?tick shows the switch elsewhere, to test
+
+  const SHOW = new URLSearchParams(location.search).has('tick');
+  let sw = null, host = null, sx = 0, sy = 0, gone = 0;
+  const drop = () => { clearTimeout(gone); if (sw && sw.isConnected) sw.remove(); };
+  const make = () => {
+    sw = document.createElement('input'); sw.type = 'checkbox'; sw.setAttribute('switch', '');
+    sw.setAttribute('aria-hidden', 'true'); sw.tabIndex = -1; sw.className = 'mind-tick';
+    sw.style.cssText = 'position:fixed;z-index:2147483647;width:64px;height:64px;margin:0;padding:0;border:0;' +
+      '-webkit-appearance:switch;appearance:auto;cursor:inherit;touch-action:manipulation;' +
+      (SHOW ? 'opacity:.35;outline:1px dashed red' : 'opacity:0');
+  };
+  addEventListener('touchstart', e => {
+    drop();
+    host = e.touches.length === 1 ? e.target : null;
+    if (host) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }
+  }, { capture: true, passive: true });
+  addEventListener('touchend', e => {
+    if (!host || e.touches.length) return;
+    const t = e.changedTouches[0];
+    if (Math.hypot(t.clientX - sx, t.clientY - sy) > (owed ? 40 : 14)) { owed = 0; return; }   // a swipe, not a tap: no click comes
+    const pr = mindHaptic.predict || window.mindPredict, w = owed || (pr ? pr(host) : 0);
+    if (!w) return;
+    if (!sw) make();
+    sw.checked = false;
+    sw.style.left = (t.clientX - 32) + 'px'; sw.style.top = (t.clientY - 32) + 'px';
+    document.body.appendChild(sw);
+    gone = setTimeout(() => { drop(); owed = 0; }, 900);   // no click came (iOS gives none after some long presses)
+  }, { capture: true, passive: true });
+  // the click lands on the switch: it toggles (the tick), and the click goes on to what was tapped
+  addEventListener('click', e => {
+    if (!sw || e.target !== sw) return;
+    e.stopImmediatePropagation();                         // the page sees only the click passed on, not this one
+    owed = 0;
+    const to = host && host.isConnected ? host : null, x = e.clientX, y = e.clientY;
+    setTimeout(drop, 60);
+    if (to) to.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, detail: 1, clientX: x, clientY: y, screenX: e.screenX, screenY: e.screenY }));
+  }, true);
 })();

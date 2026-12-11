@@ -62,7 +62,7 @@ em{font-family:var(--f-voice);font-style:italic;font-weight:400;letter-spacing:0
 .try{height:max(38px, calc(var(--s) * 54px));padding:0 max(16px, calc(var(--s) * 28px));border:0;border-radius:999px;background:var(--blue);color:#fff;cursor:pointer;font-size:max(15px, calc(var(--s) * 23px));font-weight:500;letter-spacing:-.02em;white-space:nowrap;transition:opacity .4s ease, transform .3s ease}
 @media (hover:hover){.try:hover{transform:translateY(-2px)}}
 .try.away{opacity:0;pointer-events:none}
-.try .sh{display:none}
+.try .sh, .tab .sh{display:none}
 /* the full story, always within reach (for talking it through), quiet beside Try; it opens under the same bar (12/10) */
 .fs{flex:none;margin-right:calc(var(--s) * -12px);padding:0 max(8px, calc(var(--s) * 14px));height:max(34px, calc(var(--s) * 50px));border:0;background:none;cursor:pointer;
   font-size:max(14px, calc(var(--s) * 21px));font-weight:500;letter-spacing:-.02em;color:var(--fg2);white-space:nowrap;transition:color .3s ease}
@@ -176,7 +176,7 @@ body.at-proto #why{visibility:hidden}
 .mbar{height:calc(var(--s) * 64px);border-radius:10px;overflow:hidden;box-shadow:inset 0 0 0 1.5px var(--blue)}
 .mbar .w{position:absolute;left:0;top:0;bottom:0;background:var(--blue)}
 .mbar .m{position:absolute;right:0;top:0;bottom:0;background-image:radial-gradient(circle,var(--blue) 1.6px,transparent 2.2px);background-size:8px 8px;background-position:4px 4px}
-.mlab{margin:0;font-size:calc(var(--s) * 32px);font-weight:500;letter-spacing:-.03em;white-space:nowrap;transform:translateX(-50%)}
+.mlab{margin:0;font-size:calc(var(--s) * 32px);font-weight:500;letter-spacing:-.03em;white-space:nowrap}
 .mlab em{font-size:1.12em}
 .mline{left:var(--gut);margin:0;font-size:calc(var(--s) * 48px);font-weight:500;letter-spacing:-.035em;line-height:1.1}
 .mline em{font-size:1.1em}
@@ -233,15 +233,43 @@ body.phone .fx{font-size:calc(var(--s) * 84px)}
 body.phone #s8 .sys{grid-template-columns:1fr}
 body.phone .sy{padding:12px 16px 14px;gap:2px}
 body.phone .sy .what{display:none}
-body.phone .sv2 p{font-size:11px;line-height:1.35}
+body.phone .sv2 p{line-height:1.35}
 body.phone #s8 .more{justify-content:flex-start;flex-direction:column;gap:6px}
 body.phone .fs{display:none}   /* no room in a phone's bar: the story is at the foot of screen 8 */
-/* inside a prototype on a phone: the tabs scroll sideways; what to try goes on a line of its own under them */
-body.phone.at-proto .bar{flex-wrap:wrap;align-content:center;row-gap:6px;padding-top:6px;padding-bottom:8px}
-body.phone .tabs{overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
-body.phone .tabs::-webkit-scrollbar{display:none}
+/* the words a screen shows small (12/11, second pass): on a phone they were the screen's sizes scaled down, 10 to 13 px;
+   now they keep a phone's reading sizes, and the buttons a finger's */
+body.phone .kick{font-size:15px}
+body.phone #s1 .cap{font-size:16px}
+body.phone .q h3{font-size:26px}
+body.phone .q em{font-size:17px}
+body.phone .c3 .fac{font-size:14px}
+body.phone .tag{font-size:14px}
+body.phone .ecap{font-size:12px}
+body.phone .fns h3{font-size:17px}
+body.phone .exr .an{font-size:19px}
+body.phone .exr .st{font-size:26px}
+body.phone .wnote{font-size:19px}
+body.phone .mname{font-size:20px}
+body.phone .mlab{font-size:14px}
+body.phone .mline{font-size:20px}
+body.phone .sy b{font-size:18px}
+body.phone .sv2 p{font-size:12px}
+body.phone #s8 .more{font-size:17px;gap:12px}
+body.phone #s8 .more a.small{font-size:15px}
+body.phone .next{height:44px;padding:0 20px;font-size:16px}
+body.phone .try{height:40px;padding:0 18px;font-size:16px}
+/* inside a prototype on a phone (12/11, second pass: no sideways scrolling): the tabs by one word each (Hover, Click,
+   Scroll, Feed; Back is an arrow), spread across the bar beside the mark; what to try on a line of its own under them */
+body.phone.at-proto .bar{flex-wrap:wrap;align-content:center;column-gap:clamp(6px, 2.5vw, 12px);row-gap:8px;padding-top:8px;padding-bottom:12px}
+body.phone .tab .lg{display:none}
+body.phone .tab .sh{display:inline}
+body.phone .tabs{flex:1;min-width:0;justify-content:space-between;gap:0}
+body.phone .tab{height:36px;padding:0 clamp(8px, 2.9vw, 13px);font-size:15px}
+body.phone .tab.back{padding:0 clamp(6px, 2vw, 10px);font-size:19px}
+body.phone .tab.int{font-size:19px}
+body.phone .tsep{display:none}
 body.phone.at-proto .bar .sp{display:none}
-body.phone.at-proto .say{flex-basis:100%;white-space:normal;line-height:1.15}
+body.phone.at-proto .say{flex-basis:100%;white-space:normal;font-size:16px;line-height:1.2;letter-spacing:-.02em}
 
 @media (prefers-reduced-motion: reduce){ *{transition-duration:.01s !important;transition-delay:0s !important} }
 </style>
@@ -251,12 +279,12 @@ body.phone.at-proto .say{flex-basis:100%;white-space:normal;line-height:1.15}
 <header class="bar">
   <button class="mark" id="home" aria-label="Back to the start">mind</button>
   <nav class="tabs" id="tabs">
-    <button class="tab back" data-v="why">← Back</button>
-    <button class="tab" data-v="hover">Mind your hover</button>
-    <button class="tab" data-v="click">Mind your click</button>
-    <button class="tab" data-v="scroll">Mind your scroll</button>
+    <button class="tab back" data-v="why" aria-label="Back"><span class="lg">← Back</span><span class="sh" aria-hidden="true">←</span></button>
+    <button class="tab" data-v="hover" aria-label="Mind your hover"><span class="lg">Mind your hover</span><span class="sh" aria-hidden="true">Hover</span></button>
+    <button class="tab" data-v="click" aria-label="Mind your click"><span class="lg">Mind your click</span><span class="sh" aria-hidden="true">Click</span></button>
+    <button class="tab" data-v="scroll" aria-label="Mind your scroll"><span class="lg">Mind your scroll</span><span class="sh" aria-hidden="true">Scroll</span></button>
     <span class="tsep" aria-hidden="true"></span>
-    <button class="tab int" data-v="feed">Integration</button>
+    <button class="tab int" data-v="feed" aria-label="Integration"><span class="lg">Integration</span><span class="sh" aria-hidden="true">Feed</span></button>
   </nav>
   <nav class="dots" id="dots" aria-label="Screens"></nav>
   <span class="sp"></span>
@@ -425,8 +453,9 @@ body.phone.at-proto .say{flex-basis:100%;white-space:normal;line-height:1.15}
     const bar = $('#mbar'), BW = bar.clientWidth, ww = BW * (1 - m);
     $('#mw').style.width = ww + 'px'; $('#mm').style.left = ww + 'px';
     const lw = $('#lw'), lm = $('#lm'), x0 = bar.offsetLeft;
-    lw.style.left = (x0 + ww / 2) + 'px';
-    lm.style.left = (x0 + ww + (BW - ww) / 2) + 'px';
+    // each label centred under its part and kept over the bar (the arriving .in sets transform, so the centring is done here)
+    const under = (el, c) => { el.style.left = Math.max(x0, Math.min(x0 + BW - el.offsetWidth, c - el.offsetWidth / 2)) + 'px'; };
+    under(lw, x0 + ww / 2); under(lm, x0 + ww + (BW - ww) / 2);
   }
   function playMinded(delay) {
     cancelAnimationFrame(mRAF);
@@ -458,7 +487,7 @@ body.phone.at-proto .say{flex-basis:100%;white-space:normal;line-height:1.15}
     root.setProperty('--z', (S * (PHONE ? 1.6 : 1.45)).toFixed(3));
     // 1: the pair, centred in what's left under the headline
     const hl1 = $('#s1 .hl'), pair = $('#pair');
-    root.setProperty('--z1', (S * (PHONE ? 2.4 : 2.3)).toFixed(3));
+    root.setProperty('--z1', (S * (PHONE ? 3 : 2.3)).toFixed(3));
     const t1 = below(hl1), r1 = H - foot - t1;
     pair.style.top = (t1 + Math.max(24, (r1 - pair.offsetHeight) / 2)) + 'px';
     // 2: the three questions, centred under the headline
@@ -511,7 +540,7 @@ body.phone.at-proto .say{flex-basis:100%;white-space:normal;line-height:1.15}
     drawMinded(mVal);
     // 8: the three cards between the headline and the link
     const sys = $('#sys'), t8 = below($('#s8 .hl')) + H * (PHONE ? 0.03 : 0.05);
-    Object.assign(sys.style, { top: t8 + 'px', height: Math.max(200, H - t8 - (PHONE ? 70 : Math.max(90, S * 150))) + 'px' });
+    Object.assign(sys.style, { top: t8 + 'px', height: Math.max(200, H - t8 - (PHONE ? 104 : Math.max(90, S * 150))) + 'px' });
     lastSys = -1; drawSys(sysF.map(o => o.v));
   }
   // a prototype fills the window under the bar (on a phone, inside a prototype, the bar is two lines: the tabs, then what to try)
@@ -537,6 +566,7 @@ body.phone.at-proto .say{flex-basis:100%;white-space:normal;line-height:1.15}
     const key = fs.map(v => v.toFixed(3)).join();
     if (key === lastSys) return; lastSys = key;
     drawHover(fs[0]);
+    const TK = PHONE ? 1.45 : 1;                    // a phone: the words in the repost bar, large enough to read
     const f = fs[1], g = 18 + 52 * f, hold = 0.25 + 0.7 * f, cx = 120, cy = 30, ICO = [
       'M12 20.5s-7.5-4.6-9.3-9.2A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 9.3 4.7C19.5 15.9 12 20.5 12 20.5z',
       'M20.5 11.6a8.4 8.4 0 0 1-12.3 7.5L3.5 20.5l1.4-4.5a8.4 8.4 0 1 1 15.6-4.4z',
@@ -547,9 +577,10 @@ body.phone.at-proto .say{flex-basis:100%;white-space:normal;line-height:1.15}
     s1 += `<path d="M${cx} ${cy - R0} A${R0} ${R0} 0 ${hold > 0.5 ? 1 : 0} 1 ${(cx + R0 * Math.sin(a1)).toFixed(2)} ${(cy - R0 * Math.cos(a1)).toFixed(2)}" fill="none" stroke="${B}" stroke-width="1.4" stroke-linecap="round"/>`;
     const gy = 50;
     s1 += `<rect x="-60" y="${gy}" width="320" height="${g.toFixed(1)}" fill="${B}"/>`;
-    if (g > 26) s1 += `<g opacity="${smooth(26, 40, g).toFixed(2)}"><text x="100" y="${(gy + g / 2 - 1).toFixed(1)}" text-anchor="middle" fill="#fff" font-family="Geist, sans-serif" font-weight="${Math.round(500 + 100 * f)}" font-size="${(8 + 3 * f).toFixed(1)}">Repost nora.w’s photo</text>`
-      + `<text x="100" y="${(gy + g / 2 + 8 + 2 * f).toFixed(1)}" text-anchor="middle" fill="#fff" font-family="Geist Mono, monospace" font-size="4.6" opacity="${(0.45 + 0.5 * f).toFixed(2)}">1,204 followers will see it on your profile</text></g>`;
+    if (g > 26) s1 += `<g opacity="${smooth(26, 40, g).toFixed(2)}"><text x="100" y="${(gy + g / 2 - 1).toFixed(1)}" text-anchor="middle" fill="#fff" font-family="Geist, sans-serif" font-weight="${Math.round(500 + 100 * f)}" font-size="${((8 + 3 * f) * TK).toFixed(1)}">Repost nora.w’s photo</text>`
+      + `<text x="100" y="${(gy + g / 2 + 8 + 2 * f).toFixed(1)}" text-anchor="middle" fill="#fff" font-family="Geist Mono, monospace" font-size="${(4.6 * TK).toFixed(1)}" opacity="${(0.45 + 0.5 * f).toFixed(2)}">1,204 followers will see it on your profile</text></g>`;
     $('#sv1').innerHTML = s1;
+    $('#sv1').setAttribute('viewBox', PHONE ? '10 12 180 108' : '0 0 200 120');   // a phone: a little closer in
     const f2 = fs[2];
     $$('#sv2 span').forEach(sp => { const mx = +sp.dataset.max; sp.style.fontSize = (1 + (mx - 1) * (0.12 + 0.88 * f2)).toFixed(3) + 'em'; });
     $('#sv2 i').style.height = (1 + 10 * f2).toFixed(2) + 'px';
@@ -672,7 +703,6 @@ body.phone.at-proto .say{flex-basis:100%;white-space:normal;line-height:1.15}
     document.body.classList.toggle('at-proto', v !== 'why');
     placeProto();
     $$('.tab').forEach(t => t.setAttribute('aria-current', String(t.dataset.v === v && v !== 'why')));
-    const on = $('.tab[aria-current="true"]'); if (on && PHONE) on.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // a phone: the open one in view
     if (v === 'why') { say.innerHTML = ''; return; }
     say.innerHTML = (!matchMedia('(pointer:fine)').matches && PIECES[v].sayT) || PIECES[v].say;
     if (frame.dataset.v !== v) { frame.dataset.v = v; frame.src = PIECES[v].src; }

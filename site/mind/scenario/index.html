@@ -500,6 +500,13 @@ html.photos .ht .th::after{display:none}
   addEventListener('pointerup', () => { onDesc = null; }, true);
   addEventListener('pointercancel', () => { onDesc = null; }, true);
   const TAP_REST = 4;                                     // s: after this long, a control pushes back again
+  /* iPhone: the tick has to be set up before the tap lands (shared/haptic.js), so it asks here whether this tap will be pushed back */
+  window.mindPredict = t => {
+    const el = t.closest && t.closest('[data-stake]'), g = el && ctl.find(c => c.el === el);
+    if (!g || g.hold) return 0;
+    const { s, m } = g.sm(), w = M.weight(s, m), now = performance.now() / 1000;
+    return M.band(w) === 0 || (g.pushed && now - g.pushed < TAP_REST) ? 0 : w;
+  };
   document.addEventListener('click', e => {
     if (ptype !== 'touch') return;
     const el = e.target.closest && e.target.closest('[data-stake]');
@@ -1137,8 +1144,10 @@ html.photos .ht .th::after{display:none}
 })();
 
 /* iPhone (12/11): a press and hold (Repost, Share) is the interaction, so from the first touch the phone's own long press
-   (selection, callout, loupe) and double-tap zoom are kept off it; the hold itself runs on pointer events, which still arrive */
-document.addEventListener('touchstart', e => { const t = e.target; if (t.closest && t.closest('[data-hold]')) e.preventDefault(); }, { passive: false });
+   (selection, callout, loupe) and double-tap zoom are kept off it by CSS (touch.css, .share, .icon), and a finger sliding on
+   it does not move the page. Not cancelled at its start any more (second version): the click on letting go carries the
+   switch's tick (shared/haptic.js) */
+document.addEventListener('touchmove', e => { const t = e.target; if (t.closest && t.closest('[data-hold]')) e.preventDefault(); }, { passive: false });
 </script>
 <script src="../shared/haptic.js"></script>
 <script src="../shared/halftone-bake.js"></script>

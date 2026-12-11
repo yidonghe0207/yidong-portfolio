@@ -442,6 +442,13 @@ html.theming, html.theming *{transition:color .5s ease, background-color .5s eas
   addEventListener('pointerup', () => { onDesc = null; }, true);
   addEventListener('pointercancel', () => { onDesc = null; }, true);
   const TAP_REST = 4;                                     // s: after this long, a control pushes back again
+  /* iPhone: the tick has to be set up before the tap lands (shared/haptic.js), so it asks here whether this tap will be pushed back */
+  window.mindPredict = t => {
+    const el = t.closest && t.closest('[data-stake]'), g = el && ctl.find(c => c.el === el);
+    if (!g || g.hold) return 0;
+    const { s, m } = g.sm(), w = M.weight(s, m), now = performance.now() / 1000;
+    return M.band(w) === 0 || (g.pushed && now - g.pushed < TAP_REST) ? 0 : w;
+  };
   document.addEventListener('click', e => {
     if (ptype !== 'touch') return;
     const el = e.target.closest && e.target.closest('[data-stake]');
