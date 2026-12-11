@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>mind · who decides what matters?</title>
+<!-- 12/11 · the vote. The QR on the table opens this first: weigh six everyday actions (and one of your own) from Light to
+     Heavy, then see your dots next to everyone's and the minding algorithm's, then go on to the prototypes.
+     Every submission is a row in a Google Sheet (tools/vote-apps-script.gs): the project's research database.
+     Anonymous: a random id made on the phone, no names, nothing typed is shown to anyone else. -->
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/blue.css">
+<link rel="stylesheet" href="../shared/touch.css">
+<style>
+:root{--paper:var(--white);--fg:var(--blue);--fg2:rgba(var(--blue-rgb),.62);--line:rgba(var(--blue-rgb),.18);
+  --gut:max(22px, 6vw);--f-ui:"Geist",system-ui,sans-serif;--f-mono:"Geist Mono",ui-monospace,monospace;--f-serif:"Instrument Serif",Georgia,serif;
+  --settle:cubic-bezier(.22,.9,.24,1)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper)}
+body{color:var(--fg);font-family:var(--f-ui);-webkit-font-smoothing:antialiased;min-height:100svh}
+.wrap{max-width:760px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) var(--gut) calc(40px + env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;align-items:baseline}
+.mark{font-family:var(--f-serif);font-style:italic;font-size:34px;line-height:1;color:inherit;text-decoration:none}
+.mono{font-family:var(--f-mono);font-size:12px;letter-spacing:.02em;color:var(--fg2)}
+a.mono{text-decoration:none}
+h1{margin:44px 0 0;font-weight:500;font-size:clamp(34px, 9.4vw, 58px);line-height:1.04;letter-spacing:-.045em}
+h1 em{font-family:var(--f-serif);font-style:italic;font-weight:400;letter-spacing:-.005em}
+.lead{margin:14px 0 0;font-family:var(--f-mono);font-size:13px;letter-spacing:.01em;line-height:1.5}
+.lead .k{display:none}
+body.done .lead .ask{display:none}
+body.done .lead .k{display:inline}
+.k i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--fg);vertical-align:-1px;margin:0 6px 0 0}
+.k i.ka{background:none;border:2px solid var(--fg)}
+.k i.kc{width:7px;height:7px;opacity:.35;vertical-align:0}
+.k b{font-weight:inherit}
+.k span{margin-right:16px;white-space:nowrap}
+
+/* the scale: Light · Careful · Heavy over the tracks */
+.list{margin-top:34px;border-top:1px solid var(--line)}
+.scale,.row{display:grid;grid-template-columns:1fr;column-gap:24px}
+.scale{padding:12px 0 0}
+.bands{display:grid;grid-template-columns:repeat(3,1fr);margin:0 12px;text-align:center}
+.row{padding:14px 0 6px;border-bottom:1px solid var(--line)}
+.name{font-size:20px;letter-spacing:-.015em;line-height:1.2}
+.row.own input{width:100%;font:inherit;font-size:20px;letter-spacing:-.015em;color:var(--fg);background:none;border:0;border-bottom:1.5px dotted var(--fg);padding:2px 0 6px;border-radius:0;outline:none}
+.row.own input::placeholder{color:var(--fg2)}
+body.done .row.own input{border-bottom-color:transparent}
+body.done .row.own.empty{display:none}
+
+.track{position:relative;height:48px;margin:0 12px;cursor:pointer;touch-action:pan-y;outline:none}
+.track::before{content:"";position:absolute;left:0;right:0;top:50%;height:1.5px;margin-top:-.75px;background:var(--fg)}
+.track .end{position:absolute;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--fg)}
+.track .g{position:absolute;top:4px;bottom:4px;width:4px;margin-left:-2px;background:radial-gradient(circle, var(--fg) 1px, transparent 1.4px) center top/4px 6px repeat-y;opacity:.55}
+.track:focus-visible{box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--fg);border-radius:4px}
+.dot{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--fg);pointer-events:none;
+  transition:transform .3s var(--settle)}
+.row:not(.set) .dot{transform:scale(0)}
+.algo{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:2px solid var(--fg);background:var(--paper);pointer-events:none;
+  opacity:0;transition:opacity .6s var(--settle)}
+.crowd{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--fg);opacity:0;pointer-events:none;transition:opacity .6s var(--settle)}
+body.done .algo{opacity:1}
+body.done .crowd{opacity:.3}
+body.done .track{cursor:default}
+.row .num{display:none}
+
+.act{margin-top:34px;display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.btn{appearance:none;font:inherit;font-size:17px;font-weight:500;letter-spacing:-.01em;height:50px;padding:0 26px;border-radius:999px;border:1.5px solid var(--fg);
+  background:var(--fg);color:var(--paper);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:10px}
+.btn[disabled]{background:none;color:var(--fg2);border-color:var(--line);cursor:default}
+.link{appearance:none;background:none;border:0;padding:4px 0;font:inherit;font-family:var(--f-mono);font-size:12px;letter-spacing:.02em;color:var(--fg2);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#go,#again{display:none}
+body.done #go,body.done #again{display:inline-flex}
+body.done #send{display:none}
+.note{margin:0}
+
+@media (min-width:700px){
+  .scale,.row{grid-template-columns:230px 1fr;align-items:center}
+  .row{padding:8px 0}
+  .scale .bands{grid-column:2}
+  h1{margin-top:64px}
+}
+@media (prefers-reduced-motion:reduce){.dot,.algo,.crowd{transition:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top"><a class="mark" href="../expo/" aria-label="mind, the prototypes">mind</a><a class="mono" href="../expo/">Skip to the prototypes</a></div>
+  <h1>Who decides<br>what <em>matters</em>?</h1>
+  <p class="lead"><span class="ask">Put a dot where you’d weigh each one.</span>
+    <span class="k"><span><i></i>you</span><span><i class="ka"></i>the algorithm</span><span><i class="kc"></i><b id="ppl">everyone</b></span></span></p>
+
+  <div class="list" id="list">
+    <div class="scale" aria-hidden="true"><div class="bands mono"><span>Light</span><span>Careful</span><span>Heavy</span></div></div>
+  </div>
+
+  <div class="act">
+    <button class="btn" id="send" type="button" disabled>Done</button>
+    <a class="btn" id="go" href="../expo/">Try the prototypes <span aria-hidden="true">→</span></a>
+    <button class="link" id="again" type="button">Change my answers</button>
+    <p class="note mono" id="note">Anonymous. Used for this project’s research.</p>
+  </div>
+</main>
+
+<script>
+(() => {
+  /* The Google Apps Script web app (tools/vote-apps-script.gs). Empty = not connected yet: answers stay on this device. */
+  const ENDPOINT = window.MIND_VOTE_API || 'https://script.google.com/macros/s/AKfycbzhcsOldpLf7SBBWY0q4gMtL-JUVmL5hPKzobV6O9aYAqxoo4y02mLy9O8LzlcquC3f/exec';
+
+  /* the six actions, with the stake the prototypes give them (irreversibility + reach + permanence) / 6 */
+  const FIXED = [
+    ['Like a photo', [0, 1, 0]],
+    ['Repost', [0, 2, 1]],
+    ['Share my location', [1, 2, 1]],
+    ['Allow all cookies', [1, 2, 2]],
+    ['Accept the Terms', [1, 2, 2]],
+    ['Let AI train on my posts', [2, 2, 2]],
+  ];
+  const stake = f => (f[0] + f[1] + f[2]) / 6;
+  /* an action you name is scored by the same rules as "Name an action" in the story */
+  const RULES = {
+    u: [[2, /\b(delete|erase|permanent|forever|irrevocabl|train|ai\b|sell|biometric|face ?id|fingerprint|dna|screenshot|sign|contract|waive|pay|send money|transfer|contacts|address book)/i],
+        [0, /\b(like|heart|react|save|bookmark|mute|follow|draft|archive|hide)/i], [1, /./]],
+    r: [[2, /\b(public|everyone|strangers?|compan|ad partners|advertis|brokers?|cookies?|track|ai\b|train|terms|agree|third.part|government|employer|post\b|tweet|publish|repost|contacts|address book)/i],
+        [0, /\b(only me|private note|note to self|save|bookmark|draft|mute|hide)/i], [1, /./]],
+    t: [[2, /\b(forever|permanent|license|train|ai\b|terms|agree|history|biometric|dna|screenshot|record|contract|waive|contacts|address book)/i],
+        [0, /\b(like|react|view|look|story|stories|mute|peek|preview)/i], [1, /./]],
+  };
+  const ruled = s => stake(['u', 'r', 't'].map(q => RULES[q].find(([, re]) => re.test(s))[0]));
+
+  const $ = s => document.querySelector(s);
+  const PHONE = matchMedia('(pointer: coarse)').matches;
+  /* a phone remembers its visitor; the laptop on the table does not, so every visitor there starts fresh */
+  const mem = new Map(), store = PHONE ? localStorage : { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
+  const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).slice(0, 18);
+  let visitor = store.getItem('mind-vote-id') || rid(); store.setItem('mind-vote-id', visitor);
+  let round = +store.getItem('mind-vote-round') || 0;
+  let crowd = null;                                            // { people, actions: { name: [w…] } }
+
+  /* rows: the six in a shuffled order (so no action always comes first), then your own */
+  const order = FIXED.map((a, i) => [Math.random(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const list = $('#list');
+  const track = () => `<div class="track" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="1">
+      <span class="end" style="left:0"></span><span class="end" style="left:100%"></span>
+      <span class="g" style="left:33.333%"></span><span class="g" style="left:66.667%"></span>
+      <span class="algo"></span><span class="dot"></span></div>`;
+  const rows = order.map((i, pos) => {
+    const el = document.createElement('div');
+    el.className = 'row';
+    el.innerHTML = `<div class="name">${FIXED[i][0]}</div>${track()}`;
+    list.appendChild(el);
+    return { el, name: FIXED[i][0], algo: stake(FIXED[i][1]), pos: pos + 1, own: false, v: null };
+  });
+  const ownEl = document.createElement('div');
+  ownEl.className = 'row own empty';
+  ownEl.innerHTML = `<div class="name"><input id="own" type="text" maxlength="60" placeholder="Name an action" autocomplete="off" autocapitalize="sentences" spellcheck="false" aria-label="Name an action of your own"></div>${track()}`;
+  list.appendChild(ownEl);
+  const own = { el: ownEl, name: '', algo: 0, pos: 7, own: true, v: null };
+  rows.push(own);
+  const ownIn = $('#own');
+  ownIn.addEventListener('input', () => { own.name = ownIn.value.trim(); ownEl.classList.toggle('empty', !own.name); sync(); });
+
+  const band = v => v <= 1 / 3 ? 'Light' : v <= 2 / 3 ? 'Careful' : 'Heavy';
+  function place(r, v) {
+    r.v = Math.max(0, Math.min(1, v));
+    r.el.classList.add('set');
+    r.el.querySelector('.dot').style.left = (r.v * 100) + '%';
+    const t = r.el.querySelector('.track');
+    t.setAttribute('aria-valuenow', r.v.toFixed(2)); t.setAttribute('aria-valuetext', `${band(r.v)}, ${r.v.toFixed(2)}`);
+    sync();
+  }
+  const done = () => document.body.classList.contains('done');
+  const answered = () => rows.filter(r => r.v != null && (!r.own || r.name));
+  function sync() { $('#send').disabled = !answered().length; }
+
+  /* tap anywhere on a line, or drag along it; a vertical swipe still scrolls the page */
+  rows.forEach(r => {
+    const t = r.el.querySelector('.track');
+    t.setAttribute('aria-label', r.own ? 'Your action' : r.name);
+    const at = e => { const b = t.getBoundingClientRect(); return (e.clientX - b.left) / b.width; };
+    let g = null;
+    t.addEventListener('pointerdown', e => {
+      if (done()) return;
+      g = { id: e.pointerId, x: e.clientX, y: e.clientY, drag: e.pointerType === 'mouse' };
+      if (g.drag) { t.setPointerCapture(e.pointerId); place(r, at(e)); }
+    });
+    t.addEventListener('pointermove', e => {
+      if (!g || g.id !== e.pointerId) return;
+      const dx = e.clientX - g.x, dy = e.clientY - g.y;
+      if (!g.drag && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) { g.drag = true; try { t.setPointerCapture(e.pointerId); } catch (_) {} }
+      if (g.drag) place(r, at(e));
+    });
+    t.addEventListener('pointerup', e => {
+      if (!g || g.id !== e.pointerId) return;
+      if (!g.drag && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 10) place(r, at(e));
+      g = null;
+    });
+    t.addEventListener('pointercancel', () => { g = null; });
+    t.addEventListener('keydown', e => {
+      if (done()) return;
+      const k = { ArrowRight: .05, ArrowUp: .05, ArrowLeft: -.05, ArrowDown: -.05 }[e.key];
+      if (k != null) { e.preventDefault(); place(r, (r.v ?? .5) + k); }
+      else if (e.key === 'Home') { e.preventDefault(); place(r, 0); }
+      else if (e.key === 'End') { e.preventDefault(); place(r, 1); }
+    });
+  });
+
+  /* ---------- results: you, the algorithm, everyone ---------- */
+  const hash = (s, i) => { let h = 2166136261; for (const c of s + i) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
+  function drawCrowd() {
+    rows.forEach(r => {
+      const t = r.el.querySelector('.track');
+      t.querySelectorAll('.crowd').forEach(n => n.remove());
+      const ws = (!r.own && crowd && crowd.actions && crowd.actions[r.name]) || [];
+      ws.forEach((w, i) => {
+        const n = document.createElement('span');
+        n.className = 'crowd';
+        n.style.left = (w * 100) + '%';
+        n.style.top = (50 + (hash(r.name, i) - .5) * 64) + '%';      // spread a little above and below the line
+        t.insertBefore(n, t.querySelector('.algo'));
+      });
+    });
+    const n = crowd && crowd.people;
+    $('#ppl').textContent = n ? `everyone (${n})` : 'everyone';
+  }
+  function reveal() {
+    rows.forEach(r => {
+      if (r.own) r.algo = r.name ? ruled(r.name) : 0;
+      r.el.querySelector('.algo').style.left = (r.algo * 100) + '%';
+      r.el.querySelector('.track').setAttribute('aria-description', `the algorithm: ${band(r.algo)}, ${r.algo.toFixed(2)}`);
+    });
+    drawCrowd();
+    document.body.classList.add('done');
+    scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  /* ---------- sending ---------- */
+  const QKEY = 'mind-vote-queue';
+  const queue = () => { try { return JSON.parse(localStorage.getItem(QKEY)) || []; } catch (_) { return []; } };
+  async function post(payload) {
+    const r = await fetch(ENDPOINT, { method: 'POST', body: JSON.stringify(payload) });   // text/plain: no preflight
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'not saved');
+    return j;
+  }
+  async function flush() {
+    if (!ENDPOINT) return;
+    let q = queue();
+    while (q.length) {
+      try { const j = await post(q[0]); crowd = j; q.shift(); localStorage.setItem(QKEY, JSON.stringify(q)); }
+      catch (_) { return false; }
+    }
+    return true;
+  }
+  addEventListener('online', () => flush().then(ok => { if (ok && done()) { drawCrowd(); $('#note').textContent = 'Anonymous. Used for this project’s research.'; } }));
+
+  $('#send').addEventListener('click', async () => {
+    const a = answered();
+    if (!a.length) return;
+    round += 1; store.setItem('mind-vote-round', round);
+    const payload = {
+      visitor, round, device: PHONE ? 'phone' : 'desktop',
+      votes: a.map(r => ({ action: r.own ? r.name : r.name, own: r.own, weight: +r.v.toFixed(3), position: r.pos, algorithm: +(r.own ? ruled(r.name) : r.algo).toFixed(3) })),
+    };
+    store.setItem('mind-vote-last', JSON.stringify(rows.map(r => ({ name: r.own ? '' : r.name, own: r.own, text: r.own ? r.name : '', v: r.v }))));
+    if (ENDPOINT) {
+      $('#send').disabled = true; $('#send').textContent = 'Sending…';
+      const q = queue(); q.push(payload); localStorage.setItem(QKEY, JSON.stringify(q));
+      const ok = await flush();
+      $('#send').textContent = 'Done';
+      if (!ok) $('#note').textContent = 'Saved on this phone. It will be sent when you are back online.';
+    }
+    reveal();
+  });
+
+  $('#again').addEventListener('click', () => {
+    document.body.classList.remove('done');
+    $('#note').textContent = 'Anonymous. Used for this project’s research.';
+    sync();
+  });
+
+  /* back on a phone that has already answered: show the answers and the results */
+  try {
+    const last = JSON.parse(store.getItem('mind-vote-last'));
+    if (last && round) {
+      last.forEach(l => {
+        const r = l.own ? own : rows.find(x => x.name === l.name);
+        if (!r) return;
+        if (l.own) { ownIn.value = l.text; own.name = l.text; ownEl.classList.toggle('empty', !l.text); }
+        if (l.v != null) place(r, l.v);
+      });
+      reveal();
+    }
+  } catch (_) {}
+
+  /* everyone so far, ready for when you finish */
+  if (ENDPOINT) {
+    flush();
+    fetch(ENDPOINT).then(r => r.json()).then(j => { if (j && j.ok) { crowd = j; if (done()) drawCrowd(); } }).catch(() => {});
+  }
+  sync();
+})();
+</script>
+</body>
+</html>
