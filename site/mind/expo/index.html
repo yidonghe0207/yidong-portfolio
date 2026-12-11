@@ -15,7 +15,7 @@
      the long version (../story/) under the same bar, so nobody leaves the page; ← Back returns to the screen it was opened from,
      and it waits 3 minutes before going back to the start (12/10).
      After 60 s with no input anywhere (here or inside a prototype) it starts playing again from screen 1, the prototypes fresh.
-     ?idle=N sets the seconds. Open via a local server (the prototypes and their images are siblings of this folder). -->
+     F turns full screen on and off (Esc leaves it). ?idle=N sets the seconds. Open via a local server (the prototypes and their images are siblings of this folder). -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -717,7 +717,18 @@ body.phone.at-proto .say{flex-basis:100%;white-space:normal;line-height:1.15}
     try { sessionStorage.removeItem('mindGuide'); sessionStorage.removeItem('mind'); } catch (e) {}
     play(); cur = -1; scr.forEach(s => s.classList.remove('on', 'out')); go(0);
   }
-  function watch(w) { ['pointermove', 'pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(t => w.addEventListener(t, poke, { passive: true, capture: true })); }
+  function watch(w) {
+    ['pointermove', 'pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(t => w.addEventListener(t, poke, { passive: true, capture: true }));
+    w.addEventListener('keydown', full);   // F works inside a prototype too
+  }
+  /* F: full screen on and off, for the show (no browser frame). Not while typing; Esc also leaves it (12/10) */
+  function full(e) {
+    if (e.key !== 'f' && e.key !== 'F') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target; if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
+    e.preventDefault();
+    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {});
+  }
   watch(window);
 
   addEventListener('resize', layout);
