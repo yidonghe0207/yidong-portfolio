@@ -750,6 +750,10 @@ body.phone.at-proto .say{flex-basis:100%;white-space:normal;line-height:1.15}
   addEventListener('resize', layout);
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(layout);
   layout(); reset();
+  // an address with #hover, #click, #scroll, #feed or #story (the story's links from outside, old links to /mind/#…)
+  // opens that piece; the hash is then dropped, so a reload starts from the screens
+  const h0 = location.hash.slice(1);
+  if (PIECES[h0]) { show(h0); history.replaceState(null, '', location.pathname + location.search); }
 })();
 </script>
 <script src="../shared/halftone-bake.js"></script>
